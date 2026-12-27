@@ -1,0 +1,71 @@
+# Real external tools and OCR verification (2026-12-27)
+
+## Environment
+
+Linux x86_64, Ubuntu 24.04, Python 3.12. No root access was needed. Tools
+were installed outside the repository under `/tmp`:
+
+| Tool | Version | How installed |
+|------|---------|---------------|
+| LibreOffice | 25.8.6.2 | `LibreOffice-still.basic-x86_64.AppImage` extracted under `/tmp/lo`; wrapper adds conda X11/avahi/NSS libraries |
+| Pandoc | 3.15 | conda-forge (micromamba) |
+| Calibre (`ebook-convert`) | 9.21.0 | portable tarball from calibre-ebook.com under `/tmp/calibre` |
+| Tesseract | 5.5.6 | conda-forge; 125 languages, including `eng` and `fas` |
+| Ghostscript | 10.08.0 | conda-forge |
+| OCRmyPDF | 17.16.0 | conda-forge |
+| ImageMagick | 7.1.2-31 Q16-HDRI | conda-forge |
+| 7-Zip | 26.06 | conda-forge |
+| FFmpeg / ffprobe | 7.0.2 | preinstalled at `/opt/freebuff/ffmpeg/b6.1.1` |
+| Docling OCR stack | torch 2.16.0+cpu, torchvision, docling-ibm-models, rapidocr 3.10.1, onnxruntime 1.32.0 | installed with `uv pip` into the test venv only (not added to `pyproject.toml` or `uv.lock`) |
+
+`omnifile doctor --json` with these tools on `PATH` reports 11 available
+adapters and capabilities: **supported 242, optional 206, unavailable 0**.
+Without optional tools the same code reports 242 / 128 / 54.
+
+## Real conversion checks
+
+| Route | Result | Check |
+|-------|--------|-------|
+| DOCX, XLSX, PPTX -> PDF (LibreOffice) | succeeded; warning `OFFICE_FONTS_UNKNOWN`; validation `magic` | PDF has `%PDF-` header; text layer read with pypdfium2 (`Project Plan`, `Region Units`, `Synthetic Deck`) |
+| DOCX <-> ODT, XLSX <-> ODS, PPTX <-> ODP | succeeded | reopened with python-docx, openpyxl, python-pptx; text and cells found |
+| ODT/ODS/ODP -> PDF | succeeded | PDF text layer contains the source text |
+| Markdown -> HTML/DOCX/EPUB, HTML -> Markdown, DOCX -> Markdown/HTML, EPUB -> Markdown (Pandoc) | succeeded; `FORMATTING_LOSS_RISK` for DOCX/EPUB output | Sample with metadata, footnote, code block, math and table kept all elements; DOCX -> Markdown round trip keeps text, code, table and math (math as LaTeX) |
+| EPUB -> AZW3/MOBI, AZW3 -> EPUB, PDF -> EPUB with `--allow-lossy` (Calibre) | succeeded; PDF source gives `EBOOK_LAYOUT_RISK`; lossy gate blocks without `--allow-lossy` | AZW3 has `BOOKMOBI` header; `ebook-meta` shows title `Sample Document` and author `OmniFile`; AZW3 -> EPUB has TOC entries, CSS, title/cover page, split chapters and a table |
+| Image PNG -> HEIC -> PNG (ImageMagick) | succeeded | `magick` HEIC delegate present; Pillow cannot decode HEIC, so validation falls back to `magick identify` (`decoder: magick`) |
+| ZIP -> 7z -> ZIP (7-Zip) | succeeded | 7z magic bytes `7z\xbc\xaf\x27\x1c` |
+| Scanned PDF -> searchable PDF (OCRmyPDF 17.16.0 + Tesseract 5.5.6 + Ghostscript 10.08.0) | succeeded | output is a new file; input SHA-256 unchanged; `analyze_pdf` reports a text layer; extracted text has the expected words |
+| Scanned PDF -> Markdown (Docling standard PDF pipeline + Tesseract CLI OCR, CPU) | succeeded; warning `PDF_NO_TEXT_LAYER` | exact English ground-truth text; same with RapidOCR; same again with `HF_HUB_OFFLINE=1` after model cache |
+| PNG image -> Markdown (Docling image input) | succeeded | extracted text `Image input test 2026` |
+| PNG -> HEIC with Pillow only | blocked as before | ImageMagick fallback is optional (`priority=40`) |
+
+## Model cache and offline behavior
+
+Docling layout and table models come from Hugging Face and were cached with
+`HF_HOME=/tmp/hf`. One run with `HF_HUB_OFFLINE=1` after the cache was warm
+converted the scanned PDF again with the same text. No model files are stored in
+the repository. The first download needs network access; a machine with no
+cache and no network fails the standard/OCR route with a conversion error.
+
+## Test automation
+
+`tests/test_real_tools.py` adds real-tool tests. They skip when the tool is
+absent, so the hermetic suite still works on a machine without tools. The two
+OCR tests also need `OMNIFILE_REAL_OCR=1`. In this environment all 8 tests
+passed, including the LibreOffice, Calibre, Pandoc, ImageMagick, 7-Zip,
+OCRmyPDF, Docling OCR and Docling image tests.
+
+One hermetic test was made independent of installed tools:
+`test_markdown_to_binary_needs_a_markup_adapter` now uses isolated settings with
+missing markup tools, because a machine with Pandoc installed can convert
+Markdown to EPUB.
+
+## Limits
+
+- Windows 10/11, PowerShell, UNC paths, long paths and Windows process-tree
+  cancel were **not** tested. There is no Windows machine in this environment.
+- The optional tools were installed under `/tmp` for testing. They are not part
+  of the wheel and do not change package dependencies.
+- LibreOffice required extra X11/avahi/NSS libraries in the conda environment;
+  this is an AppImage test setup, not a distribution package.
+- Real-world scanned documents, handwriting, photos, tables with merged cells
+  and formulas were not evaluated. See `docs/reports/OCR_QUALITY.md`.

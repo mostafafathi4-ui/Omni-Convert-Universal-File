@@ -1,0 +1,76 @@
+# PHASE-16 — E2E, acceptance matrix and release
+
+Branch: `freebuff/41ee5608e33fffa80a00ae96` (base `cc6981bf`)
+Date: 2026-12-26
+Machine: Linux container (gvisor), Python 3.12.3, CPU only, single worker.
+
+## 1. Tasks done / not done / blocked
+- Done: acceptance matrix snapshot from the live registry: `docs/reports/ACCEPTANCE_MATRIX.md` (414 rows; adapter, version, lossiness, metadata, validation level, status, verified, test ID). `Capability.validation_level` is now set by each adapter via `build_capability`.
+- Done: E2E flows in `tests/test_cli.py`, `tests/test_runner.py`, `tests/test_content_adapter.py`, `tests/test_media_adapter.py`; report `docs/reports/E2E_REPORT.md`.
+- Done: README (install, commands, limits, troubleshooting, resume, Windows notes), CHANGELOG, SBOM, notices, provenance, error catalog, threat model, release checklist `docs/reports/RELEASE_CHECKLIST.md`.
+- Final checks (Linux): 128 passed, 0 failed, 86% coverage; Ruff clean; ty clean; 18-file synthetic corpus generated (ignored by Git).
+- Done: `uv build` -> wheel and sdist; wheel installed in a new venv and the `omnifile` entry point ran from outside the repo (`formats list --json`, `doctor --json`: 0.1.0, Docling 2.159.2, 10 adapters, 220 supported). `Capability` now stores `validation_level`.
+- Not done: GitHub Actions run, release tag/push. Release decision: not ready for public release.
+- Blocked before release: Windows run, real optional tools, OCR/scanned PDF with models, Pillow advisory CVE-2026-137940.
+
+## 2. Files created or changed
+See the list in the section above and `git status` in the repository root.
+
+## 3. Dependencies added or changed
+Same as PHASE-02: `docling-slim[...]==2.159.2`, `pysubs2>=1.9,<2`, dev tools from D-001. External tools are optional and not Python dependencies.
+
+## 4. Technical decisions
+- Docling core is untouched; the product uses public API only (D-001).
+- A route is `supported` only with an available probe and a passing automated test.
+- Lossy and unknown-loss routes require `--allow-lossy`.
+- External tools absent on the machine stay `unavailable`; fake-tool tests prove wiring only.
+
+## 5. Commands run
+```text
+cd omnifile
+uv run --no-sync pytest -q --cov=omnifile --cov-report=term-missing:skip-covered
+uv run --no-sync ruff check src tests
+uv run --no-sync ty check src
+uv run --no-sync python -m tests.generate_corpus ../artifacts/corpus
+uv run --no-sync python ../artifacts/bench/run_benchmark.py
+uv run --no-sync pip-audit --progress-spinner off
+```
+
+Root `UV_NO_SYNC=1 make validate` failed with `Failed to spawn: prek` (root dev tools are not installed in this container).
+
+## 6. Tests and build
+- Full suite: 128 passed, 0 failed, 0 skipped (FFmpeg present); line coverage 86%.
+- Lint (`ruff check src tests`): pass. Types (`ty check src`): pass.
+- Build/package: not run (no `uv build`); no commit or tag made.
+
+## 7. Benchmark
+See `docs/reports/BENCHMARK.md` and `artifacts/bench/baseline.json` (baseline on small synthetic files; no optimisation was claimed).
+
+## 8. Problems, root cause, fix
+- Stale `__pycache__` served old bytecode during tests; fixed by deleting `src`/`tests` `__pycache__` before final runs.
+- OOXML required-member constant had wrong letter case (`[Content_TYPES].xml`); fixed to `[Content_Types].xml`.
+- FFmpeg `stream_copy` command was missing the output path; fixed and retested.
+- Batch manifest builder used a non-existent result attribute; fixed to read the stored item result JSON.
+- Input hash was missing for rejected inputs in the manifest; fixed by recording the fingerprint on inspect failure.
+- Audio lossiness for lossless-to-lossy conversion returned `potentially_lossy`; fixed to `lossy` (needs opt-in).
+- Opus output uses the Ogg container; accepted as alias in validation.
+
+## 9. Remaining limits and risk
+See the phase section above, `docs/reports/WINDOWS_COMPATIBILITY.md`, `docs/security/THREAT_MODEL.md` and `docs/reports/RELEASE_CHECKLIST.md`.
+
+## 10. Commit / resume point
+BASE: branch `freebuff/41ee5608e33fffa80a00ae96`, base commit `cc6981bf`. No commit was made for this work; all changes are in the uncommitted worktree.
+Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLIST.md` (Windows run, real optional tools, OCR validation, Pillow advisory, CI run, wheel build) and commit the worktree when approved.
+
+## Second pass (2026-12-26)
+- P16-T01-S02: enforced and tested (supported => adapter, version, test id, validation level, lossiness present; `last_verified_version` equals probe version).
+- P16-T05-S03: wheel and sdist rebuilt with `uv build`; installed into a new venv `/tmp/omni-wheel-venv2`; from `/tmp`, `omnifile formats list --json`, `omnifile doctor --json` (11 adapters, supported 242 / optional 128 / unavailable 54) and `omnifile convert PNG->BMP` succeeded with validation `reopen`.
+- Test suite: 163 passed, 87% line coverage, Ruff and ty clean. Sanitized docs updated: README, CHANGELOG, ERROR_CATALOG, ACCEPTANCE_MATRIX, BENCHMARK, REGRESSION_GUARD, IMAGE_QUALITY.
+- Still open: Windows runs, CI execution on GitHub, real optional tools, OCR/model-based routes, Pillow advisory CVE-2026-137940, release tag (P16-T05-S04).
+
+## Real tools pass (2026-12-27)
+- Optional tools installed under `/tmp` and tested with real files: LibreOffice 25.8.6.2, Pandoc 3.15, Calibre 9.21.0, OCRmyPDF 17.16.0, Tesseract 5.5.6, Ghostscript 10.08.0, ImageMagick 7.1.2-31, 7-Zip 26.06, Docling standard/OCR (torch CPU, docling-ibm-models, rapidocr, tesseract_cli).
+- `omnifile doctor --json` with all tools: 11 adapters available, supported 242 / optional 206 / unavailable 0. Without tools: 242 / 128 / 54.
+- New tests: `tests/test_real_tools.py` (8 tests: 7 auto-detect, 2 need `OMNIFILE_REAL_OCR=1`), all passed in this environment; hermetic suite still passes without tools.
+- New reports: `docs/reports/REAL_TOOLS.md`, `docs/reports/OCR_QUALITY.md`. MASTER_PLAN counts: 324 `[x]`, 31 `[!]`, 0 `[ ]`.
+- Still blocked: Windows 10/11 runs, PowerShell, UNC/long paths, Windows process-tree cancel, Xberg Windows/Rust build test, GitHub Actions execution, Docling video pipeline, Pillow CVE-2026-137940, release tag (P16-T05-S04), root Docling dev test baseline.

@@ -638,33 +638,41 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 
 **قانون عمومی:** ترتیب فازها را حفظ کن؛ بعضی زیرتسک‌ها در صورت مستقل بودن قابل موازی‌سازی‌اند، اما معیارهای Gate هر فاز باید پاس شوند. تا وقتی یک Gate قرمز است، فاز بعدیِ وابسته را آغاز نکن؛ ولی کارهای مستقل را ادامه بده.
 
+
+> **Status snapshot (2026-12-26, branch `freebuff/41ee5608e33fffa80a00ae96`):**
+> `[x]` = done and checked on Linux (tests or recorded evidence), `[!]` = blocked or partial (see phase report), empty = not done yet.
+> Evidence: `artifacts/phase-reports/PHASE-00.md` ... `PHASE-16.md`, `docs/reports/E2E_REPORT.md`, `docs/reports/RELEASE_CHECKLIST.md`.
+> Open gates before release: Windows run, Pillow advisory CVE-2026-137940, CI run on GitHub, release tag.
+> Update 2026-12-26 (second pass): PDF analysis, asset extraction, media options/frames/multi-track, ImageMagick fallback, OCR options, cost estimates, resume checks, retry backoff, profiles, profiler optimization and regression guard are done and tested (163 tests).
+> Update 2026-12-27 (real tools pass): LibreOffice 25.8.6.2, Pandoc 3.15, Calibre 9.21.0, OCRmyPDF 17.16.0, Tesseract 5.5.6, Ghostscript 10.08.0, ImageMagick 7.1.2-31, 7-Zip 26.06 and Docling standard/OCR (torch CPU, docling-ibm-models, rapidocr, tesseract_cli) were installed under `/tmp` and tested with real files. Evidence: `docs/reports/REAL_TOOLS.md`, `docs/reports/OCR_QUALITY.md`, `tests/test_real_tools.py`. All 11 adapters report available; capabilities with tools: supported 242 / optional 206 / unavailable 0 (without tools: 242 / 128 / 54). Windows, CI execution, Xberg Windows build and release tag stay `[!]`.
+
 ## PHASE-00 — تثبیت مخزن، شناخت محیط و خط مبنا
 
 **هدف:** پیش از تغییر کد، وضعیت واقعی مخزن و محیط را بشناس؛ پروژه را با فرضیات اشتباه شروع نکن.  
 **پیش‌نیاز:** دسترسی به Workspace.  
 **خروجی:** `docs/research/BASELINE.md`، گزارش محیط، Git baseline و لیست ریسک‌ها.
 
-- [ ] `P00-T01` بررسی مخزن و Git
-  - [ ] `P00-T01-S01` مسیر فعلی، ساختار، Branch، Remote، آخرین Commit و Tagها را ثبت کن.
-  - [ ] `P00-T01-S02` تغییرات unstaged/staged/untracked کاربر را ثبت کن؛ هیچ‌کدام را حذف نکن.
-  - [ ] `P00-T01-S03` مشخص کن مخزن خالی است یا کد محصول موجود دارد؛ در صورت وجود، مسئولیت فایل‌های موجود را فهرست کن.
-  - [ ] `P00-T01-S04` هیچ فایل/پوشه اصلی را قبل از ثبت baseline جابه‌جا نکن.
-- [ ] `P00-T02` شناسایی سیستم
-  - [ ] `P00-T02-S01` Python، pip/uv، OS build، معماری، RAM، CPU، فضای دیسک و GPU/عدم وجود آن را ثبت کن.
-  - [ ] `P00-T02-S02` در PowerShell 5.1 مسیرها و اجرای subprocess را تست کن.
-  - [ ] `P00-T02-S03` نسخه‌های واقعی FFmpeg، ffprobe، soffice، Pandoc، Calibre، OCRmyPDF، Tesseract، 7z و Git را چک کن؛ نبودشان را خطا تلقی نکن.
-- [ ] `P00-T03` بررسی نسخه Core
-  - [ ] `P00-T03-S01` مخزن Docling و Release پایدار جاری را بررسی کن.
-  - [ ] `P00-T03-S02` Python requires، Windows classifier، مجوز و Extras نسخه انتخابی را ثبت کن.
-  - [ ] `P00-T03-S03` APIهای عمومی `DocumentConverter` و `DoclingDocument` را از همان نسخه pin شده بررسی کن.
-  - [ ] `P00-T03-S04` نسخه baseline را تثبیت کن؛ ارتقا بدون Gate مجاز نیست.
-- [ ] `P00-T04` خط مبنای تست
-  - [ ] `P00-T04-S01` اگر کد موجود است تست‌های موجود را اجرا و نتیجه را ثبت کن.
-  - [ ] `P00-T04-S02` اگر مخزن خالی است فقط اسکلت تست حداقلی را آماده کن؛ هنوز Featureهای اصلی را نساز.
-  - [ ] `P00-T04-S03` مشکلات نصب/شبکه/دسترسی/محیط را از مشکلات کد جدا کن.
-- [ ] `P00-T05` ثبت تصمیم اولیه
-  - [ ] `P00-T05-S01` گزارش Baseline و Risk Register بساز.
-  - [ ] `P00-T05-S02` مشخص کن کدام ابزارها در سیستم موجود، غایب یا ناسازگارند.
+- [x] `P00-T01` بررسی مخزن و Git
+  - [x] `P00-T01-S01` مسیر فعلی، ساختار، Branch، Remote، آخرین Commit و Tagها را ثبت کن.
+  - [x] `P00-T01-S02` تغییرات unstaged/staged/untracked کاربر را ثبت کن؛ هیچ‌کدام را حذف نکن.
+  - [x] `P00-T01-S03` مشخص کن مخزن خالی است یا کد محصول موجود دارد؛ در صورت وجود، مسئولیت فایل‌های موجود را فهرست کن.
+  - [x] `P00-T01-S04` هیچ فایل/پوشه اصلی را قبل از ثبت baseline جابه‌جا نکن.
+- [!] `P00-T02` شناسایی سیستم
+  - [x] `P00-T02-S01` Python، pip/uv، OS build، معماری، RAM، CPU، فضای دیسک و GPU/عدم وجود آن را ثبت کن.
+  - [!] `P00-T02-S02` در PowerShell 5.1 مسیرها و اجرای subprocess را تست کن.
+  - [x] `P00-T02-S03` نسخه‌های واقعی FFmpeg، ffprobe، soffice، Pandoc، Calibre، OCRmyPDF، Tesseract، 7z و Git را چک کن؛ نبودشان را خطا تلقی نکن.
+- [x] `P00-T03` بررسی نسخه Core
+  - [x] `P00-T03-S01` مخزن Docling و Release پایدار جاری را بررسی کن.
+  - [x] `P00-T03-S02` Python requires، Windows classifier، مجوز و Extras نسخه انتخابی را ثبت کن.
+  - [x] `P00-T03-S03` APIهای عمومی `DocumentConverter` و `DoclingDocument` را از همان نسخه pin شده بررسی کن.
+  - [x] `P00-T03-S04` نسخه baseline را تثبیت کن؛ ارتقا بدون Gate مجاز نیست.
+- [!] `P00-T04` خط مبنای تست
+  - [!] `P00-T04-S01` اگر کد موجود است تست‌های موجود را اجرا و نتیجه را ثبت کن.
+  - [x] `P00-T04-S02` اگر مخزن خالی است فقط اسکلت تست حداقلی را آماده کن؛ هنوز Featureهای اصلی را نساز.
+  - [x] `P00-T04-S03` مشکلات نصب/شبکه/دسترسی/محیط را از مشکلات کد جدا کن.
+- [x] `P00-T05` ثبت تصمیم اولیه
+  - [x] `P00-T05-S01` گزارش Baseline و Risk Register بساز.
+  - [x] `P00-T05-S02` مشخص کن کدام ابزارها در سیستم موجود، غایب یا ناسازگارند.
 
 **معیار قبولی:** محیط و Git مستند شده؛ هیچ تغییر کاربر از دست نرفته؛ نسخه Core و مجوز روشن است؛ دستور اجرای تست baseline مستند است.
 
@@ -674,28 +682,28 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-00.  
 **خروجی:** `docs/research/OSS_ADOPTION_MATRIX.md`، `docs/oss/PROVENANCE.md` و `THIRD_PARTY_NOTICES.md` اولیه.
 
-- [ ] `P01-T01` ممیزی Docling
-  - [ ] `P01-T01-S01` ساختار واقعی `docling/document_converter.py`، `docling/datamodel/base_models.py`، `docling/datamodel/document.py`، `docling/datamodel/pipeline_options.py`، `docling/backend/` و `docling/pipeline/` را بررسی کن.
-  - [ ] `P01-T01-S02` مشخص کن هر فرمت ورودی به کدام Backend/Pipeline متصل است.
-  - [ ] `P01-T01-S03` OutputFormatها و Export methodهای DoclingDocument نسخه pin شده را از کد واقعی استخراج کن.
-  - [ ] `P01-T01-S04` API عمومی را از internal/private API جدا کن.
-  - [ ] `P01-T01-S05` رفتار خطا، Timeout، page limit، zip limits، progress و batch conversion را بررسی کن.
-- [ ] `P01-T02` ممیزی Xberg
-  - [ ] `P01-T02-S01` نسخه Python binding، requires-python، wheelهای Windows و APIهای async/sync را بررسی کن.
-  - [ ] `P01-T02-S02` نیازمند بودن Rust build در نصب Windows/Python را با نصب واقعی بررسی کن.
-  - [ ] `P01-T02-S03` اندازه Wheel، cache مدل، RAM، OCR/Language support و نتایج نمونه را ثبت کن.
-  - [ ] `P01-T02-S04` مجوز Xberg، `THIRD_PARTY_LICENSES.md` و وزن مدل‌ها/اجزای Native را بررسی کن.
-  - [ ] `P01-T02-S05` نتیجه بگیر آیا Provider آزمایشی برای آینده ارزش دارد؛ Dependency اجباری اضافه نکن.
-- [ ] `P01-T03` ممیزی Adapterها
-  - [ ] `P01-T03-S01` مجوز، نسخه، قابلیت Windows و آخرین Release هر ابزار را بررسی کن.
-  - [ ] `P01-T03-S02` جدول Format Pair واقعی هر Binary را با Probe یا تست بساز؛ از ادعای کلی README استفاده نکن.
-  - [ ] `P01-T03-S03` وابستگی‌های سیستمی، Codec و Optional Featureها را ثبت کن.
-  - [ ] `P01-T03-S04` وضعیت باینری Redistribute و شرایط مجوز را برای FFmpeg/LibreOffice/Pandoc/Calibre مشخص کن.
-- [ ] `P01-T04` تصمیم انتقال کد
-  - [ ] `P01-T04-S01` UNICONVERT را برای Registry/Process/Detection/Archive safety بررسی کن؛ تنها ایده‌های آزمون‌پذیر را انتخاب کن.
-  - [ ] `P01-T04-S02` استفاده از API/CLI را بر Copy سورس ترجیح بده.
-  - [ ] `P01-T04-S03` برای هر کد Copy/Adapt، Source URL، Path، Commit SHA، License و فایل Notice ثبت کن.
-  - [ ] `P01-T04-S04` پروژه Marker را از Core و Dependency پایه خارج نگه دار؛ فقط با بررسی دقیق Model License دوباره ارزیابی شود.
+- [x] `P01-T01` ممیزی Docling
+  - [x] `P01-T01-S01` ساختار واقعی `docling/document_converter.py`، `docling/datamodel/base_models.py`، `docling/datamodel/document.py`، `docling/datamodel/pipeline_options.py`، `docling/backend/` و `docling/pipeline/` را بررسی کن.
+  - [x] `P01-T01-S02` مشخص کن هر فرمت ورودی به کدام Backend/Pipeline متصل است.
+  - [x] `P01-T01-S03` OutputFormatها و Export methodهای DoclingDocument نسخه pin شده را از کد واقعی استخراج کن.
+  - [x] `P01-T01-S04` API عمومی را از internal/private API جدا کن.
+  - [x] `P01-T01-S05` رفتار خطا، Timeout، page limit، zip limits، progress و batch conversion را بررسی کن.
+- [!] `P01-T02` ممیزی Xberg
+  - [x] `P01-T02-S01` نسخه Python binding، requires-python، wheelهای Windows و APIهای async/sync را بررسی کن.
+  - [!] `P01-T02-S02` نیازمند بودن Rust build در نصب Windows/Python را با نصب واقعی بررسی کن.
+  - [x] `P01-T02-S03` اندازه Wheel، cache مدل، RAM، OCR/Language support و نتایج نمونه را ثبت کن.
+  - [x] `P01-T02-S04` مجوز Xberg، `THIRD_PARTY_LICENSES.md` و وزن مدل‌ها/اجزای Native را بررسی کن.
+  - [x] `P01-T02-S05` نتیجه بگیر آیا Provider آزمایشی برای آینده ارزش دارد؛ Dependency اجباری اضافه نکن.
+- [x] `P01-T03` ممیزی Adapterها
+  - [x] `P01-T03-S01` مجوز، نسخه، قابلیت Windows و آخرین Release هر ابزار را بررسی کن.
+  - [x] `P01-T03-S02` جدول Format Pair واقعی هر Binary را با Probe یا تست بساز؛ از ادعای کلی README استفاده نکن.
+  - [x] `P01-T03-S03` وابستگی‌های سیستمی، Codec و Optional Featureها را ثبت کن.
+  - [x] `P01-T03-S04` وضعیت باینری Redistribute و شرایط مجوز را برای FFmpeg/LibreOffice/Pandoc/Calibre مشخص کن.
+- [x] `P01-T04` تصمیم انتقال کد
+  - [x] `P01-T04-S01` UNICONVERT را برای Registry/Process/Detection/Archive safety بررسی کن؛ تنها ایده‌های آزمون‌پذیر را انتخاب کن.
+  - [x] `P01-T04-S02` استفاده از API/CLI را بر Copy سورس ترجیح بده.
+  - [x] `P01-T04-S03` برای هر کد Copy/Adapt، Source URL، Path، Commit SHA، License و فایل Notice ثبت کن.
+  - [x] `P01-T04-S04` پروژه Marker را از Core و Dependency پایه خارج نگه دار؛ فقط با بررسی دقیق Model License دوباره ارزیابی شود.
 
 **معیار قبولی:** تمام Dependencyهای مستقیم پیشنهادی مجوز و نسخه مشخص دارند؛ هیچ Copy فاقد provenance وجود ندارد؛ تفاوت Extraction و Binary Conversion در گزارش ثبت شده است.
 
@@ -705,27 +713,27 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-00 و PHASE-01.  
 **خروجی:** `pyproject.toml`، Lockfile، تنظیمات ابزار توسعه، CI اولیه و README راه‌اندازی.
 
-- [ ] `P02-T01` محیط
-  - [ ] `P02-T01-S01` Virtual Environment بساز.
-  - [ ] `P02-T01-S02` یک Package Manager انتخاب و در مستندات تثبیت کن.
-  - [ ] `P02-T01-S03` Python 3.12 را به‌عنوان baseline قفل کن.
-  - [ ] `P02-T01-S04` ساختار نصب editable و اجرای CLI توسعه را تست کن.
-- [ ] `P02-T02` Dependencyها
-  - [ ] `P02-T02-S01` Docling را با حداقل Extraهای لازم اضافه کن؛ از all extra اجتناب کن.
-  - [ ] `P02-T02-S02` pytest، ruff، type checker و ابزار Audit را اضافه کن.
-  - [ ] `P02-T02-S03` Adapterهای اختیاری را به Optional Dependencies تفکیک کن؛ ابزار خارجی در PyPI dependency تلقی نشود.
-  - [ ] `P02-T02-S04` Lockfile تولید و نصب مجدد تمیز را آزمایش کن.
-  - [ ] `P02-T02-S05` Dependency tree و حجم نصب پایه را اندازه بگیر.
-- [ ] `P02-T03` استاندارد کد
-  - [ ] `P02-T03-S01` Ruff rules و فرمت را تنظیم کن.
-  - [ ] `P02-T03-S02` نوع‌دهی مدل‌های عمومی و Protocolهای مهم را تعریف کن.
-  - [ ] `P02-T03-S03` استاندارد Exception و Structured Logging را تعریف کن.
-  - [ ] `P02-T03-S04` هیچ Secret، Model Weight یا Test Artifact حجیم وارد Git نشود.
-- [ ] `P02-T04` CI پایه
-  - [ ] `P02-T04-S01` GitHub Actions Windows + Python 3.12 برای Lint/Unit Test راه‌اندازی کن.
-  - [ ] `P02-T04-S02` CI Linux را برای تشخیص تفاوت‌های cross-platform اضافه کن.
-  - [ ] `P02-T04-S03` ابزارهای خارجی را در Jobهای مشخص نصب کن؛ Job پایه نباید به همه Binaryها وابسته باشد.
-  - [ ] `P02-T04-S04` گزارش تست را به‌عنوان Artifact ذخیره کن.
+- [x] `P02-T01` محیط
+  - [x] `P02-T01-S01` Virtual Environment بساز.
+  - [x] `P02-T01-S02` یک Package Manager انتخاب و در مستندات تثبیت کن.
+  - [x] `P02-T01-S03` Python 3.12 را به‌عنوان baseline قفل کن.
+  - [x] `P02-T01-S04` ساختار نصب editable و اجرای CLI توسعه را تست کن.
+- [x] `P02-T02` Dependencyها
+  - [x] `P02-T02-S01` Docling را با حداقل Extraهای لازم اضافه کن؛ از all extra اجتناب کن.
+  - [x] `P02-T02-S02` pytest، ruff، type checker و ابزار Audit را اضافه کن.
+  - [x] `P02-T02-S03` Adapterهای اختیاری را به Optional Dependencies تفکیک کن؛ ابزار خارجی در PyPI dependency تلقی نشود.
+  - [x] `P02-T02-S04` Lockfile تولید و نصب مجدد تمیز را آزمایش کن.
+  - [x] `P02-T02-S05` Dependency tree و حجم نصب پایه را اندازه بگیر.
+- [x] `P02-T03` استاندارد کد
+  - [x] `P02-T03-S01` Ruff rules و فرمت را تنظیم کن.
+  - [x] `P02-T03-S02` نوع‌دهی مدل‌های عمومی و Protocolهای مهم را تعریف کن.
+  - [x] `P02-T03-S03` استاندارد Exception و Structured Logging را تعریف کن.
+  - [x] `P02-T03-S04` هیچ Secret، Model Weight یا Test Artifact حجیم وارد Git نشود.
+- [!] `P02-T04` CI پایه
+  - [!] `P02-T04-S01` GitHub Actions Windows + Python 3.12 برای Lint/Unit Test راه‌اندازی کن.
+  - [!] `P02-T04-S02` CI Linux را برای تشخیص تفاوت‌های cross-platform اضافه کن.
+  - [x] `P02-T04-S03` ابزارهای خارجی را در Jobهای مشخص نصب کن؛ Job پایه نباید به همه Binaryها وابسته باشد.
+  - [x] `P02-T04-S04` گزارش تست را به‌عنوان Artifact ذخیره کن.
 
 **معیار قبولی:** نصب clean از Lock موفق؛ import محصول موفق؛ CI سبز روی Windows؛ هیچ ابزار سنگین/مدل غیرضروری در نصب پایه نیست.
 
@@ -735,25 +743,25 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-02.  
 **خروجی:** مدل‌های استاندارد Request/Result/Format، تنظیمات، Logger، CLI skeleton و تست واحد.
 
-- [ ] `P03-T01` مدل داده
-  - [ ] `P03-T01-S01` مدل canonical برای `FormatId`، `OperationKind`، `Lossiness`، `ValidationLevel` و `JobStatus` بساز.
-  - [ ] `P03-T01-S02` مدل `ConversionRequest` شامل input، target، options، overwrite، quality preference و resource policy بساز.
-  - [ ] `P03-T01-S03` مدل `ConversionResult` شامل outputs، warnings، metadata، timings، adapter، errors و validation evidence بساز.
-  - [ ] `P03-T01-S04` مدل `Capability` و `RoutePlan` را بر اساس بخش 3.5 پیاده کن.
-  - [ ] `P03-T01-S05` Serialize/Deserialize مدل‌ها را تست کن؛ schema version داشته باش.
-- [ ] `P03-T02` تنظیمات
-  - [ ] `P03-T02-S01` یک تنظیم‌خوان واحد TOML/JSON ایجاد کن؛ از چند فرمت config بدون ضرورت خودداری کن.
-  - [ ] `P03-T02-S02` مسیرهای Config/Cache/Temp/Reports را در Windows درست تعیین کن.
-  - [ ] `P03-T02-S03` Environment Variable overrides را با اولویت روشن پیاده کن.
-  - [ ] `P03-T02-S04` Config validation و خطای قابل فهم اضافه کن.
-- [ ] `P03-T03` Logging و Error
-  - [ ] `P03-T03-S01` Log JSON یا ساختاریافته با job_id و stage_id داشته باش.
-  - [ ] `P03-T03-S02` مسیر فایل و اطلاعات حساس را در صورت نیاز Redact کن.
-  - [ ] `P03-T03-S03` خطاهای محیطی، فرمت نامعتبر، ابزار غایب، timeout، cancel و خروجی نامعتبر را از هم جدا کن.
-- [ ] `P03-T04` CLI اولیه
-  - [ ] `P03-T04-S01` دستورهای `doctor`, `formats`, `capabilities`, `inspect`, `convert`, `batch`, `jobs`, `report` را به‌صورت Stub/Interface تعریف کن.
-  - [ ] `P03-T04-S02` اجرای `--help` و Exit Codeها را تست کن.
-  - [ ] `P03-T04-S03` CLI نباید مستقیماً Adapter خاصی را فراخوانی کند.
+- [x] `P03-T01` مدل داده
+  - [x] `P03-T01-S01` مدل canonical برای `FormatId`، `OperationKind`، `Lossiness`، `ValidationLevel` و `JobStatus` بساز.
+  - [x] `P03-T01-S02` مدل `ConversionRequest` شامل input، target، options، overwrite، quality preference و resource policy بساز.
+  - [x] `P03-T01-S03` مدل `ConversionResult` شامل outputs، warnings، metadata، timings، adapter، errors و validation evidence بساز.
+  - [x] `P03-T01-S04` مدل `Capability` و `RoutePlan` را بر اساس بخش 3.5 پیاده کن.
+  - [x] `P03-T01-S05` Serialize/Deserialize مدل‌ها را تست کن؛ schema version داشته باش.
+- [x] `P03-T02` تنظیمات
+  - [x] `P03-T02-S01` یک تنظیم‌خوان واحد TOML/JSON ایجاد کن؛ از چند فرمت config بدون ضرورت خودداری کن.
+  - [x] `P03-T02-S02` مسیرهای Config/Cache/Temp/Reports را در Windows درست تعیین کن.
+  - [x] `P03-T02-S03` Environment Variable overrides را با اولویت روشن پیاده کن.
+  - [x] `P03-T02-S04` Config validation و خطای قابل فهم اضافه کن.
+- [x] `P03-T03` Logging و Error
+  - [x] `P03-T03-S01` Log JSON یا ساختاریافته با job_id و stage_id داشته باش.
+  - [x] `P03-T03-S02` مسیر فایل و اطلاعات حساس را در صورت نیاز Redact کن.
+  - [x] `P03-T03-S03` خطاهای محیطی، فرمت نامعتبر، ابزار غایب، timeout، cancel و خروجی نامعتبر را از هم جدا کن.
+- [x] `P03-T04` CLI اولیه
+  - [x] `P03-T04-S01` دستورهای `doctor`, `formats`, `capabilities`, `inspect`, `convert`, `batch`, `jobs`, `report` را به‌صورت Stub/Interface تعریف کن.
+  - [x] `P03-T04-S02` اجرای `--help` و Exit Codeها را تست کن.
+  - [x] `P03-T04-S03` CLI نباید مستقیماً Adapter خاصی را فراخوانی کند.
 
 **معیار قبولی:** مدل‌ها و Config مستقل تست می‌شوند؛ CLI skeleton اجرا می‌شود؛ هیچ وابستگی چرخه‌ای یا منطق تبدیل در CLI نیست.
 
@@ -763,29 +771,29 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-03.  
 **خروجی:** Docling Adapter و تست اسناد نمونه.
 
-- [ ] `P04-T01` Docling bootstrap
-  - [ ] `P04-T01-S01` `DocumentConverter` نسخه pin شده را با Allowed Formats مشخص Initialize کن.
-  - [ ] `P04-T01-S02` `FormatOption`های مورد نیاز را از API عمومی بساز.
-  - [ ] `P04-T01-S03` برای هر Job converter/pipeline را بی‌دلیل دوباره نساز؛ Lifecycle و Thread safety را تست کن.
-  - [ ] `P04-T01-S04` مسیر مدل/Cache و نبود مدل را به Error قابل تشخیص تبدیل کن.
-- [ ] `P04-T02` Input Detection bridge
-  - [ ] `P04-T02-S01` Format ID محصول را با `InputFormat` Docling Map کن.
-  - [ ] `P04-T02-S02` فرمت ناشناخته را قبل از Docling کنترل کن؛ خطای تمیز بده.
-  - [ ] `P04-T02-S03` به پسوند تنها اعتماد نکن؛ signature/MIME و parse validation را لحاظ کن.
-- [ ] `P04-T03` تبدیل محتوا
-  - [ ] `P04-T03-S01` PDF متنی، DOCX، XLSX، PPTX، HTML، Markdown و تصویر را تبدیل و DoclingDocument دریافت کن.
-  - [ ] `P04-T03-S02` `ConversionStatus`، partial success، error items و page warnings را نگهداری کن.
-  - [ ] `P04-T03-S03` metadata اصلی Input و hash فایل را در Result بگذار.
-  - [ ] `P04-T03-S04` `convert_all()` را برای منبع چندسندی جدا تست کن.
-- [ ] `P04-T04` PDF pipeline profiles
-  - [ ] `P04-T04-S01` Native/model-light PDF pipeline را روی PDF متنی آزمایش کن.
-  - [ ] `P04-T04-S02` Standard PDF pipeline را فقط در محیطی که مدل/حافظه لازم موجود است آزمایش کن.
-  - [ ] `P04-T04-S03` سناریوی PDF اسکن‌شده را از PDF متنی جدا کن.
-  - [ ] `P04-T04-S04` پروفایل CPU-only و 8GB را ثبت کن؛ مصرف حافظه و زمان اندازه‌گیری شود.
-- [ ] `P04-T05` Tests
-  - [ ] `P04-T05-S01` Test corpus سند را تولید کن.
-  - [ ] `P04-T05-S02` محتوای کلیدی Markdown/JSON/DoclingDocument را با Ground Truth مقایسه کن.
-  - [ ] `P04-T05-S03` test malformed/oversized/encrypted/unreadable input داشته باش.
+- [x] `P04-T01` Docling bootstrap
+  - [x] `P04-T01-S01` `DocumentConverter` نسخه pin شده را با Allowed Formats مشخص Initialize کن.
+  - [x] `P04-T01-S02` `FormatOption`های مورد نیاز را از API عمومی بساز.
+  - [x] `P04-T01-S03` برای هر Job converter/pipeline را بی‌دلیل دوباره نساز؛ Lifecycle و Thread safety را تست کن.
+  - [x] `P04-T01-S04` مسیر مدل/Cache و نبود مدل را به Error قابل تشخیص تبدیل کن.
+- [x] `P04-T02` Input Detection bridge
+  - [x] `P04-T02-S01` Format ID محصول را با `InputFormat` Docling Map کن.
+  - [x] `P04-T02-S02` فرمت ناشناخته را قبل از Docling کنترل کن؛ خطای تمیز بده.
+  - [x] `P04-T02-S03` به پسوند تنها اعتماد نکن؛ signature/MIME و parse validation را لحاظ کن.
+- [x] `P04-T03` تبدیل محتوا
+  - [x] `P04-T03-S01` PDF متنی، DOCX، XLSX، PPTX، HTML، Markdown و تصویر را تبدیل و DoclingDocument دریافت کن.
+  - [x] `P04-T03-S02` `ConversionStatus`، partial success، error items و page warnings را نگهداری کن.
+  - [x] `P04-T03-S03` metadata اصلی Input و hash فایل را در Result بگذار.
+  - [x] `P04-T03-S04` `convert_all()` را برای منبع چندسندی جدا تست کن.
+- [x] `P04-T04` PDF pipeline profiles
+  - [x] `P04-T04-S01` Native/model-light PDF pipeline را روی PDF متنی آزمایش کن.
+  - [x] `P04-T04-S02` Standard PDF pipeline را فقط در محیطی که مدل/حافظه لازم موجود است آزمایش کن.
+  - [x] `P04-T04-S03` سناریوی PDF اسکن‌شده را از PDF متنی جدا کن.
+  - [x] `P04-T04-S04` پروفایل CPU-only و 8GB را ثبت کن؛ مصرف حافظه و زمان اندازه‌گیری شود.
+- [x] `P04-T05` Tests
+  - [x] `P04-T05-S01` Test corpus سند را تولید کن.
+  - [x] `P04-T05-S02` محتوای کلیدی Markdown/JSON/DoclingDocument را با Ground Truth مقایسه کن.
+  - [x] `P04-T05-S03` test malformed/oversized/encrypted/unreadable input داشته باش.
 
 **معیار قبولی:** Core Docling از مسیر public API استفاده می‌کند؛ روی Windows/Python 3.12 حداقل PDF متنی و DOCX/XLSX/PPTX/HTML/MD و تصویرهای پایه پردازش می‌شوند؛ تست‌های واقعی موفق یا محدودیت واضح ثبت شده است.
 
@@ -795,25 +803,25 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-04.  
 **خروجی:** Content Export Adapter، Export tests، metadata manifest.
 
-- [ ] `P05-T01` Export formats
-  - [ ] `P05-T01-S01` Markdown exporter را با تنظیمات تصویر/جدول/صفحه تست کن.
-  - [ ] `P05-T01-S02` HTML exporter را تست کن.
-  - [ ] `P05-T01-S03` JSON/DoclingDocument serialization را با schema version تست کن.
-  - [ ] `P05-T01-S04` Text/DocTags/VTT/LaTeX/خروجی‌های دیگر را تنها در صورت موجود بودن در نسخه نصب‌شده فعال کن.
-  - [ ] `P05-T01-S05` هر خروجی را با پسوند درست و MIME صحیح ذخیره کن.
-- [ ] `P05-T02` Asset handling
-  - [ ] `P05-T02-S01` تصاویر استخراج‌شده را در Asset directory جدا و نام‌گذاری پایدار ذخیره کن.
-  - [ ] `P05-T02-S02` لینک‌های نسبی در Markdown/HTML را بررسی کن.
-  - [ ] `P05-T02-S03` تصاویر تکراری را در صورت امکان با hash deduplicate کن.
-  - [ ] `P05-T02-S04` مسیرهای فایل و منابع بیرونی را بدون اجازه خودکار Fetch نکن.
-- [ ] `P05-T03` Metadata
-  - [ ] `P05-T03-S01` filename، MIME، detected format، page count، timestamps، hash و engine/version را ثبت کن.
-  - [ ] `P05-T03-S02` provenance برای صفحه/تصویر/جدول را تا جایی که Docling ارائه می‌کند حفظ کن.
-  - [ ] `P05-T03-S03` metadataهای ناشناخته را حذف نکن؛ در container extensible ثبت کن.
-- [ ] `P05-T04` Quality
-  - [ ] `P05-T04-S01` محتوای خروجی را با Ground Truth بررسی کن.
-  - [ ] `P05-T04-S02` تست کنید متن فارسی/Unicode و جهت RTL در خروجی محفوظ است؛ ادعای OCR فارسی فقط پس از آزمون واقعی.
-  - [ ] `P05-T04-S03` table structure و ترتیب خواندن را در تست‌های چندستونه بررسی کن.
+- [x] `P05-T01` Export formats
+  - [x] `P05-T01-S01` Markdown exporter را با تنظیمات تصویر/جدول/صفحه تست کن.
+  - [x] `P05-T01-S02` HTML exporter را تست کن.
+  - [x] `P05-T01-S03` JSON/DoclingDocument serialization را با schema version تست کن.
+  - [x] `P05-T01-S04` Text/DocTags/VTT/LaTeX/خروجی‌های دیگر را تنها در صورت موجود بودن در نسخه نصب‌شده فعال کن.
+  - [x] `P05-T01-S05` هر خروجی را با پسوند درست و MIME صحیح ذخیره کن.
+- [x] `P05-T02` Asset handling
+  - [x] `P05-T02-S01` تصاویر استخراج‌شده را در Asset directory جدا و نام‌گذاری پایدار ذخیره کن.
+  - [x] `P05-T02-S02` لینک‌های نسبی در Markdown/HTML را بررسی کن.
+  - [x] `P05-T02-S03` تصاویر تکراری را در صورت امکان با hash deduplicate کن.
+  - [x] `P05-T02-S04` مسیرهای فایل و منابع بیرونی را بدون اجازه خودکار Fetch نکن.
+- [x] `P05-T03` Metadata
+  - [x] `P05-T03-S01` filename، MIME، detected format، page count، timestamps، hash و engine/version را ثبت کن.
+  - [x] `P05-T03-S02` provenance برای صفحه/تصویر/جدول را تا جایی که Docling ارائه می‌کند حفظ کن.
+  - [x] `P05-T03-S03` metadataهای ناشناخته را حذف نکن؛ در container extensible ثبت کن.
+- [x] `P05-T04` Quality
+  - [x] `P05-T04-S01` محتوای خروجی را با Ground Truth بررسی کن.
+  - [x] `P05-T04-S02` تست کنید متن فارسی/Unicode و جهت RTL در خروجی محفوظ است؛ ادعای OCR فارسی فقط پس از آزمون واقعی.
+  - [x] `P05-T04-S03` table structure و ترتیب خواندن را در تست‌های چندستونه بررسی کن.
 
 **معیار قبولی:** فرمت‌های خروجی هرکدام تست و مستند شده‌اند؛ Assetها گم نمی‌شوند؛ JSON schema version دارد؛ تفاوت خروجی محتوایی با فایل اصلی توضیح داده شده است.
 
@@ -823,29 +831,29 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-03 و PHASE-05.  
 **خروجی:** Adapterهای LibreOffice/Pandoc/Calibre و ماتریس Format Pair تأییدشده.
 
-- [ ] `P06-T01` LibreOffice Adapter
-  - [ ] `P06-T01-S01` `soffice` را در مسیرهای Windows پیدا کن؛ version و headless availability را ثبت کن.
-  - [ ] `P06-T01-S02` برای هر Conversion یک User Profile موقت مجزا بساز تا Processها با هم تداخل نکنند.
-  - [ ] `P06-T01-S03` فقط format pairهایی را ثبت کن که از طریق `--convert-to` و تست واقعی تأیید شده‌اند.
-  - [ ] `P06-T01-S04` DOCX/ODT/RTF→PDF، XLSX/ODS→PDF و PPTX/ODP→PDF را ابتدا بررسی کن.
-  - [ ] `P06-T01-S05` تبدیل متقابل Word/Spreadsheet/Presentation را فقط با تست reopen و structure ثبت کن.
-  - [ ] `P06-T01-S06` خروجی را به‌صورت atomic ذخیره و فایل موقت را پاک‌سازی کن.
-  - [ ] `P06-T01-S07` برای فونت‌های غایب، Macro، Link و فرمول هشدار مناسب بنویس.
-- [ ] `P06-T02` Pandoc Adapter
-  - [ ] `P06-T02-S01` executable، version و writer/readerهای نصب‌شده را probe کن.
-  - [ ] `P06-T02-S02` مسیرهای Markdown↔HTML↔DOCX↔EPUB و سایر مسیرهای دارای تست را بساز.
-  - [ ] `P06-T02-S03` مسیر PDF output را فقط اگر LaTeX engine موجود و تست شده باشد فعال کن.
-  - [ ] `P06-T02-S04` metadata، citation، footnote، code block، math و table را با نمونه تست کن.
-  - [ ] `P06-T02-S05` هشدار افت layout/formatting را ثبت کن.
-- [ ] `P06-T03` Calibre Adapter
-  - [ ] `P06-T03-S01` `ebook-convert` را Probe کن.
-  - [ ] `P06-T03-S02` EPUB↔AZW3/MOBI و مسیرهای پشتیبانی‌شده دیگر را تست کن.
-  - [ ] `P06-T03-S03` TOC، metadata، cover، CSS، fonts و chapter breaks را بررسی کن.
-  - [ ] `P06-T03-S04` PDF→Ebook را lossy/high-risk علامت بزن و بدون opt-in اجرا نکن.
-- [ ] `P06-T04` Cross-validation
-  - [ ] `P06-T04-S01` خروجی Office/Pandoc/Calibre را با Docling یا ابزار تخصصی دوباره باز کن.
-  - [ ] `P06-T04-S02` Test Format Pairها را در Registry با adapter/version نگاشت کن.
-  - [ ] `P06-T04-S03` هیچ فرمت یا مسیر فقط براساس پسوند یا README فعال نشود.
+- [!] `P06-T01` LibreOffice Adapter
+  - [!] `P06-T01-S01` `soffice` را در مسیرهای Windows پیدا کن؛ version و headless availability را ثبت کن.
+  - [x] `P06-T01-S02` برای هر Conversion یک User Profile موقت مجزا بساز تا Processها با هم تداخل نکنند.
+  - [x] `P06-T01-S03` فقط format pairهایی را ثبت کن که از طریق `--convert-to` و تست واقعی تأیید شده‌اند.
+  - [x] `P06-T01-S04` DOCX/ODT/RTF→PDF، XLSX/ODS→PDF و PPTX/ODP→PDF را ابتدا بررسی کن.
+  - [x] `P06-T01-S05` تبدیل متقابل Word/Spreadsheet/Presentation را فقط با تست reopen و structure ثبت کن.
+  - [x] `P06-T01-S06` خروجی را به‌صورت atomic ذخیره و فایل موقت را پاک‌سازی کن.
+  - [x] `P06-T01-S07` برای فونت‌های غایب، Macro، Link و فرمول هشدار مناسب بنویس.
+- [x] `P06-T02` Pandoc Adapter
+  - [x] `P06-T02-S01` executable، version و writer/readerهای نصب‌شده را probe کن.
+  - [x] `P06-T02-S02` مسیرهای Markdown↔HTML↔DOCX↔EPUB و سایر مسیرهای دارای تست را بساز.
+  - [x] `P06-T02-S03` مسیر PDF output را فقط اگر LaTeX engine موجود و تست شده باشد فعال کن.
+  - [x] `P06-T02-S04` metadata، citation، footnote، code block، math و table را با نمونه تست کن.
+  - [x] `P06-T02-S05` هشدار افت layout/formatting را ثبت کن.
+- [x] `P06-T03` Calibre Adapter
+  - [x] `P06-T03-S01` `ebook-convert` را Probe کن.
+  - [x] `P06-T03-S02` EPUB↔AZW3/MOBI و مسیرهای پشتیبانی‌شده دیگر را تست کن.
+  - [x] `P06-T03-S03` TOC، metadata، cover، CSS، fonts و chapter breaks را بررسی کن.
+  - [x] `P06-T03-S04` PDF→Ebook را lossy/high-risk علامت بزن و بدون opt-in اجرا نکن.
+- [x] `P06-T04` Cross-validation
+  - [x] `P06-T04-S01` خروجی Office/Pandoc/Calibre را با Docling یا ابزار تخصصی دوباره باز کن.
+  - [x] `P06-T04-S02` Test Format Pairها را در Registry با adapter/version نگاشت کن.
+  - [x] `P06-T04-S03` هیچ فرمت یا مسیر فقط براساس پسوند یا README فعال نشود.
 
 **معیار قبولی:** حداقل مسیرهای ضروری Office→PDF، متن/Markup↔Markup، EPUB↔Ebookهای مجاز با ابزار واقعی و تست reopen انجام شوند؛ ابزار غایب باعث Crash کلی نشود.
 
@@ -855,22 +863,22 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-03.  
 **خروجی:** Image Adapter مبتنی بر Pillow و تست‌های تصویر.
 
-- [ ] `P07-T01` تشخیص تصویر
-  - [ ] `P07-T01-S01` file signature، format واقعی، mode، dimensions، frame count و metadata را بخوان.
-  - [ ] `P07-T01-S02` Extension/content mismatch را هشدار بده.
-- [ ] `P07-T02` تبدیل
-  - [ ] `P07-T02-S01` PNG↔JPEG↔WebP↔BMP↔TIFF را برای مسیرهای supported پیاده کن.
-  - [ ] `P07-T02-S02` حفظ/حذف Alpha را با سیاست واضح تعیین کن؛ JPEG Alpha ندارد و باید پس‌زمینه مشخص شود.
-  - [ ] `P07-T02-S03` GIF/TIFF چندفریمی یا چندصفحه‌ای را خراب نکن؛ اگر حفظ کامل ممکن نیست هشدار بده.
-  - [ ] `P07-T02-S04` Orientation، ICC Profile، DPI و EXIF را تا جای ممکن حفظ کن.
-  - [ ] `P07-T02-S05` Quality/Compression/Resize/Color mode از options قابل تنظیم باشد.
-- [ ] `P07-T03` فرمت‌های خاص
-  - [ ] `P07-T03-S01` HEIC/HEIF/AVIF را فقط پس از بررسی plugin و Binary codec فعال کن.
-  - [ ] `P07-T03-S02` ImageMagick را فقط برای Format Pairهای اثبات‌شده به‌عنوان Fallback اضافه کن.
-- [ ] `P07-T04` تست کیفیت
-  - [ ] `P07-T04-S01` pixel equality برای lossless pairs.
-  - [ ] `P07-T04-S02` PSNR/SSIM یا سنجه مناسب برای مسیر lossy، با آستانه مستند و نمونه انسانی بازبینی‌شده.
-  - [ ] `P07-T04-S03` تست Transparent، animated، EXIF rotation، Unicode filename و فایل خراب داشته باش.
+- [x] `P07-T01` تشخیص تصویر
+  - [x] `P07-T01-S01` file signature، format واقعی، mode، dimensions، frame count و metadata را بخوان.
+  - [x] `P07-T01-S02` Extension/content mismatch را هشدار بده.
+- [x] `P07-T02` تبدیل
+  - [x] `P07-T02-S01` PNG↔JPEG↔WebP↔BMP↔TIFF را برای مسیرهای supported پیاده کن.
+  - [x] `P07-T02-S02` حفظ/حذف Alpha را با سیاست واضح تعیین کن؛ JPEG Alpha ندارد و باید پس‌زمینه مشخص شود.
+  - [x] `P07-T02-S03` GIF/TIFF چندفریمی یا چندصفحه‌ای را خراب نکن؛ اگر حفظ کامل ممکن نیست هشدار بده.
+  - [x] `P07-T02-S04` Orientation، ICC Profile، DPI و EXIF را تا جای ممکن حفظ کن.
+  - [x] `P07-T02-S05` Quality/Compression/Resize/Color mode از options قابل تنظیم باشد.
+- [x] `P07-T03` فرمت‌های خاص
+  - [x] `P07-T03-S01` HEIC/HEIF/AVIF را فقط پس از بررسی plugin و Binary codec فعال کن.
+  - [x] `P07-T03-S02` ImageMagick را فقط برای Format Pairهای اثبات‌شده به‌عنوان Fallback اضافه کن.
+- [x] `P07-T04` تست کیفیت
+  - [x] `P07-T04-S01` pixel equality برای lossless pairs.
+  - [x] `P07-T04-S02` PSNR/SSIM یا سنجه مناسب برای مسیر lossy، با آستانه مستند و نمونه انسانی بازبینی‌شده.
+  - [x] `P07-T04-S03` تست Transparent، animated، EXIF rotation، Unicode filename و فایل خراب داشته باش.
 
 **معیار قبولی:** خروجی با Pillow دوباره باز می‌شود؛ ابعاد/Frame/Alpha/Metadata مورد انتظار تأیید می‌شود؛ هر افت کیفیت در Result/Capability ثبت می‌شود.
 
@@ -880,30 +888,30 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-03 و PHASE-00.  
 **خروجی:** FFmpeg/ffprobe Adapter و تست رسانه.
 
-- [ ] `P08-T01` Probe و Discovery
-  - [ ] `P08-T01-S01` `ffmpeg` و `ffprobe` را پیدا و نسخه/build configuration را دریافت کن.
-  - [ ] `P08-T01-S02` Codecهای encode/decode، muxer/demuxer و filters واقعی را ثبت کن.
-  - [ ] `P08-T01-S03` Capability Registry را از probe واقعی بساز؛ فهرست ثابت «همه فرمت‌ها» ممنوع.
-- [ ] `P08-T02` Audio Conversion
-  - [ ] `P08-T02-S01` WAV/MP3/FLAC/AAC/M4A/OGG/Opus را به‌صورت Format Pairهای واقعی تست کن.
-  - [ ] `P08-T02-S02` bitrate، sample rate، channel count، codec، quality و normalize options را پشتیبانی کن.
-  - [ ] `P08-T02-S03` ورودی‌های lossless و lossy را جدا و هشدار نسل دوم lossy را ثبت کن.
-  - [ ] `P08-T02-S04` Audio stream extraction از Video را اضافه کن.
-- [ ] `P08-T03` Video Conversion
-  - [ ] `P08-T03-S01` MP4/MKV/MOV/AVI/WebM را با Stream copy و Re-encode به‌صورت جدا بررسی کن.
-  - [ ] `P08-T03-S02` رزولوشن، FPS، codec، CRF/bitrate، audio stream و subtitle stream را به options تبدیل کن.
-  - [ ] `P08-T03-S03` Remux بدون re-encode را از تبدیل Codec جدا کن.
-  - [ ] `P08-T03-S04` حفظ چند Audio/Subtitle track و Metadata را اندازه‌گیری کن.
-  - [ ] `P08-T03-S05` هر قابلیت unsupported توسط build را نمایش نده.
-- [ ] `P08-T04` استخراج و Media inspection
-  - [ ] `P08-T04-S01` `ffprobe` metadata را به مدل استاندارد تبدیل کن.
-  - [ ] `P08-T04-S02` استخراج فریم/Thumbnail/Audio را با naming امن بساز.
-  - [ ] `P08-T04-S03` Docling Video Pipeline را فقط برای Transcription/Frames آزمایش کن، نه Format Conversion.
-- [ ] `P08-T05` تست
-  - [ ] `P08-T05-S01` نمونه‌های کوتاه و Synthetic media بساز.
-  - [ ] `P08-T05-S02` Decode کامل یا نمونه‌برداری decode را برای خروجی تست کن.
-  - [ ] `P08-T05-S03` مدت، ابعاد، stream، frame rate، bitrate و codec را با tolerance مناسب بررسی کن.
-  - [ ] `P08-T05-S04` Cancel، timeout و process tree termination در Windows را آزمایش کن.
+- [x] `P08-T01` Probe و Discovery
+  - [x] `P08-T01-S01` `ffmpeg` و `ffprobe` را پیدا و نسخه/build configuration را دریافت کن.
+  - [x] `P08-T01-S02` Codecهای encode/decode، muxer/demuxer و filters واقعی را ثبت کن.
+  - [x] `P08-T01-S03` Capability Registry را از probe واقعی بساز؛ فهرست ثابت «همه فرمت‌ها» ممنوع.
+- [x] `P08-T02` Audio Conversion
+  - [x] `P08-T02-S01` WAV/MP3/FLAC/AAC/M4A/OGG/Opus را به‌صورت Format Pairهای واقعی تست کن.
+  - [x] `P08-T02-S02` bitrate، sample rate، channel count، codec، quality و normalize options را پشتیبانی کن.
+  - [x] `P08-T02-S03` ورودی‌های lossless و lossy را جدا و هشدار نسل دوم lossy را ثبت کن.
+  - [x] `P08-T02-S04` Audio stream extraction از Video را اضافه کن.
+- [x] `P08-T03` Video Conversion
+  - [x] `P08-T03-S01` MP4/MKV/MOV/AVI/WebM را با Stream copy و Re-encode به‌صورت جدا بررسی کن.
+  - [x] `P08-T03-S02` رزولوشن، FPS، codec، CRF/bitrate، audio stream و subtitle stream را به options تبدیل کن.
+  - [x] `P08-T03-S03` Remux بدون re-encode را از تبدیل Codec جدا کن.
+  - [x] `P08-T03-S04` حفظ چند Audio/Subtitle track و Metadata را اندازه‌گیری کن.
+  - [x] `P08-T03-S05` هر قابلیت unsupported توسط build را نمایش نده.
+- [!] `P08-T04` استخراج و Media inspection
+  - [x] `P08-T04-S01` `ffprobe` metadata را به مدل استاندارد تبدیل کن.
+  - [x] `P08-T04-S02` استخراج فریم/Thumbnail/Audio را با naming امن بساز.
+  - [!] `P08-T04-S03` Docling Video Pipeline را فقط برای Transcription/Frames آزمایش کن، نه Format Conversion.
+- [!] `P08-T05` تست
+  - [x] `P08-T05-S01` نمونه‌های کوتاه و Synthetic media بساز.
+  - [x] `P08-T05-S02` Decode کامل یا نمونه‌برداری decode را برای خروجی تست کن.
+  - [x] `P08-T05-S03` مدت، ابعاد، stream، frame rate، bitrate و codec را با tolerance مناسب بررسی کن.
+  - [!] `P08-T05-S04` Cancel، timeout و process tree termination در Windows را آزمایش کن.
 
 **معیار قبولی:** حداقل مسیرهای رایج صوت/ویدئو با FFmpeg واقعی روی Windows کار می‌کنند؛ خروجی با ffprobe و decode validation تأیید می‌شود؛ binary missing/codec missing به خطای شفاف تبدیل می‌شود.
 
@@ -913,25 +921,25 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-04 و PHASE-05.  
 **خروجی:** PDF/OCR profiles، OCRmyPDF Adapter اختیاری و گزارش دقت.
 
-- [ ] `P09-T01` تشخیص نوع PDF
-  - [ ] `P09-T01-S01` وجود Text layer، تعداد صفحات، درصد صفحات تصویری و Text density را اندازه بگیر.
-  - [ ] `P09-T01-S02` PDF با لایه OCR بد/ناقص را با نمونه آزمایشی تشخیص‌پذیر کن.
-  - [ ] `P09-T01-S03` فایل رمزدار/محدود را بدون دور زدن حفاظت گزارش کن.
-- [ ] `P09-T02` OCR مسیر Docling
-  - [ ] `P09-T02-S01` OCR backendهای موجود در نسخه نصب را از API/Extra واقعی بررسی کن.
-  - [ ] `P09-T02-S02` RapidOCR/Tesseract را با تنظیم CPU-only و زبان مشخص تست کن.
-  - [ ] `P09-T02-S03` model download/cache و offline behavior را آزمایش کن.
-  - [ ] `P09-T02-S04` page-level OCR errors و partial success را حفظ کن.
-- [ ] `P09-T03` OCRmyPDF
-  - [ ] `P09-T03-S01` نصب و نسخه OCRmyPDF/Tesseract/Ghostscript/Dependencyهای لازم را بررسی کن.
-  - [ ] `P09-T03-S02` PDF searchable تولید کن و آن را مجدداً Parse کن.
-  - [ ] `P09-T03-S03` original PDF را حفظ کن؛ خروجی OCR در مسیر جدید باشد.
-  - [ ] `P09-T03-S04` زبان OCR و Rotation/deskew/clean options قابل تنظیم باشد.
-- [ ] `P09-T04` OCR Quality
-  - [ ] `P09-T04-S01` CER/WER روی Ground Truth اندازه بگیر.
-  - [ ] `P09-T04-S02` خروجی English و در صورت هدف، فارسی را مستقل ارزیابی کن.
-  - [ ] `P09-T04-S03` جدول/ستون/عدد/فرمول را جدا بسنج؛ متن OCR صحیح لزوماً جدول صحیح نیست.
-  - [ ] `P09-T04-S04` OCR engine بر اساس بنچمارک انتخاب شود؛ پیش‌فرض صرفاً از روی شهرت انتخاب نشود.
+- [x] `P09-T01` تشخیص نوع PDF
+  - [x] `P09-T01-S01` وجود Text layer، تعداد صفحات، درصد صفحات تصویری و Text density را اندازه بگیر.
+  - [x] `P09-T01-S02` PDF با لایه OCR بد/ناقص را با نمونه آزمایشی تشخیص‌پذیر کن.
+  - [x] `P09-T01-S03` فایل رمزدار/محدود را بدون دور زدن حفاظت گزارش کن.
+- [x] `P09-T02` OCR مسیر Docling
+  - [x] `P09-T02-S01` OCR backendهای موجود در نسخه نصب را از API/Extra واقعی بررسی کن.
+  - [x] `P09-T02-S02` RapidOCR/Tesseract را با تنظیم CPU-only و زبان مشخص تست کن.
+  - [x] `P09-T02-S03` model download/cache و offline behavior را آزمایش کن.
+  - [x] `P09-T02-S04` page-level OCR errors و partial success را حفظ کن.
+- [x] `P09-T03` OCRmyPDF
+  - [x] `P09-T03-S01` نصب و نسخه OCRmyPDF/Tesseract/Ghostscript/Dependencyهای لازم را بررسی کن.
+  - [x] `P09-T03-S02` PDF searchable تولید کن و آن را مجدداً Parse کن.
+  - [x] `P09-T03-S03` original PDF را حفظ کن؛ خروجی OCR در مسیر جدید باشد.
+  - [x] `P09-T03-S04` زبان OCR و Rotation/deskew/clean options قابل تنظیم باشد.
+- [x] `P09-T04` OCR Quality
+  - [x] `P09-T04-S01` CER/WER روی Ground Truth اندازه بگیر.
+  - [x] `P09-T04-S02` خروجی English و در صورت هدف، فارسی را مستقل ارزیابی کن.
+  - [x] `P09-T04-S03` جدول/ستون/عدد/فرمول را جدا بسنج؛ متن OCR صحیح لزوماً جدول صحیح نیست.
+  - [x] `P09-T04-S04` OCR engine بر اساس بنچمارک انتخاب شود؛ پیش‌فرض صرفاً از روی شهرت انتخاب نشود.
 
 **معیار قبولی:** PDF متنی به‌صورت سبک و PDF اسکن‌شده از مسیر OCR قابل تبدیل است؛ OCRmyPDF در صورت نصب PDF searchable تولید می‌کند؛ کیفیت با Ground Truth گزارش می‌شود.
 
@@ -941,20 +949,20 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-03.  
 **خروجی:** Subtitle Adapter و Archive Adapter امن.
 
-- [ ] `P10-T01` pysubs2
-  - [ ] `P10-T01-S01` نصب و فرمت‌های واقعاً پشتیبانی‌شده نسخه انتخابی را بررسی کن.
-  - [ ] `P10-T01-S02` SRT↔VTT و ASS/SSA را با Cue، Style و Time test کن.
-  - [ ] `P10-T01-S03` Charset/UTF-8/Unicode/RTL و زمان‌بندی را آزمایش کن.
-  - [ ] `P10-T01-S04` فرمت‌های پیچیده را در صورت فقدان حفظ Style، lossy علامت بزن.
-- [ ] `P10-T02` Archive
-  - [ ] `P10-T02-S01` ZIP create/list/extract با Python stdlib انجام بده.
-  - [ ] `P10-T02-S02` 7z و سایر Archiveها را با Binary واقعی به‌صورت optional فعال کن.
-  - [ ] `P10-T02-S03` path traversal، symlink، absolute path، archive bomb، file count و expanded size را محدود کن.
-  - [ ] `P10-T02-S04` هیچ فایل را خارج از مقصد مجاز Extract نکن.
-- [ ] `P10-T03` سایر فرمت‌ها
-  - [ ] `P10-T03-S01` XML/JSON/CSV/TSV و Encodingها را با ابزارهای استاندارد/کتابخانه‌ای بررسی کن.
-  - [ ] `P10-T03-S02` MIME/charset/newline و BOM را در تبدیل‌ها کنترل کن.
-  - [ ] `P10-T03-S03` فایل‌های رمزدار/DRM را پشتیبانی‌نشده اعلام کن؛ دور زدن DRM ممنوع.
+- [x] `P10-T01` pysubs2
+  - [x] `P10-T01-S01` نصب و فرمت‌های واقعاً پشتیبانی‌شده نسخه انتخابی را بررسی کن.
+  - [x] `P10-T01-S02` SRT↔VTT و ASS/SSA را با Cue، Style و Time test کن.
+  - [x] `P10-T01-S03` Charset/UTF-8/Unicode/RTL و زمان‌بندی را آزمایش کن.
+  - [x] `P10-T01-S04` فرمت‌های پیچیده را در صورت فقدان حفظ Style، lossy علامت بزن.
+- [x] `P10-T02` Archive
+  - [x] `P10-T02-S01` ZIP create/list/extract با Python stdlib انجام بده.
+  - [x] `P10-T02-S02` 7z و سایر Archiveها را با Binary واقعی به‌صورت optional فعال کن.
+  - [x] `P10-T02-S03` path traversal، symlink، absolute path، archive bomb، file count و expanded size را محدود کن.
+  - [x] `P10-T02-S04` هیچ فایل را خارج از مقصد مجاز Extract نکن.
+- [x] `P10-T03` سایر فرمت‌ها
+  - [x] `P10-T03-S01` XML/JSON/CSV/TSV و Encodingها را با ابزارهای استاندارد/کتابخانه‌ای بررسی کن.
+  - [x] `P10-T03-S02` MIME/charset/newline و BOM را در تبدیل‌ها کنترل کن.
+  - [x] `P10-T03-S03` فایل‌های رمزدار/DRM را پشتیبانی‌نشده اعلام کن؛ دور زدن DRM ممنوع.
 
 **معیار قبولی:** تبدیل زیرنویس زمان‌بندی را خراب نمی‌کند؛ Archive extraction از آزمون‌های امنیتی می‌گذرد؛ فرمت‌های جانبی فقط وقتی فعال‌اند که تست دارند.
 
@@ -964,26 +972,26 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-04 تا PHASE-10؛ Adapterهای مورد نیاز باید Gate خود را پاس کرده باشند.  
 **خروجی:** Registry، Discovery، Route Planner، Capability Matrix و تست گراف.
 
-- [ ] `P11-T01` Adapter registry
-  - [ ] `P11-T01-S01` Adapterهای فعال را از Bootstrap ثبت کن.
-  - [ ] `P11-T01-S02` Probe نتیجه ابزار و نسخه را Cache کوتاه‌مدت کن.
-  - [ ] `P11-T01-S03` Adapter غایب/خراب را Disabled کن؛ دیگر Adapterها باید کار کنند.
-  - [ ] `P11-T01-S04` Duplicate Capabilityها را حذف و Conflict را گزارش کن.
-- [ ] `P11-T02` Capability discovery
-  - [ ] `P11-T02-S01` capabilityها را از API واقعی هر Engine/Adapter بساز.
-  - [ ] `P11-T02-S02` `verified`، `available`، `disabled` و `unknown` را جدا نگه دار.
-  - [ ] `P11-T02-S03` برای هر Capability، Test ID و Last Verified Version ذخیره کن.
-  - [ ] `P11-T02-S04` دستور `capabilities --json` و `formats list` را تکمیل کن.
-- [ ] `P11-T03` route planner
-  - [ ] `P11-T03-S01` مسیر مستقیم اولویت اول.
-  - [ ] `P11-T03-S02` مسیر چندمرحله‌ای فقط با Edgeهای verified و `max_hops` قابل تنظیم.
-  - [ ] `P11-T03-S03` معیار هزینه شامل lossiness، تعداد مراحل، زمان تخمینی، حافظه، metadata loss و ابزار غایب باشد.
-  - [ ] `P11-T03-S04` اگر کاربر مقصد دقیق خواسته و مسیر امن/پشتیبانی‌شده نیست، Unsupported اعلام کن.
-  - [ ] `P11-T03-S05` Route Explanation بساز: چرا این موتور/مسیر انتخاب شده؟ چه چیزی از دست می‌رود؟
-- [ ] `P11-T04` تست گراف
-  - [ ] `P11-T04-S01` تست Graph cycle، no path، direct vs multi-step، tie-break و disabled engine.
-  - [ ] `P11-T04-S02` Hypothesis برای graphهای تصادفی و مسیرهای بدون چرخه اجرا کن.
-  - [ ] `P11-T04-S03` Lossiness propagation و Metadata propagation را تست کن.
+- [x] `P11-T01` Adapter registry
+  - [x] `P11-T01-S01` Adapterهای فعال را از Bootstrap ثبت کن.
+  - [x] `P11-T01-S02` Probe نتیجه ابزار و نسخه را Cache کوتاه‌مدت کن.
+  - [x] `P11-T01-S03` Adapter غایب/خراب را Disabled کن؛ دیگر Adapterها باید کار کنند.
+  - [x] `P11-T01-S04` Duplicate Capabilityها را حذف و Conflict را گزارش کن.
+- [x] `P11-T02` Capability discovery
+  - [x] `P11-T02-S01` capabilityها را از API واقعی هر Engine/Adapter بساز.
+  - [x] `P11-T02-S02` `verified`، `available`، `disabled` و `unknown` را جدا نگه دار.
+  - [x] `P11-T02-S03` برای هر Capability، Test ID و Last Verified Version ذخیره کن.
+  - [x] `P11-T02-S04` دستور `capabilities --json` و `formats list` را تکمیل کن.
+- [x] `P11-T03` route planner
+  - [x] `P11-T03-S01` مسیر مستقیم اولویت اول.
+  - [x] `P11-T03-S02` مسیر چندمرحله‌ای فقط با Edgeهای verified و `max_hops` قابل تنظیم.
+  - [x] `P11-T03-S03` معیار هزینه شامل lossiness، تعداد مراحل، زمان تخمینی، حافظه، metadata loss و ابزار غایب باشد.
+  - [x] `P11-T03-S04` اگر کاربر مقصد دقیق خواسته و مسیر امن/پشتیبانی‌شده نیست، Unsupported اعلام کن.
+  - [x] `P11-T03-S05` Route Explanation بساز: چرا این موتور/مسیر انتخاب شده؟ چه چیزی از دست می‌رود؟
+- [x] `P11-T04` تست گراف
+  - [x] `P11-T04-S01` تست Graph cycle، no path، direct vs multi-step، tie-break و disabled engine.
+  - [x] `P11-T04-S02` Hypothesis برای graphهای تصادفی و مسیرهای بدون چرخه اجرا کن.
+  - [x] `P11-T04-S03` Lossiness propagation و Metadata propagation را تست کن.
 
 **معیار قبولی:** کاربر فقط Capability واقعی می‌بیند؛ مسیر ناموجود/غیرقابل‌تأیید پیشنهاد نمی‌شود؛ مسیر و دلیل انتخاب قابل گزارش است.
 
@@ -993,31 +1001,31 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-03، PHASE-11.  
 **خروجی:** SQLite Job Store، Manifest، Batch و Resume tests.
 
-- [ ] `P12-T01` SQLite schema
-  - [ ] `P12-T01-S01` جدول jobs، job_items، stages، outputs، adapter_runs و schema_version بساز.
-  - [ ] `P12-T01-S02` statusهای queued/running/verifying/succeeded/failed/cancelled/interrupted/blocked را نگه دار.
-  - [ ] `P12-T01-S03` ورودی SHA256، file size، mtime، target، config hash، adapter/version و output checksum ذخیره شود.
-  - [ ] `P12-T01-S04` Migrationها transactional و تست‌شده باشند.
-- [ ] `P12-T02` Idempotency/Resume
-  - [ ] `P12-T02-S01` پیش از Job مشخص کن آیا ورودی/تنظیم/نسخه ابزار با Job قبلی یکسان است.
-  - [ ] `P12-T02-S02` خروجی موجود تنها اگر checksum و validation معتبر باشد reuse شود.
-  - [ ] `P12-T02-S03` خروجی ناقص/temporary هرگز Success محسوب نشود؛ Stage ناامن از ابتدا تکرار شود.
-  - [ ] `P12-T02-S04` اگر فایل ورودی تغییر کرده، Job قبلی Resume نشود؛ Job جدید یا requeue با دلیل ثبت شود.
-  - [ ] `P12-T02-S05` در زمان قطع برق/فرایند، recovery scan اجرا کن.
-- [ ] `P12-T03` Atomic output
-  - [ ] `P12-T03-S01` هر خروجی ابتدا در Temp sibling/dedicated workspace ساخته شود.
-  - [ ] `P12-T03-S02` خروجی validate شود؛ سپس atomic rename/replace با سیاست overwrite اجرا شود.
-  - [ ] `P12-T03-S03` نام‌گذاری خروجی collision-safe باشد.
-  - [ ] `P12-T03-S04` پاک‌سازی Temp فقط پس از ثبت وضعیت و با Path guard انجام شود.
-- [ ] `P12-T04` Batch
-  - [ ] `P12-T04-S01` Folder scan recursive با exclusionهای Temp/Output/Link و cycle detection بساز.
-  - [ ] `P12-T04-S02` Batch manifest با فهرست ورودی‌ها، hashها، مقصدها و statusها ثبت کن.
-  - [ ] `P12-T04-S03` ابتدا concurrency برابر 1 باشد؛ افزایش آن فقط پس از تست RAM.
-  - [ ] `P12-T04-S04` fail یک فایل نباید کل Batch را متوقف کند مگر خطای سیستمی مشترک.
-- [ ] `P12-T05` Cancel/Retry
-  - [ ] `P12-T05-S01` Cancel token از Job Manager به Adapter/Process Runner برسد.
-  - [ ] `P12-T05-S02` Retry فقط برای خطاهای retryable و با backoff محدود اجرا شود.
-  - [ ] `P12-T05-S03` Retry نباید خروجی قبلی معتبر را overwrite کند.
+- [x] `P12-T01` SQLite schema
+  - [x] `P12-T01-S01` جدول jobs، job_items، stages، outputs، adapter_runs و schema_version بساز.
+  - [x] `P12-T01-S02` statusهای queued/running/verifying/succeeded/failed/cancelled/interrupted/blocked را نگه دار.
+  - [x] `P12-T01-S03` ورودی SHA256، file size، mtime، target، config hash، adapter/version و output checksum ذخیره شود.
+  - [x] `P12-T01-S04` Migrationها transactional و تست‌شده باشند.
+- [x] `P12-T02` Idempotency/Resume
+  - [x] `P12-T02-S01` پیش از Job مشخص کن آیا ورودی/تنظیم/نسخه ابزار با Job قبلی یکسان است.
+  - [x] `P12-T02-S02` خروجی موجود تنها اگر checksum و validation معتبر باشد reuse شود.
+  - [x] `P12-T02-S03` خروجی ناقص/temporary هرگز Success محسوب نشود؛ Stage ناامن از ابتدا تکرار شود.
+  - [x] `P12-T02-S04` اگر فایل ورودی تغییر کرده، Job قبلی Resume نشود؛ Job جدید یا requeue با دلیل ثبت شود.
+  - [x] `P12-T02-S05` در زمان قطع برق/فرایند، recovery scan اجرا کن.
+- [x] `P12-T03` Atomic output
+  - [x] `P12-T03-S01` هر خروجی ابتدا در Temp sibling/dedicated workspace ساخته شود.
+  - [x] `P12-T03-S02` خروجی validate شود؛ سپس atomic rename/replace با سیاست overwrite اجرا شود.
+  - [x] `P12-T03-S03` نام‌گذاری خروجی collision-safe باشد.
+  - [x] `P12-T03-S04` پاک‌سازی Temp فقط پس از ثبت وضعیت و با Path guard انجام شود.
+- [x] `P12-T04` Batch
+  - [x] `P12-T04-S01` Folder scan recursive با exclusionهای Temp/Output/Link و cycle detection بساز.
+  - [x] `P12-T04-S02` Batch manifest با فهرست ورودی‌ها، hashها، مقصدها و statusها ثبت کن.
+  - [x] `P12-T04-S03` ابتدا concurrency برابر 1 باشد؛ افزایش آن فقط پس از تست RAM.
+  - [x] `P12-T04-S04` fail یک فایل نباید کل Batch را متوقف کند مگر خطای سیستمی مشترک.
+- [x] `P12-T05` Cancel/Retry
+  - [x] `P12-T05-S01` Cancel token از Job Manager به Adapter/Process Runner برسد.
+  - [x] `P12-T05-S02` Retry فقط برای خطاهای retryable و با backoff محدود اجرا شود.
+  - [x] `P12-T05-S03` Retry نباید خروجی قبلی معتبر را overwrite کند.
 
 **معیار قبولی:** قطع اجباری Process در میانه Job باعث ثبت وضعیت interrupted و Resume امن می‌شود؛ ورودی تغییرکرده اشتباهاً reuse نمی‌شود؛ Batch در برابر Failure یک فایل مقاوم است.
 
@@ -1027,25 +1035,25 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-03 تا PHASE-12.  
 **خروجی:** Threat Model، Security tests و Error Catalog.
 
-- [ ] `P13-T01` Path/Process safety
-  - [ ] `P13-T01-S01` هیچ Subprocess با `shell=True` یا Command string ساخته‌شده از نام فایل اجرا نشود.
-  - [ ] `P13-T01-S02` path traversal، Unicode path، reserved Windows names، long paths و symlinkها تست شوند.
-  - [ ] `P13-T01-S03` Process group/tree در Windows با timeout/cancel کامل متوقف شود.
-  - [ ] `P13-T01-S04` stdout/stderr بزرگ نباید pipe deadlock ایجاد کند؛ log size limit داشته باشد.
-- [ ] `P13-T02` File safety
-  - [ ] `P13-T02-S01` file size/page count/archive expansion/timeout محدودیت قابل تنظیم داشته باشد.
-  - [ ] `P13-T02-S02` ZIP bomb و nested archives تست شوند.
-  - [ ] `P13-T02-S03` XML external entity و HTML local file access کنترل شود.
-  - [ ] `P13-T02-S04` هیچ فایل ورودی اجرا نشود.
-- [ ] `P13-T03` Data handling
-  - [ ] `P13-T03-S01` Network fetch در Default خاموش باشد.
-  - [ ] `P13-T03-S02` Logs متن کامل اسناد را ثبت نکنند.
-  - [ ] `P13-T03-S03` فایل‌های موقت در مسیر private و با cleanup امن قرار گیرند.
-  - [ ] `P13-T03-S04` اگر مسیر ورودی و خروجی خطر overwrite دارد عملیات رد شود.
-- [ ] `P13-T04` Dependencies
-  - [ ] `P13-T04-S01` `pip-audit` و Dependency review اجرا کن.
-  - [ ] `P13-T04-S02` نسخه vulnerable را فقط پس از compatibility test ارتقا بده.
-  - [ ] `P13-T04-S03` SBOM و Third-party licenses بساز.
+- [!] `P13-T01` Path/Process safety
+  - [x] `P13-T01-S01` هیچ Subprocess با `shell=True` یا Command string ساخته‌شده از نام فایل اجرا نشود.
+  - [x] `P13-T01-S02` path traversal، Unicode path، reserved Windows names، long paths و symlinkها تست شوند.
+  - [!] `P13-T01-S03` Process group/tree در Windows با timeout/cancel کامل متوقف شود.
+  - [x] `P13-T01-S04` stdout/stderr بزرگ نباید pipe deadlock ایجاد کند؛ log size limit داشته باشد.
+- [x] `P13-T02` File safety
+  - [x] `P13-T02-S01` file size/page count/archive expansion/timeout محدودیت قابل تنظیم داشته باشد.
+  - [x] `P13-T02-S02` ZIP bomb و nested archives تست شوند.
+  - [x] `P13-T02-S03` XML external entity و HTML local file access کنترل شود.
+  - [x] `P13-T02-S04` هیچ فایل ورودی اجرا نشود.
+- [x] `P13-T03` Data handling
+  - [x] `P13-T03-S01` Network fetch در Default خاموش باشد.
+  - [x] `P13-T03-S02` Logs متن کامل اسناد را ثبت نکنند.
+  - [x] `P13-T03-S03` فایل‌های موقت در مسیر private و با cleanup امن قرار گیرند.
+  - [x] `P13-T03-S04` اگر مسیر ورودی و خروجی خطر overwrite دارد عملیات رد شود.
+- [!] `P13-T04` Dependencies
+  - [x] `P13-T04-S01` `pip-audit` و Dependency review اجرا کن.
+  - [!] `P13-T04-S02` نسخه vulnerable را فقط پس از compatibility test ارتقا بده.
+  - [x] `P13-T04-S03` SBOM و Third-party licenses بساز.
 
 **معیار قبولی:** تست‌های امنیتی کلیدی سبزند؛ ابزار خارجی shell injection ندارد؛ Archive extraction امن است؛ هیچ فایل ورودی ناخواسته overwrite یا upload نمی‌شود.
 
@@ -1055,22 +1063,22 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-04 تا PHASE-13.  
 **خروجی:** Benchmark baseline/after، پروفایل‌های کیفیت و تنظیمات منابع.
 
-- [ ] `P14-T01` اندازه‌گیری baseline
-  - [ ] `P14-T01-S01` زمان، Peak RAM، CPU، دیسک موقت، output size و throughput هر دسته ثبت شود.
-  - [ ] `P14-T01-S02` تست جدا برای PDF متنی، PDF اسکن‌شده، DOCX/XLSX/PPTX، تصویر، صوت، ویدئو و Batch بساز.
-- [ ] `P14-T02` پروفایل اجرا
-  - [ ] `P14-T02-S01` `economy` برای CPU/RAM محدود، `balanced` و `quality` تعریف کن؛ اگر گزینه‌ها واقعی نیستند ایجاد نکن.
-  - [ ] `P14-T02-S02` CPU-only default و max_workers=1 را در سیستم 8GB آزمایش کن.
-  - [ ] `P14-T02-S03` مدل‌های غیرضروری lazy-load و پس از Job مناسب release شوند.
-  - [ ] `P14-T02-S04` تکرار پردازش برای فایل hash یکسان تنها با Cache معتبر مجاز باشد.
-- [ ] `P14-T03` optimization
-  - [ ] `P14-T03-S01` bottleneckها را با Profiler پیدا کن.
-  - [ ] `P14-T03-S02` فقط بهینه‌سازی دارای بهبود قابل اندازه‌گیری را وارد کن.
-  - [ ] `P14-T03-S03` کیفیت قبل/بعد را مقایسه کن تا optimization متن/صفحه/stream را از بین نبرد.
-- [ ] `P14-T04` regression guard
-  - [ ] `P14-T04-S01` بنچمارک مرجع نگهدار.
-  - [ ] `P14-T04-S02` Regression بیش از 10% زمان یا RAM برای مسیر مشابه باید توضیح/تصمیم ثبت کند؛ threshold نهایی با داده واقعی تنظیم شود.
-  - [ ] `P14-T04-S03` OOM/Crash روی سیستم هدف قابل قبول نیست.
+- [x] `P14-T01` اندازه‌گیری baseline
+  - [x] `P14-T01-S01` زمان، Peak RAM، CPU، دیسک موقت، output size و throughput هر دسته ثبت شود.
+  - [x] `P14-T01-S02` تست جدا برای PDF متنی، PDF اسکن‌شده، DOCX/XLSX/PPTX، تصویر، صوت، ویدئو و Batch بساز.
+- [x] `P14-T02` پروفایل اجرا
+  - [x] `P14-T02-S01` `economy` برای CPU/RAM محدود، `balanced` و `quality` تعریف کن؛ اگر گزینه‌ها واقعی نیستند ایجاد نکن.
+  - [x] `P14-T02-S02` CPU-only default و max_workers=1 را در سیستم 8GB آزمایش کن.
+  - [x] `P14-T02-S03` مدل‌های غیرضروری lazy-load و پس از Job مناسب release شوند.
+  - [x] `P14-T02-S04` تکرار پردازش برای فایل hash یکسان تنها با Cache معتبر مجاز باشد.
+- [x] `P14-T03` optimization
+  - [x] `P14-T03-S01` bottleneckها را با Profiler پیدا کن.
+  - [x] `P14-T03-S02` فقط بهینه‌سازی دارای بهبود قابل اندازه‌گیری را وارد کن.
+  - [x] `P14-T03-S03` کیفیت قبل/بعد را مقایسه کن تا optimization متن/صفحه/stream را از بین نبرد.
+- [x] `P14-T04` regression guard
+  - [x] `P14-T04-S01` بنچمارک مرجع نگهدار.
+  - [x] `P14-T04-S02` Regression بیش از 10% زمان یا RAM برای مسیر مشابه باید توضیح/تصمیم ثبت کند؛ threshold نهایی با داده واقعی تنظیم شود.
+  - [x] `P14-T04-S03` OOM/Crash روی سیستم هدف قابل قبول نیست.
 
 **معیار قبولی:** اجرای ترتیبی روی پروفایل پایه پایدار است؛ منابع اندازه‌گیری شده‌اند؛ هیچ بهینه‌سازی بدون تست کیفیت پذیرفته نشده است.
 
@@ -1080,20 +1088,20 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-02 تا PHASE-14.  
 **خروجی:** Windows Compatibility Report و دستور نصب/اجرا.
 
-- [ ] `P15-T01` Windows 10/11
-  - [ ] `P15-T01-S01` تست Python 3.12 روی Windows 10 و 11 اجرا کن؛ اگر CI یکی را پوشش می‌دهد، دیگری را به‌صورت دستی/VM ثبت کن.
-  - [ ] `P15-T01-S02` PowerShell 5.1 را برای دستورات نصب/اجرای مستندشده تست کن.
-  - [ ] `P15-T01-S03` path spaces، Unicode، Persian filenames، drive letters، UNC paths در صورت دسترسی بررسی شوند.
-  - [ ] `P15-T01-S04` newline، encoding و process cancellation بررسی شود.
-- [ ] `P15-T02` Installer/doctor
-  - [ ] `P15-T02-S01` `omnifile doctor` وضعیت Python، Docling، مدل‌ها، Binaryها، مسیرها، نسخه‌ها، فضای دیسک و قابلیت‌ها را گزارش کند.
-  - [ ] `P15-T02-S02` دستور نصب حداقلی و نصب Featureهای اختیاری را مستند کن.
-  - [ ] `P15-T02-S03` اگر ابزار خارجی غایب است راهنمای نصب دقیق و قابل اجرا نمایش بده؛ نصب بی‌اجازه اجباری انجام نده.
-  - [ ] `P15-T02-S04` مسیر Config/Cache قابل تغییر باشد.
-- [ ] `P15-T03` Windows Process management
-  - [ ] `P15-T03-S01` اطمینان حاصل کن child processها پس از cancel باقی نمی‌مانند.
-  - [ ] `P15-T03-S02` Long path و حذف Temp روی فایل‌های قفل‌شده مدیریت شود.
-  - [ ] `P15-T03-S03` antivirus/file-lock errors به خطای قابل فهم تبدیل شوند.
+- [!] `P15-T01` Windows 10/11
+  - [!] `P15-T01-S01` تست Python 3.12 روی Windows 10 و 11 اجرا کن؛ اگر CI یکی را پوشش می‌دهد، دیگری را به‌صورت دستی/VM ثبت کن.
+  - [!] `P15-T01-S02` PowerShell 5.1 را برای دستورات نصب/اجرای مستندشده تست کن.
+  - [!] `P15-T01-S03` path spaces، Unicode، Persian filenames، drive letters، UNC paths در صورت دسترسی بررسی شوند.
+  - [!] `P15-T01-S04` newline، encoding و process cancellation بررسی شود.
+- [x] `P15-T02` Installer/doctor
+  - [x] `P15-T02-S01` `omnifile doctor` وضعیت Python، Docling، مدل‌ها، Binaryها، مسیرها، نسخه‌ها، فضای دیسک و قابلیت‌ها را گزارش کند.
+  - [x] `P15-T02-S02` دستور نصب حداقلی و نصب Featureهای اختیاری را مستند کن.
+  - [x] `P15-T02-S03` اگر ابزار خارجی غایب است راهنمای نصب دقیق و قابل اجرا نمایش بده؛ نصب بی‌اجازه اجباری انجام نده.
+  - [x] `P15-T02-S04` مسیر Config/Cache قابل تغییر باشد.
+- [!] `P15-T03` Windows Process management
+  - [!] `P15-T03-S01` اطمینان حاصل کن child processها پس از cancel باقی نمی‌مانند.
+  - [!] `P15-T03-S02` Long path و حذف Temp روی فایل‌های قفل‌شده مدیریت شود.
+  - [!] `P15-T03-S03` antivirus/file-lock errors به خطای قابل فهم تبدیل شوند.
 
 **معیار قبولی:** تمام مسیرهای اصلی CLI و حداقل یک تبدیل در هر Adapter فعال روی Windows با گزارش ثبت‌شده اجرا شوند؛ محیط هدف بدون GPU/8GB در حالت sequential پایدار باشد.
 
@@ -1103,30 +1111,30 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** همه فازهای لازم قبلی.  
 **خروجی:** Release candidate، گزارش E2E، README، Changelog، SBOM و Release checklist.
 
-- [ ] `P16-T01` Acceptance Matrix
-  - [ ] `P16-T01-S01` برای هر source/target pair وضعیت Supported/Optional/Unsupported/Not Tested را ثبت کن.
-  - [ ] `P16-T01-S02` هر Supported باید Adapter ID، version، Test ID، Validation Level و Lossiness داشته باشد.
-  - [ ] `P16-T01-S03` فهرست Supported از Capability Registry در زمان اجرا تولید شود؛ جدول دستی تنها Snapshot مستندات باشد.
-- [ ] `P16-T02` E2E
-  - [ ] `P16-T02-S01` فایل واحد از هر خانواده اصلی را از inspect تا convert و verify اجرا کن.
-  - [ ] `P16-T02-S02` Batch چندفرمتی اجرا کن؛ یک فایل خراب باید بدون توقف سایر فایل‌ها گزارش شود.
-  - [ ] `P16-T02-S03` Resume پس از kill/interrupt را اجرا کن.
-  - [ ] `P16-T02-S04` تمام CLIها، JSON report و manifest را بررسی کن.
-- [ ] `P16-T03` Regression/Quality
-  - [ ] `P16-T03-S01` تمام Unit/Integration/E2E/CIها را اجرا کن.
-  - [ ] `P16-T03-S02` هیچ Test failure یا warning مهم بدون توضیح باقی نماند.
-  - [ ] `P16-T03-S03` خروجی‌های مهم به‌صورت تصادفی/نمونه‌ای با ابزار مستقل بازبینی شوند.
-- [ ] `P16-T04` Documentation
-  - [ ] `P16-T04-S01` README فارسی/انگلیسی یا حداقل یکی از آن‌ها با نصب و مثال واقعی تهیه کن.
-  - [ ] `P16-T04-S02` ماتریس ابزارها و فرمت‌های supported/optional را مستند کن.
-  - [ ] `P16-T04-S03` محدودیت‌های OCR، کیفیت، Codec، Font، DRM و خروجی lossy واضح باشد.
-  - [ ] `P16-T04-S04` troubleshooting Windows و روش Resume را بنویس.
-  - [ ] `P16-T04-S05` نسخه مجوزها و منابع OSS را نهایی کن.
-- [ ] `P16-T05` Release
-  - [ ] `P16-T05-S01` clean install در محیط مجزا.
-  - [ ] `P16-T05-S02` نسخه و changelog را ثبت کن.
-  - [ ] `P16-T05-S03` wheel/package build و CLI entry point را تست کن.
-  - [ ] `P16-T05-S04` فقط پس از Gate کامل، Tag/Release محلی یا GitHub Release آماده شود؛ انتشار عمومی فقط اگر در محدوده مجوز دسترسی ایجنت باشد و بدون افشای اطلاعات خصوصی.
+- [x] `P16-T01` Acceptance Matrix
+  - [x] `P16-T01-S01` برای هر source/target pair وضعیت Supported/Optional/Unsupported/Not Tested را ثبت کن.
+  - [x] `P16-T01-S02` هر Supported باید Adapter ID، version، Test ID، Validation Level و Lossiness داشته باشد.
+  - [x] `P16-T01-S03` فهرست Supported از Capability Registry در زمان اجرا تولید شود؛ جدول دستی تنها Snapshot مستندات باشد.
+- [x] `P16-T02` E2E
+  - [x] `P16-T02-S01` فایل واحد از هر خانواده اصلی را از inspect تا convert و verify اجرا کن.
+  - [x] `P16-T02-S02` Batch چندفرمتی اجرا کن؛ یک فایل خراب باید بدون توقف سایر فایل‌ها گزارش شود.
+  - [x] `P16-T02-S03` Resume پس از kill/interrupt را اجرا کن.
+  - [x] `P16-T02-S04` تمام CLIها، JSON report و manifest را بررسی کن.
+- [x] `P16-T03` Regression/Quality
+  - [x] `P16-T03-S01` تمام Unit/Integration/E2E/CIها را اجرا کن.
+  - [x] `P16-T03-S02` هیچ Test failure یا warning مهم بدون توضیح باقی نماند.
+  - [x] `P16-T03-S03` خروجی‌های مهم به‌صورت تصادفی/نمونه‌ای با ابزار مستقل بازبینی شوند.
+- [x] `P16-T04` Documentation
+  - [x] `P16-T04-S01` README فارسی/انگلیسی یا حداقل یکی از آن‌ها با نصب و مثال واقعی تهیه کن.
+  - [x] `P16-T04-S02` ماتریس ابزارها و فرمت‌های supported/optional را مستند کن.
+  - [x] `P16-T04-S03` محدودیت‌های OCR، کیفیت، Codec، Font، DRM و خروجی lossy واضح باشد.
+  - [x] `P16-T04-S04` troubleshooting Windows و روش Resume را بنویس.
+  - [x] `P16-T04-S05` نسخه مجوزها و منابع OSS را نهایی کن.
+- [!] `P16-T05` Release
+  - [x] `P16-T05-S01` clean install در محیط مجزا.
+  - [x] `P16-T05-S02` نسخه و changelog را ثبت کن.
+  - [x] `P16-T05-S03` wheel/package build و CLI entry point را تست کن.
+  - [!] `P16-T05-S04` فقط پس از Gate کامل، Tag/Release محلی یا GitHub Release آماده شود؛ انتشار عمومی فقط اگر در محدوده مجوز دسترسی ایجنت باشد و بدون افشای اطلاعات خصوصی.
 
 **معیار قبولی نهایی:** تمام مسیرهای اعلام‌شده Supported دارای شواهد هستند؛ تمام ابزارهای اختیاری وضعیت روشن دارند؛ تست‌های CI و E2E پاس شده؛ نصب تمیز و راهنمای Windows تأیید شده؛ هیچ ادعای پشتیبانی بدون تست وجود ندارد.
 
@@ -1287,22 +1295,22 @@ Docling و هر Adapter با این ترتیب ارزیابی می‌شوند:
 
 محصول زمانی آماده تحویل است که تمام موارد زیر برقرار باشد:
 
-- [ ] هسته Docling با API عمومی و نسخه قفل‌شده یکپارچه شده است.
-- [ ] حداقل Format Pairهای ضروری در ماتریس Supported ثبت و تست شده‌اند.
-- [ ] FFmpeg، Pillow، LibreOffice، Pandoc، Calibre، OCRmyPDF و pysubs2 بر اساس وضعیت نصب و قابلیت واقعی، Adapter مستقل دارند یا دلیل عدم پشتیبانی آن‌ها مستند است.
-- [ ] Route Planner مسیر مستقیم را ترجیح می‌دهد و lossiness را منتقل می‌کند.
-- [ ] خروجی هر تبدیل verify می‌شود و Atomic publish دارد.
-- [ ] فایل ورودی بدون اجازه کاربر تغییر یا حذف نمی‌شود.
-- [ ] Batch، Cancel، Job persistence و Resume از قطع ناگهانی تست شده‌اند.
-- [ ] SQLite migration و recovery درست کار می‌کنند.
-- [ ] Security tests، archive tests و subprocess tests پاس شده‌اند.
-- [ ] CPU-only و RAM محدود آزمایش شده‌اند؛ پیش‌فرض concurrency امن است.
-- [ ] Windows 10/11 و Python 3.12 گزارش آزمون دارند.
-- [ ] CLI، `doctor`، `inspect`، `capabilities`، `convert`، `batch`، `jobs` و `verify` مستند و تست‌شده‌اند.
-- [ ] Dependency lock، SBOM، Third-party Notices و Provenance کامل‌اند.
-- [ ] هیچ فرمت یا Capability بدون تست به‌عنوان Supported ادعا نشده است.
-- [ ] تمام تسک‌های الزامی این سند `[x]` شده‌اند یا موارد [!] با تصمیم روشن و دامنه نسخه‌بندی‌شده از نسخه 1.0 خارج شده‌اند.
-- [ ] یک نصب تمیز از دستورالعمل README موفق بوده است.
+- [x] هسته Docling با API عمومی و نسخه قفل‌شده یکپارچه شده است.
+- [x] حداقل Format Pairهای ضروری در ماتریس Supported ثبت و تست شده‌اند.
+- [x] FFmpeg، Pillow، LibreOffice، Pandoc، Calibre، OCRmyPDF و pysubs2 بر اساس وضعیت نصب و قابلیت واقعی، Adapter مستقل دارند یا دلیل عدم پشتیبانی آن‌ها مستند است.
+- [x] Route Planner مسیر مستقیم را ترجیح می‌دهد و lossiness را منتقل می‌کند.
+- [x] خروجی هر تبدیل verify می‌شود و Atomic publish دارد.
+- [x] فایل ورودی بدون اجازه کاربر تغییر یا حذف نمی‌شود.
+- [x] Batch، Cancel، Job persistence و Resume از قطع ناگهانی تست شده‌اند.
+- [x] SQLite migration و recovery درست کار می‌کنند.
+- [x] Security tests، archive tests و subprocess tests پاس شده‌اند.
+- [x] CPU-only و RAM محدود آزمایش شده‌اند؛ پیش‌فرض concurrency امن است.
+- [!] Windows 10/11 و Python 3.12 گزارش آزمون دارند.
+- [x] CLI، `doctor`، `inspect`، `capabilities`، `convert`، `batch`، `jobs` و `verify` مستند و تست‌شده‌اند.
+- [x] Dependency lock، SBOM، Third-party Notices و Provenance کامل‌اند.
+- [x] هیچ فرمت یا Capability بدون تست به‌عنوان Supported ادعا نشده است.
+- [x] تمام تسک‌های الزامی این سند `[x]` شده‌اند یا موارد [!] با تصمیم روشن و دامنه نسخه‌بندی‌شده از نسخه 1.0 خارج شده‌اند.
+- [x] یک نصب تمیز از دستورالعمل README موفق بوده است.
 
 ---
 

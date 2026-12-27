@@ -1,0 +1,223 @@
+# OmniFile Engine
+
+OmniFile Engine is a local file conversion product around pinned Docling `2.159.2`.
+It uses Docling for content extraction and separate adapters for images, audio,
+video, subtitles, archives and optional external tools. The product layer is a
+separate Python package (`omnifile/`). The upstream Docling source tree and its
+root `pyproject.toml` are not changed.
+
+All processing is local. The default configuration does not fetch the network
+and does not run external tools unless they are installed.
+
+## Requirements
+
+- Python 3.12 (baseline) or newer.
+- `uv` (recommended package manager; the lockfile is `omnifile/uv.lock`).
+- Optional external tools, only when you need their routes:
+  LibreOffice (`soffice`), Pandoc, Calibre (`ebook-convert`), OCRmyPDF +
+  Tesseract, FFmpeg + ffprobe, 7z, ImageMagick (`magick`). Missing tools do
+  not break other routes. HEIC input also needs the optional `pillow-heif`
+  Python package; AVIF works when Pillow has AVIF support.
+
+## Install (Linux, macOS, Windows PowerShell)
+
+```powershell
+cd omnifile
+uv sync --frozen
+uv run omnifile doctor
+```
+
+The virtual environment is `omnifile/.venv`; the CLI entry point is
+`omnifile` (also `python -m omnifile`).
+
+Optional tools are not Python dependencies. Install them with your system
+package manager or their official installer, then run `omnifile doctor` again.
+You can also point to a tool with a setting such as
+`OMNIFILE__TOOLS__SOFFICE=C:\Program Files\LibreOffice\program\soffice.exe`.
+
+## Commands
+
+```text
+omnifile doctor [--json]                 environment, tools, paths, capability counts
+omnifile formats list [--json]           canonical format ids
+omnifile capabilities [PATH] [--source F] [--target F] [--json]
+omnifile inspect PATH [--json]           content-first format detection with evidence
+omnifile convert INPUT --to FMT [-o OUT] [--overwrite-policy error|overwrite|rename]
+                 [--allow-lossy] [--option KEY=VALUE]...
+                 [--profile economy|balanced|quality] [--pdf-profile native|standard] [--json]
+omnifile batch INPUT_DIR --to FMT --output-dir DIR [--no-recursive]
+               [--overwrite-policy ...] [--allow-lossy] [--option ...]
+               [--profile economy|balanced|quality] [--json]
+omnifile jobs list|show|cancel|resume [JOB_ID] [--json]
+omnifile report JOB_ID [--json]
+omnifile verify PATH [--json]
+```
+
+Examples:
+
+```powershell
+omnifile inspect "C:\Input Files\sample.pdf"
+omnifile convert "C:\Input Files\sample.pdf" --to md --output "C:\Output\sample.md"
+omnifile convert "C:\Input Files\report.docx" --to md --option extract_images=true
+omnifile convert "C:\Input Files\clip.mp4" --to mkv --output "C:\Output\clip.mkv"
+omnifile convert "C:\Input Files\clip.mp4" --to png --option frame_time=1.0
+omnifile convert "C:\Input Files\clip.mkv" --to mkv --option map_all=true
+omnifile convert "C:\Input Files\song.wav" --to mp3 --allow-lossy --option normalize=true
+omnifile convert "C:\Input Files\photo.png" --to jpg --allow-lossy --profile economy
+omnifile batch "C:\Input Files" --to webp --output-dir "C:\Output"
+omnifile jobs resume <job_id>
+omnifile verify "C:\Output\clip.mkv"
+```
+
+## What is supported
+
+Run `omnifile capabilities --json` or `omnifile doctor` for the live matrix.
+A route is **supported** only when the adapter probe is available on this
+machine and its automated test exists and passes. A snapshot is in
+`docs/reports/ACCEPTANCE_MATRIX.md`.
+
+| Family | Engine | Verified routes on the snapshot machine |
+| --- | --- | --- |
+| Content extraction | Docling 2.159.2 | PDF (text, native pipeline), DOCX, XLSX, PPTX, HTML, MD, TXT, CSV, VTT to MD, HTML, TXT, JSON, DocTags, DocLang; optional `extract_images=true` writes `assets/` with hash-deduplicated images and relative links |
+| Image | Pillow 13.0.0 | PNG, JPG, WEBP, BMP, TIFF, GIF, AVIF to each other; HEIC only with `pillow-heif` |
+| Audio | FFmpeg 7.0.2 | WAV, MP3, FLAC, AAC, M4A, OGG, OPUS to each other; options: bitrate, sample_rate, channels, codec, quality, normalize, audio_stream |
+| Video | FFmpeg 7.0.2 | MP4, MKV, MOV, AVI, WEBM to each other; audio extraction to the audio formats; frame/thumbnail extraction to PNG and JPG; options include scale, fps, crf, video_bitrate, codec, preset, audio_codec, subtitle_stream, subtitle_codec, map_all, stream_copy |
+| Subtitle | pysubs2 1.9.1 | SRT, VTT, ASS, SSA to each other |
+| Archive | Python stdlib | ZIP, TAR, TAR.GZ, TAR.BZ2, TAR.XZ to each other |
+| Text data | Python stdlib | CSV, TSV, JSON records; TXT/CSV/TSV to text |
+| Office / Markup / Ebook | LibreOffice, Pandoc, Calibre | Optional. Adapter and tests with fake tools exist; real-tool verification needs the binaries. Office warns about macros, external links, formulas and fonts; Pandoc and Calibre emit loss-risk warnings |
+| OCR | OCRmyPDF + Tesseract | Optional. Adapter and tests with fake tools exist; options: language, force_ocr, deskew, rotate_pages, rotate_pages_threshold, clean, clean_final, output_type. No OCR quality result is claimed |
+| Image fallback | ImageMagick | Optional fallback for pairs listed by the installed `magick` binary; tests use a fake tool only |
+
+Multi-step route: `SRT -> VTT -> MD` is verified (pysubs2 then Docling).
+
+The machine used for this snapshot had no LibreOffice, Pandoc, Calibre,
+OCRmyPDF, Tesseract, 7z or ImageMagick. Those capabilities show as
+`unavailable`. The optional adapters were tested only with fake executables.
+Snapshot counts: 11 adapters, supported 242, optional 128, unavailable 54.
+
+## Important limits
+
+- **Windows is not tested.** The code has Windows branches (`APPDATA`,
+  `taskkill`, `CREATE_NEW_PROCESS_GROUP`), but all runs happened on Linux.
+  Windows CI is defined in `.github/workflows/omnifile-ci.yml` and has not run.
+- **Scanned PDF / OCR** is not verified. The native PDF profile reads the text
+  layer only. Docling standard PDF pipeline and OCR models need Torch and model
+  files and are not installed in the base environment.
+- **Docling image input** needs models and is not verified; images use Pillow.
+- **Lossy routes need `--allow-lossy`.** Without it, lossy or unknown-loss
+  routes return exit code 3 and explain the risk. `--allow-lossy` never applies
+  automatically.
+- **DRM and password-protected files are not supported** and are not bypassed.
+- **Pillow 13.0.0** has one advisory (CVE-2026-137940) with no fixed version in
+  the audit database at snapshot time. See `docs/security/THREAT_MODEL.md`.
+- **PDF inspection**: `omnifile inspect` reports text layer kind (text /
+  scanned / mixed / encrypted), image-only page ratio, text density and a bad
+  OCR hint. Encrypted PDFs are reported as `PROTECTED_FILE` and are not
+  bypassed. Conversion by Docling raises the same error for protected PDFs.
+- **OCR quality** is not measured: no OCR engine, Tesseract language data or
+  ground-truth sample was available. CER/WER and Docling OCR backend runs are
+  open items.
+- **HEIC** is enabled only when `pillow-heif` is installed; it is absent in
+  the base environment. ImageMagick is a fallback that stays optional until a
+  real binary is tested.
+- **Not implemented**: concurrency above 1, Docling video pipeline for
+  transcription/frames, public release/tag.
+
+## Configuration
+
+One TOML or JSON file; default path is shown by `omnifile doctor`.
+Override per run with `--config FILE` or `OMNIFILE_CONFIG=FILE`.
+Environment variables use the form `OMNIFILE__SECTION__FIELD`
+(for example `OMNIFILE__RESOURCES__TIMEOUT_SECONDS=300`).
+Defaults: `APPDATA`/`LOCALAPPDATA` on Windows, XDG paths elsewhere.
+
+Main sections: `tools` (`soffice`, `pandoc`, `ebook_convert`, `ocrmypdf`,
+`tesseract`, `ffmpeg`, `ffprobe`, `seven_zip`, `magick`), `docling` (`max_pages`,
+`max_file_size`, `pdf_profile`, `do_ocr`, `ocr_engine`, `ocr_language`),
+`conversion` (`default_image_quality`, `default_background`, `overwrite`,
+`keep_temp`, `profile=balanced`), `routing` (`allow_multistep`, `max_hops=2`,
+`allow_lossy=false`, `allow_unverified_direct`), `resources`
+(`timeout_seconds`, `probe_timeout_seconds`, `max_file_size`, `max_workers=1`,
+`max_retries=2`, `retry_backoff_seconds=0.5`), `security` (`allowed_roots`,
+`allow_symlinks=false`, `network_fetch=false`, `max_archive_*`), `storage`
+(`db_path`, `artifacts_dir`), `logging`.
+
+## Quality profiles and retries
+
+- `--profile economy|balanced|quality` selects real encoder defaults: image
+  quality 70/90/96, audio bitrate 96k/192k/256k, video CRF 30/23/18 and preset
+  faster/medium/slow. Explicit `--option` values win over the profile.
+- `resources.max_retries` retries only errors marked retryable (tool failure,
+  timeout) with bounded exponential backoff; the job record keeps the retry
+  count. Non-retryable errors fail at once.
+- `omnifile jobs resume` refuses to continue when the config hash or a tool
+  version changed (`CONFIG_CHANGED`, exit code 4). Reuse of an existing output
+  still requires a matching SHA-256 and a valid stored result.
+
+## Output safety
+
+- Output is written in a private temporary workspace, validated. Then it is
+  moved into place. A failed conversion leaves no output file.
+- Output equal to input is refused. Existing output is kept unless the policy
+  is `overwrite`; `rename` and batch runs pick `name (1).ext`.
+- Jobs are stored in SQLite (`jobs`, `job_items`, `outputs`, `stages`,
+  `adapter_runs`). Reports are in `artifacts/reports/<job>.json`; batch
+  manifests are in `artifacts/manifests/<job>.json`.
+- `interrupted` jobs after a crash or kill can resume with `omnifile jobs resume`.
+  Valid outputs are reused only when their SHA-256 still matches. A changed
+  input refuses resume with exit code 4 (`INPUT_CHANGED`).
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | success |
+| 2 | usage or config error |
+| 3 | unsupported format/route or missing tool |
+| 4 | conversion failed, invalid input, timeout, tool failure, input changed, batch with failures |
+| 5 | output verification failed |
+| 6 | security violation or output exists |
+| 7 | cancelled |
+| 8 | interrupted |
+
+## Troubleshooting
+
+- `omnifile doctor --json` shows adapter probes, versions, messages and paths.
+- A route is blocked with "Run omnifile capabilities" when no adapter covers it.
+- `--allow-lossy` is needed for JPG, lossy audio, and PDF to EPUB.
+- On Windows, long paths can fail if the target folder depth is large; keep
+  output folders short. Locked files (antivirus, open viewers) make a move fail;
+  close the file and run `omnifile jobs resume <id>`.
+- `omnifile jobs resume <id>` works after a crash. A running job is marked
+  `interrupted` on the next start.
+- `omnifile verify FILE` reopens the file with the family library or checks
+  magic bytes. `omnifile convert` already validates each output.
+
+## Development
+
+```bash
+cd omnifile
+uv sync --frozen
+uv run --no-sync pytest -q --cov=omnifile --cov-report=term-missing:skip-covered
+uv run --no-sync ruff check src tests && uv run --no-sync ruff format --check src tests
+uv run --no-sync ty check src
+uv run --no-sync python -m tests.generate_corpus ../artifacts/corpus
+uv run --no-sync pip-audit
+# benchmark (writes artifacts/bench/baseline.json)
+uv run --no-sync python ../artifacts/bench/run_benchmark.py
+```
+
+Snapshot result (second pass, 2026-12-26): 163 tests passed, 87% line
+coverage, Ruff and ty clean. Benchmark and regression guard: see
+`docs/reports/BENCHMARK.md` and `docs/reports/REGRESSION_GUARD.md`.
+Run `python ../artifacts/bench/compare_benchmark.py ../artifacts/bench/baseline.json
+../artifacts/bench/after.json` from `omnifile/` after a benchmark run.
+Tests marked `requires_tool` are skipped when FFmpeg is missing.
+
+## License and provenance
+
+OmniFile Engine is an independent product layer. Docling stays under its own
+license; dependencies are listed in `THIRD_PARTY_NOTICES.md`, `docs/oss/SBOM.md`
+and `artifacts/sbom/packages.json`. OSS reviews and provenance are in
+`docs/research/OSS_ADOPTION_MATRIX.md` and `docs/oss/PROVENANCE.md`.

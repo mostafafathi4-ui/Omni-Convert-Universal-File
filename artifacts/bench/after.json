@@ -1,0 +1,98 @@
+{
+  "schema": "omnifile-benchmark/1",
+  "python": "3.12.3",
+  "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.39",
+  "cpu_only": true,
+  "max_workers": 1,
+  "peak_rss_mb_process": 312.11,
+  "cases": [
+    {
+      "case": "pdf_text_to_md",
+      "status": "succeeded",
+      "seconds": 3.056,
+      "peak_rss_mb_after": 305.29,
+      "peak_rss_mb_before": 79.59,
+      "input_bytes": 2298,
+      "output_bytes": 204,
+      "engine": "Docling"
+    },
+    {
+      "case": "docx_to_md",
+      "status": "succeeded",
+      "seconds": 0.085,
+      "peak_rss_mb_after": 309.79,
+      "peak_rss_mb_before": 305.29,
+      "input_bytes": 36797,
+      "output_bytes": 132,
+      "engine": "Docling"
+    },
+    {
+      "case": "xlsx_to_md",
+      "status": "succeeded",
+      "seconds": 0.043,
+      "peak_rss_mb_after": 311.28,
+      "peak_rss_mb_before": 309.79,
+      "input_bytes": 5367,
+      "output_bytes": 161,
+      "engine": "Docling"
+    },
+    {
+      "case": "pptx_to_md",
+      "status": "succeeded",
+      "seconds": 0.056,
+      "peak_rss_mb_after": 311.28,
+      "peak_rss_mb_before": 311.28,
+      "input_bytes": 29248,
+      "output_bytes": 113,
+      "engine": "Docling"
+    },
+    {
+      "case": "html_to_md",
+      "status": "succeeded",
+      "seconds": 0.031,
+      "peak_rss_mb_after": 311.28,
+      "peak_rss_mb_before": 311.28,
+      "input_bytes": 307,
+      "output_bytes": 156,
+      "engine": "Docling"
+    },
+    {
+      "case": "png_to_webp",
+      "status": "succeeded",
+      "seconds": 0.025,
+      "peak_rss_mb_after": 311.37,
+      "peak_rss_mb_before": 311.28,
+      "input_bytes": 95,
+      "output_bytes": 82,
+      "engine": "Pillow"
+    },
+    {
+      "case": "wav_to_mp3",
+      "status": "succeeded",
+      "seconds": 0.076,
+      "peak_rss_mb_after": 312.11,
+      "peak_rss_mb_before": 311.37,
+      "input_bytes": 35324,
+      "output_bytes": 11328,
+      "engine": "FFmpeg"
+    },
+    {
+      "case": "mp4_to_mkv",
+      "status": "succeeded",
+      "seconds": 0.177,
+      "peak_rss_mb_after": 312.11,
+      "peak_rss_mb_before": 312.11,
+      "input_bytes": 15276,
+      "output_bytes": 20905,
+      "engine": "FFmpeg"
+    },
+    {
+      "case": "batch_png_to_bmp_8",
+      "status": "succeeded",
+      "seconds": 0.12,
+      "items": 8,
+      "succeeded": 8,
+      "peak_rss_mb_after": 312.11
+    }
+  ]
+}

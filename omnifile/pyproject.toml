@@ -1,0 +1,74 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "omnifile-engine"
+version = "0.1.0"
+description = "Local, free, adapter-based file conversion and document extraction engine built around the Docling public API."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+keywords = ["docling", "conversion", "documents", "ocr", "ffmpeg", "pillow"]
+dependencies = [
+  # Baseline pinned in MASTER_PLAN.md section 12. Do not upgrade without a Gate.
+  "docling-slim[convert-core,format-pdf,format-office,format-opendocument,format-web,format-email]==2.159.2",
+  "pysubs2>=1.9.0,<2.0.0",
+]
+
+[project.optional-dependencies]
+# External command line tools (FFmpeg, LibreOffice, Pandoc, Calibre, OCRmyPDF, 7z)
+# are not Python packages. They are detected at run time. See README.md.
+
+[project.scripts]
+omnifile = "omnifile.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0,<10.0",
+  "pytest-cov>=6.0",
+  "pytest-timeout>=2.3",
+  "hypothesis>=6.100",
+  "ruff==0.17.2",
+  "ty==0.0.33",
+  "reportlab>=4.0,<5.0",
+  "pip-audit>=2.7",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/omnifile"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+  "requires_tool: tests that use a real external tool (FFmpeg, LibreOffice, Pandoc, Calibre, OCRmyPDF, 7z, Tesseract)",
+  "security: security regression tests",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "S", "C4", "PIE", "ASYNC"]
+ignore = ["E501", "RUF012", "UP007", "UP045", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S108", "S603", "S607", "ASYNC"]
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.src]
+include = ["src", "tests"]
+
+[tool.ty.rules]
+all = "warn"
+
+[tool.coverage.run]
+source = ["omnifile"]

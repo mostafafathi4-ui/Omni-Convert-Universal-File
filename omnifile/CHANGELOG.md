@@ -1,0 +1,102 @@
+# Changelog
+
+All notable changes for the OmniFile Engine product layer (`omnifile/`).
+
+## [0.1.0] - 2026-12-26 (unreleased release candidate)
+
+### Added
+
+- Independent product package `omnifile-engine` 0.1.0 with CLI `omnifile`
+  (`python -m omnifile`), pinned to Docling `2.159.2`.
+- Pydantic models with `SCHEMA_VERSION=1`: formats, capabilities, routes,
+  conversion request/result, job records, errors, warnings, validation evidence.
+- Single TOML/JSON settings loader with `OMNIFILE__SECTION__FIELD` overrides
+  and Windows/XDG data paths.
+- Capability registry with short-lived probe cache, capability status
+  (`supported`, `optional`, `unavailable`, `disabled`), dedupe and conflicts.
+- Route planner: direct first, multi-step only with verified edges and
+  `max_hops`, lossiness and metadata aggregation, lossy opt-in gate,
+  Hypothesis property tests.
+- Adapters: Docling content extraction (PDF native text, DOCX, XLSX, PPTX,
+  HTML, MD, TXT, CSV, VTT to MD/HTML/TXT/JSON/DocTags/DocLang), Pillow images,
+  FFmpeg/ffprobe audio and video, pysubs2 subtitles, ZIP/TAR archives with
+  path/size limits, CSV/TSV/JSON text data, and optional LibreOffice, Pandoc,
+  Calibre, OCRmyPDF adapters.
+- Job manager: atomic outputs, overwrite policies, batch with manifest and
+  failure isolation, cancel token, resume with SHA-256 checks, recovery scan,
+  JSON reports, SQLite job store with migrations.
+- Security guards: argument-list subprocesses only (`shell=False`), process
+  tree termination, bounded tool output, allowed roots, input-input overwrite
+  refusal, archive bomb/path traversal limits, XML entity test, network off by
+  default.
+- CLI: `doctor`, `formats list`, `capabilities`, `inspect`, `convert`, `batch`,
+  `jobs list/show/cancel/resume`, `report`, `verify`; JSON output; exit codes
+  0/2/3/4/5/6/7/8.
+- Tests: 128 tests, 86% line coverage. Real FFmpeg tests for audio/video.
+  Fake-executable tests for optional tools.
+- Docs: README, threat model, error catalog, acceptance matrix snapshot, SBOM,
+  provenance, benchmark baseline, decision records and phase reports.
+- CI workflow `.github/workflows/omnifile-ci.yml` (Linux + Windows, Python 3.12).
+- Capability model stores validation level; wheel and sdist build with `uv build`
+  and install in a clean venv.
+
+### Added (second pass, 2026-12-26)
+
+- PDF inspection (`pdfinfo.py`, `inspect --json` field `pdf`): text layer kind
+  (text/scanned/mixed/encrypted), page count, image-only ratio, text density,
+  bad OCR hint; encrypted PDFs return `PROTECTED_FILE` without bypass.
+- Docling adapter: thread-safe cached converter reuse, `convert_all` for
+  multiple documents, partial-success and error-item warnings, OCR backend
+  probe and CPU-only OCR options (`ocr_engine`, `ocr_language`), encrypted PDF
+  refusal, PDF analysis in engine metadata.
+- Asset extraction for Markdown/HTML (`--option extract_images=true`): images
+  saved under `assets/`, deduplicated by SHA-256, relative links checked by
+  validation; runner publishes auxiliary files with atomic overwrite policy.
+- Media: probe records encoders/decoders/muxers/demuxers/filters; audio
+  options codec, quality, normalize; video options codec, preset, audio_codec,
+  audio_stream, subtitle_stream, subtitle_codec, map_all, metadata copy;
+  multi-audio/subtitle track preservation; frame/thumbnail extraction to PNG
+  and JPG (`frame_time`, `frame_index`, `scale`).
+- Image: AVIF verified route, optional `pillow-heif` registration for HEIC,
+  ImageMagick fallback adapter, PSNR/SSIM quality thresholds.
+- OCRmyPDF options clean, clean_final, rotate_pages_threshold, output_type.
+- Office/Pandoc/Calibre warnings for macros, external links, formulas, fonts
+  and layout risk.
+- Capability cost notes and route time/memory estimates; `last_verified_version`;
+  supported capabilities must carry a test id and validation level.
+- Resume refuses changed config or tool version (`CONFIG_CHANGED`); retry with
+  bounded backoff for retryable errors.
+- Resource profiles economy/balanced/quality for image, audio and video
+  encoder defaults; lazy Docling probe (about 3.2 s import moved out of probe)
+  and adapter release on manager close; shallow capability copies in registry.
+- Regression guard `artifacts/bench/compare_benchmark.py` with 10% time/RAM
+  threshold, recorded decisions in `artifacts/bench/known_regressions.json`,
+  profiler script and `docs/reports/REGRESSION_GUARD.md`.
+- Tests: 163 passed, 87% line coverage.
+
+### Known limits
+
+- Windows build was not run; Windows CI is not executed yet.
+- LibreOffice, Pandoc, Calibre, OCRmyPDF/Tesseract, 7z were absent on the
+  snapshot machine; their adapters are tested with fake tools only.
+- Scanned PDF/OCR, Docling standard PDF profile and Docling image input need
+  models that are not installed; no OCR quality is claimed. OCR CER/WER,
+  offline model cache behaviour and Docling video pipeline are open items.
+- ImageMagick, 7z and the real Office/Pandoc/Calibre/OCRmyPDF tools were absent;
+  their adapters are covered by fake-executable tests only.
+- Pillow 13.0.0 advisory CVE-2026-137940 has no fixed version listed.
+- A public release tag is not created; wheel and sdist build locally (`uv build`).
+
+## Third pass - real tools (2026-12-27)
+
+- `ImageMagickAdapter.validate` falls back to `magick identify` when Pillow
+  cannot decode the output (for example HEIC). Result details include
+  `decoder` (`pillow` or `magick`).
+- New `tests/test_real_tools.py`: real LibreOffice, Pandoc, Calibre, OCRmyPDF,
+  ImageMagick, 7-Zip and Docling OCR/image tests; they skip when the tool is not
+  installed. OCR tests need `OMNIFILE_REAL_OCR=1`.
+- Test helpers: `make_text_scan_pdf`, `make_epub`.
+- Hermetic test `test_markdown_to_binary_needs_a_markup_adapter` isolates tool
+  settings so installed Pandoc does not change the expected result.
+- Real checks and limits: `docs/reports/REAL_TOOLS.md`,
+  `docs/reports/OCR_QUALITY.md`.

@@ -1,0 +1,56 @@
+# Software Bill of Materials (OmniFile Engine)
+
+- Snapshot date: 2026-12-26
+- Method: `importlib.metadata` over `omnifile/.venv` after `uv sync --frozen`.
+- Machine-readable file: `artifacts/sbom/packages.json` (89 distributions,
+  names, versions, license fields).
+- Not included: system tools that are not Python packages (FFmpeg static build
+  `/opt/freebuff/ffmpeg/b6.1.1`, version 7.0.2-static; optional LibreOffice,
+  Pandoc, Calibre, OCRmyPDF, Tesseract, 7z are absent here).
+
+## Direct dependencies
+
+| Package | Version | License (as declared) | Role |
+| --- | --- | --- | --- |
+| `docling-slim` | 2.159.2 (pinned) | MIT | Core content extraction, public API |
+| `pysubs2` | 1.9.1 | MIT | Subtitle parsing and writing |
+| `pydantic` | via docling-slim | MIT | Data models |
+| `pillow` | 13.0.0 | MIT-CMU (HPND) | Image adapter |
+
+Extras of `docling-slim`: `convert-core`, `format-pdf`, `format-office`,
+`format-opendocument`, `format-web`, `format-email`. Heavy model extras and
+OCR/ASR models are not installed.
+
+## Development dependencies
+
+pytest, pytest-cov, pytest-timeout, hypothesis, ruff 0.17.2, ty 0.0.33,
+reportlab, pip-audit, plus their transitive dependencies (see JSON file).
+
+## Third-party services and binary tools
+
+No third-party service is called at runtime. Optional binaries are installed by
+the user and are not redistributed by this repository. FFmpeg license depends
+on the build; the static build used for tests reports `7.0.2-static` and is not
+copied into the repository.
+
+## Audit
+
+`uv run --no-sync pip-audit --progress-spinner off` (2026-12-26):
+
+```text
+Found 1 known vulnerability in 1 package
+pillow 13.0.0  CVE-2026-137940  (no fix version listed)
+omnifile-engine 0.1.0  skipped (not on PyPI)
+```
+
+The Pillow advisory has no fixed release in the audit database at snapshot
+time. Track it and re-audit before release or after an upgrade.
+
+## Licenses and notices
+
+- `THIRD_PARTY_NOTICES.md` (repository root)
+- `docs/oss/PROVENANCE.md`
+- `docs/research/OSS_ADOPTION_MATRIX.md`
+- Adopted code: no third-party source code was copied. Xberg was evaluated as
+  reference only; Marker was rejected (model weights license); UNICONVERT ideas
+  were used without copying code.

@@ -1,0 +1,3 @@
+{
+  "pdf_text_to_md": "One-time Docling import (~3.2 s) moved from registry probe to the first document conversion (P14-T02-S03/T03). Non-conversion CLI commands are faster; total probe+first conversion time is the same. See docs/reports/REGRESSION_GUARD.md."
+}

@@ -459,3 +459,9 @@ pip-selfcheck.json
 
 # Local ASR model validation output
 /asr-validation/
+
+# OmniFile generated artifacts (synthetic corpus, rebuild with tests/generate_corpus.py)
+artifacts/corpus/
+
+# OmniFile build output
+omnifile/dist/
