@@ -62,3 +62,15 @@ uv pip install --python /tmp/omni-wheel-venv/bin/python dist/omnifile_engine-0.1
 /tmp/omni-wheel-venv/bin/omnifile formats list --json   -> schema_version 1, pdf first
 /tmp/omni-wheel-venv2/bin/omnifile doctor --json        -> version 0.1.0, docling 2.159.2, adapters 11, supported 242
 ```
+
+## Subprocess E2E and simulation pass (2026-12-28)
+
+- Added `omnifile/tests/test_e2e.py` (4 tests, separate Python process and
+  console script, isolated config/XDG/cwd) and
+  `omnifile/tests/test_simulation.py` (9 fault-injection tests with fake
+  external tools, signals and SIGKILL).
+- Full suite: **177 passed, 8 skipped**, 87% line coverage, Ruff/format/ty
+  clean. Real tools on `PATH` (Pandoc, 7-Zip, ImageMagick, OCRmyPDF, Calibre):
+  5 passed, 3 skipped. Benchmark: 0 unexplained regressions. Wheel built and
+  clean-venv install smoke passed from `/tmp`.
+- Details, commands and limits: `docs/reports/TEST_EXECUTION.md`.

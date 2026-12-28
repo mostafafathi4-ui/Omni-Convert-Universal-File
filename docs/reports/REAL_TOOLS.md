@@ -70,6 +70,19 @@ Markdown to EPUB.
 - Real-world scanned documents, handwriting, photos, tables with merged cells
   and formulas were not evaluated. See `docs/reports/OCR_QUALITY.md`.
 
+## Re-check (2026-12-28)
+
+After a container reset, optional tools were installed again outside the repo:
+conda-forge (micromamba) Pandoc 3.15, 7-Zip, ImageMagick 7.1.2-31, Tesseract
+5.5.6, Ghostscript 10.08.0 and OCRmyPDF 17.16.0 under `/tmp/tools`; Calibre
+9.21.0 portable tarball under `/tmp/calibre`. With `/tmp/tools/bin:/tmp/calibre`
+on `PATH` and `/tmp/tools/lib` on `LD_LIBRARY_PATH` (Calibre needs `libxcb`),
+`tests/test_real_tools.py` gave **5 passed, 3 skipped**: Pandoc markup routes,
+7-Zip archive round trip, ImageMagick HEIC round trip, OCRmyPDF searchable PDF
+and Calibre EPUB -> AZW3 passed. LibreOffice and the two Docling OCR tests were
+skipped (not installed in this pass); the 2026-12-27 results above stand for
+them. See `docs/reports/TEST_EXECUTION.md` for the full test pass.
+
 ## Docling video pipeline check (2026-12-28)
 
 This check covers `P08-T04-S03`: transcription and frame sampling with the

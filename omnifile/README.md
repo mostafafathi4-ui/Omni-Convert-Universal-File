@@ -208,9 +208,13 @@ uv run --no-sync pip-audit
 uv run --no-sync python ../artifacts/bench/run_benchmark.py
 ```
 
-Snapshot result (second pass, 2026-12-26): 163 tests passed, 87% line
-coverage, Ruff and ty clean. Benchmark and regression guard: see
-`docs/reports/BENCHMARK.md` and `docs/reports/REGRESSION_GUARD.md`.
+Snapshot result (2026-12-28): 177 tests passed, 8 skipped (optional real tools
+not on `PATH`), 87% line coverage, Ruff and ty clean. The 13 new tests are
+subprocess E2E tests (`tests/test_e2e.py`) and fault-injection simulations
+(`tests/test_simulation.py`). Real-tool run with Pandoc, 7-Zip, ImageMagick,
+OCRmyPDF and Calibre: 5 passed, 3 skipped. See `docs/reports/TEST_EXECUTION.md`.
+Benchmark and regression guard: see `docs/reports/BENCHMARK.md` and
+`docs/reports/REGRESSION_GUARD.md`.
 Run `python ../artifacts/bench/compare_benchmark.py ../artifacts/bench/baseline.json
 ../artifacts/bench/after.json` from `omnifile/` after a benchmark run.
 Tests marked `requires_tool` are skipped when FFmpeg is missing.

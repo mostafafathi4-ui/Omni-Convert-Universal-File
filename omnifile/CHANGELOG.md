@@ -100,3 +100,19 @@ All notable changes for the OmniFile Engine product layer (`omnifile/`).
   settings so installed Pandoc does not change the expected result.
 - Real checks and limits: `docs/reports/REAL_TOOLS.md`,
   `docs/reports/OCR_QUALITY.md`.
+
+## Fourth pass - E2E and simulation tests (2026-12-28)
+
+- New `tests/test_e2e.py` (4 subprocess tests): real CLI and console script,
+  inspect -> convert -> verify, multi-step SRT -> MD, DOCX -> MD, ZIP -> TAR,
+  mixed batch with manifest, jobs/report and real FFmpeg media flow.
+- New `tests/test_simulation.py` (9 tests): fake tool crash with retry, tool
+  timeout with child process-tree kill, tool removed after probe, cancel from a
+  second process, SIGINT (exit 8) and resume, hard SIGKILL batch recovery and
+  resume, corrupted output rebuild, read-only output folder, missing FFmpeg at
+  runtime.
+- Full suite: 177 passed, 8 skipped (optional real tools not on `PATH`), 87%
+  line coverage. Real tools with Pandoc, 7-Zip, ImageMagick, OCRmyPDF and
+  Calibre on `PATH`: 5 passed, 3 skipped (LibreOffice and OCR models not
+  installed in this pass). Benchmark: 0 unexplained regressions. Wheel and
+  clean-venv install smoke passed. Details: `docs/reports/TEST_EXECUTION.md`.

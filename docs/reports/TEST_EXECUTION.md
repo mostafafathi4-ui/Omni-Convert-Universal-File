@@ -1,0 +1,153 @@
+# Test Plan and Execution (2026-12-28)
+
+Scope: the OmniFile Engine product layer (`omnifile/`) on Linux x86_64,
+Python 3.12.3, CPU only, one worker. This pass adds subprocess E2E tests and
+fault-injection simulation tests, then runs every test type that is possible
+in this container.
+
+## Test plan
+
+| Type | What is checked | Where / command | Result |
+| --- | --- | --- | --- |
+| Unit + integration | Models, config, detection, planner, registry, adapters, store, verify, security, CLI in-process, real FFmpeg media | `uv run --no-sync pytest -q --cov=omnifile ...` | 177 passed, 8 skipped, 87% line coverage |
+| Subprocess E2E (new) | Real CLI process (`python -m omnifile`), console script, inspect -> convert -> verify, multi-step route, archive route, batch manifest, jobs/report, real FFmpeg media | `tests/test_e2e.py` (4 tests) | 4 passed |
+| Simulation / fault injection (new) | Tool crash + retry, timeout + child process-tree kill, tool removed after probe, cancel from a second process, SIGINT, hard SIGKILL + resume, corrupted output rebuild, read-only output folder | `tests/test_simulation.py` (9 tests) | 9 passed |
+| Real optional tools | Pandoc, 7-Zip, ImageMagick HEIC, OCRmyPDF + Tesseract + Ghostscript, Calibre AZW3 | `tests/test_real_tools.py` with tools in `PATH` | 5 passed, 3 skipped |
+| Packaging E2E | `uv build`, clean venv install from wheel, run outside the repository | manual commands below | passed |
+| Performance / regression guard | 9 benchmark cases against `artifacts/bench/baseline.json`, 10% threshold | `artifacts/bench/run_benchmark.py` + `compare_benchmark.py` | 0 regressions on idle machine; 1 explained (Docling import) |
+| Dependency audit | Known vulnerabilities in installed packages | `uv run --no-sync pip-audit --progress-spinner off` | 1 advisory: Pillow 13.0.0 CVE-2026-137940, no fixed release |
+| Lint / format / type | Ruff lint, Ruff format check, ty on `src` | `ruff check src tests && ruff format --check src tests && ty check src` | clean |
+| Root Docling core suite | Upstream core tests | not rerun today; baseline recorded 2026-12-28 in `artifacts/phase-reports/PHASE-00.md` | previous result stands |
+| Windows / CI | Windows 10/11, PowerShell, GitHub Actions | not possible here | blocked (no Windows host; GitHub account billing limit) |
+
+## New E2E tests (`omnifile/tests/test_e2e.py`)
+
+Every test starts a new Python process, uses a temporary config file, isolated
+XDG folders and a temporary working directory.
+
+1. `test_e2e_image_inspect_convert_verify_jobs_and_entry_point`: inspect PNG,
+   convert to BMP, verify, read report, `jobs show/list`, `report`, existing
+   output refusal (`OUTPUT_EXISTS`, exit 6), rename policy, and the installed
+   `omnifile` console script (`doctor --json`).
+2. `test_e2e_multistep_content_and_archive_routes`: SRT -> MD through
+   `pysubs2+docling` (2 steps, Unicode text kept), DOCX -> MD through Docling,
+   ZIP -> TAR with member check.
+3. `test_e2e_batch_mixed_inputs_and_manifest`: batch with two PNG files and one
+   bad file; exit 4, 2 succeeded, 1 failed/blocked, manifest and report files,
+   job items in the store.
+4. `test_e2e_real_media_pipeline` (FFmpeg present): WAV -> FLAC, lossy gate on
+   WAV -> MP3, `--allow-lossy` with bitrate option, MP4 -> MKV with streams, and
+   frame extraction to PNG (operation kind and image size checked).
+
+## New simulation tests (`omnifile/tests/test_simulation.py`)
+
+The tools are fake POSIX executables started as real child processes. One tool
+sleeps, crashes with partial output, hangs, or is removed after probing.
+
+1. `test_simulation_tool_crash_retries_and_cleans_workspace`: nonzero tool exit
+   with partial output -> `TOOL_FAILED`, exit 4, one retry (`max_retries=1`),
+   no output, no `.omnifile-*` workspace, failed report on disk.
+2. `test_simulation_tool_timeout_kills_child_tree`: timeout 0.8 s with a child
+   `sleep 30` -> `TIMEOUT`, exit 4, two attempts, no output or workspace, and
+   the child process PID is gone.
+3. `test_simulation_tool_removed_after_probe_blocks_cleanly`: the office tool is
+   removed after a successful probe. The run fails cleanly (status `failed`,
+   code `CONVERSION_FAILED`, message "not available", no output). Observed
+   behavior: the office adapter maps this to a conversion failure, not
+   `TOOL_MISSING`. The FFmpeg case (`test_simulation_media_tool_missing_at_runtime_blocks`)
+   returns `blocked` with `TOOL_MISSING`.
+4. `test_simulation_cancel_running_job_from_second_process`: a second CLI
+   process runs `jobs cancel`; the convert process exits 7 with status
+   `cancelled`, no output, no workspace, cancelled report.
+5. `test_simulation_sigint_marks_interrupted_and_resume_finishes`: Ctrl+C to a
+   running convert -> exit 8, status `interrupted`; `jobs resume` finishes and
+   the output is a valid PDF.
+6. `test_simulation_hard_kill_recovery_and_resume_batch`: batch of three DOCX
+   files is killed with SIGKILL after the first output; `jobs resume` recovers
+   the running job and finishes all three. The finished item is reused (tool log
+   shows 4 runs for 3 files). Cleanup of a workspace left by the killed process
+   is not asserted.
+7. `test_simulation_corrupted_output_is_rebuilt_on_resume`: output bytes are
+   replaced on disk; resume detects the SHA-256 mismatch, reruns, and rebuilds a
+   valid BMP (attempts = 2).
+8. `test_simulation_unwritable_output_folder_fails_without_partial`: read-only
+   output folder (mode 0555) -> clean `failed` result, exit code 4, no output,
+   no partial workspace, failed report.
+9. `test_simulation_media_tool_missing_at_runtime_blocks`: FFmpeg wrapper is
+   removed after probing -> `blocked`, `TOOL_MISSING`, exit 3, no output.
+
+## Commands and results
+
+```text
+cd omnifile
+uv sync --frozen
+uv run --no-sync pytest -q --cov=omnifile --cov-report=term-missing:skip-covered --timeout=180
+  -> 177 passed, 8 skipped in 135.32 s, line coverage 87%
+uv run --no-sync ruff check src tests && uv run --no-sync ruff format --check src tests
+  -> clean
+uv run --no-sync ty check src
+  -> clean
+```
+
+The 8 skips in the default run are the optional real-tool tests that need
+binaries on `PATH`.
+
+Real optional tools were installed outside the repository for this pass:
+micromamba (conda-forge) for Pandoc 3.15, 7-Zip, ImageMagick 7.1.2-31,
+Tesseract 5.5.6, Ghostscript 10.08.0, OCRmyPDF 17.16.0 under `/tmp/tools`;
+Calibre 9.21.0 portable tarball under `/tmp/calibre`.
+
+```text
+export PATH=/tmp/tools/bin:/tmp/calibre:$PATH
+export LD_LIBRARY_PATH=/tmp/tools/lib:$LD_LIBRARY_PATH
+cd omnifile
+uv run --no-sync pytest -q tests/test_real_tools.py -rs --timeout=180
+  -> 5 passed, 3 skipped in 18.56 s
+```
+
+Passed: Pandoc markup routes, 7-Zip archive round trip, ImageMagick HEIC round
+trip, OCRmyPDF searchable PDF, Calibre EPUB -> AZW3.
+Skipped: LibreOffice (not installed in this pass) and the two Docling OCR tests
+(need `OMNIFILE_REAL_OCR=1` with torch, `docling-ibm-models` and Tesseract
+models). Their earlier Linux evidence is in `REAL_TOOLS.md` and
+`OCR_QUALITY.md`; they were not re-run today.
+
+## Packaging E2E
+
+```text
+cd omnifile
+uv build --out-dir /tmp/omni-dist
+  -> omnifile_engine-0.1.0-py3-none-any.whl, omnifile_engine-0.1.0.tar.gz
+uv venv /tmp/omni-wheel-venv --python 3.12
+uv pip install --python /tmp/omni-wheel-venv/bin/python /tmp/omni-dist/omnifile_engine-0.1.0-py3-none-any.whl
+  -> 62 packages installed
+# from /tmp with isolated XDG directories:
+omnifile doctor --json
+  -> omnifile_version 0.1.0, docling_version 2.159.2, 11 adapters,
+     supported 242 / optional 128 / unavailable 54
+omnifile formats list --json
+  -> schema_version 1, pdf first
+omnifile convert /tmp/wheel-smoke.png --to bmp -o /tmp/wheel-smoke.bmp --json
+  -> succeeded, adapter pillow, output starts with "BM"
+```
+
+## Performance and audit
+
+- Benchmark on an idle machine: `artifacts/bench/after-2026-12-28.json` and
+  `after-2026-12-28.compare.json`; 0 unexplained regressions, process peak RSS
+  +2.0%. `pdf_text_to_md` first call is 3.568 s vs 0.249 s; this is the known
+  one-time Docling import moved out of probe, recorded in `known_regressions.json`
+  and `REGRESSION_GUARD.md`.
+- `pip-audit`: only Pillow 13.0.0 `CVE-2026-137940`; no fixed release (see
+  `RELEASE_CHECKLIST.md`).
+
+## Limits
+
+- Windows 10/11, PowerShell, Windows process-tree cancel and Windows paths were
+  not tested. GitHub Actions still cannot start because of the account billing
+  limit.
+- LibreOffice, Docling OCR models and speaker diarization were not re-run in
+  this pass. Concurrency above 1 is not implemented and not tested.
+- A hard SIGKILL can leave the killed job's private `.omnifile-*` workspace
+  directory; recovery marks the job interrupted and resume succeeds, but cleanup
+  of crash-left workspaces is not implemented or asserted.

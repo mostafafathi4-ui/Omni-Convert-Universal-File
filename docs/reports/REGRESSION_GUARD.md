@@ -85,3 +85,13 @@ twice without a regression on the other cases; a separate run showed
   available; the peak is well below 8 GB and jobs run sequentially
   (`max_workers=1`). Input file size, page count, archive expansion and tool
   output limits guard against oversized inputs.
+
+## Re-check (2026-12-28)
+
+- `artifacts/bench/after-2026-12-28.json` vs `baseline.json`: 0 unexplained
+  regressions; process peak RSS +2.0%. `pdf_text_to_md` was 3.568 s vs 0.249 s
+  (same known one-time Docling import decision above).
+- A first run during package installation showed 7 false time regressions
+  (fast cases 0.04-0.25 s became 0.09-0.25 s); a rerun on the idle machine was
+  faster than baseline for 8 of 9 cases. The guard is sensitive to container CPU
+  load on sub-second cases.

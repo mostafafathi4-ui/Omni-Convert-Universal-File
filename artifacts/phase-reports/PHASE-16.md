@@ -81,3 +81,10 @@ Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLI
 - Pillow advisory `GHSA-rr9w-vmjp-9cg9` (`CVE-2026-137940`): latest PyPI release 13.0.0 is the last affected version; no fixed release exists. `P13-T04-S02` stays `[!]`.
 - Root core test baseline (P00-T04-S01) recorded in `artifacts/phase-reports/PHASE-00.md`; `P00-T04` is now `[x]`. MASTER_PLAN counts: 328 `[x]`, 27 `[!]`, 0 `[ ]`.
 - Still blocked: Windows 10/11 runs, PowerShell, UNC/long paths, Windows process-tree cancel, GitHub Actions execution, Pillow CVE-2026-137940, release tag (`P16-T05-S04`).
+
+## Fourth pass - E2E and simulation tests (2026-12-28)
+- Added `omnifile/tests/test_e2e.py` (4 subprocess E2E tests) and `omnifile/tests/test_simulation.py` (9 fault-injection tests: tool crash/timeout/missing, cancel from another process, SIGINT, SIGKILL recovery and resume, corrupted output, read-only output folder).
+- Full suite: 177 passed, 8 skipped, 87% line coverage; Ruff/format/ty clean.
+- Real tools re-checked on Linux with Pandoc 3.15, 7-Zip, ImageMagick 7.1.2-31, Tesseract 5.5.6, Ghostscript 10.08.0, OCRmyPDF 17.16.0 and Calibre 9.21.0: 5 passed, 3 skipped (LibreOffice and Docling OCR models not installed in this pass).
+- Packaging E2E: wheel/sdist built; wheel installed into a clean venv (62 packages); `doctor --json`, `formats list --json` and PNG -> BMP from `/tmp` passed. Benchmark on idle machine: 0 unexplained regressions (peak RSS +2.0%). `pip-audit`: only Pillow CVE-2026-137940 (no fixed release).
+- Report: `docs/reports/TEST_EXECUTION.md`. MASTER_PLAN counts unchanged: 328 `[x]`, 27 `[!]`, 0 `[ ]`. Limits: Windows, GitHub Actions (billing), LibreOffice/OCR rerun, cleanup of crash-left temp workspace.
