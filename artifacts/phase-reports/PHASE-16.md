@@ -74,3 +74,10 @@ Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLI
 - New tests: `tests/test_real_tools.py` (8 tests: 7 auto-detect, 2 need `OMNIFILE_REAL_OCR=1`), all passed in this environment; hermetic suite still passes without tools.
 - New reports: `docs/reports/REAL_TOOLS.md`, `docs/reports/OCR_QUALITY.md`. MASTER_PLAN counts: 324 `[x]`, 31 `[!]`, 0 `[ ]`.
 - Still blocked: Windows 10/11 runs, PowerShell, UNC/long paths, Windows process-tree cancel, Xberg Windows/Rust build test, GitHub Actions execution, Docling video pipeline, Pillow CVE-2026-137940, release tag (P16-T05-S04), root Docling dev test baseline.
+
+## Third pass (2026-12-28)
+- P08-T04-S03 closed: Docling video pipeline tested for transcription and frame sampling (`docs/reports/REAL_TOOLS.md`). `P08-T04` parent is now `[x]`.
+- CI run 52080998630 (commit `6468c989`) did not start any job: GitHub reports the account billing/spending limit. `.github/workflows/omnifile-ci.yml` stays correct and unchanged; `P02-T04-S01/S02` stay `[!]`.
+- Pillow advisory `GHSA-rr9w-vmjp-9cg9` (`CVE-2026-137940`): latest PyPI release 13.0.0 is the last affected version; no fixed release exists. `P13-T04-S02` stays `[!]`.
+- Root core test baseline (P00-T04-S01) recorded in `artifacts/phase-reports/PHASE-00.md`; `P00-T04` is now `[x]`. MASTER_PLAN counts: 328 `[x]`, 27 `[!]`, 0 `[ ]`.
+- Still blocked: Windows 10/11 runs, PowerShell, UNC/long paths, Windows process-tree cancel, GitHub Actions execution, Pillow CVE-2026-137940, release tag (`P16-T05-S04`).

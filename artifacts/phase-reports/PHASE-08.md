@@ -69,3 +69,6 @@ Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLI
 - P08-T03-S02/S04: video options `codec`, `preset`, `audio_codec`, `audio_stream`, `subtitle_stream`, `subtitle_codec`, `map_all`; metadata copy with `-map_metadata 0`; multi-audio (2 tracks) and subtitle track preservation measured with ffprobe, plus `mov_text` subtitle in MP4 and `none` to drop subtitles.
 - P08-T04-S02: frame/thumbnail extraction to PNG and JPG (`frame_time`, `frame_index`, `scale`, safe workspace naming) as `FRAME_EXTRACTION` capabilities, tested with Pillow reopen.
 - P08-T04-S03 remains blocked: Docling video pipeline needs media models not installed.
+
+## Later pass (2026-12-28)
+- P08-T04-S03 done: Docling video pipeline tested for transcription and frame sampling only. Input `/tmp/asr/sample.mp4` (11.0 s, H.264 + AAC, JFK public-domain audio). Command `docling --from video --to md --asr-model whisper_tiny_s2t --video-frame-interval 3 ...` exited 0 in 5.78 s. Transcript text matches the speech; output has 4 PNG frames at 3 s interval. `whisper-s2t-reborn` 1.8.0 was installed in the test env only, not in package dependencies. The root `format-video` extra could not install here (`resemblyzer` -> `webrtcvad` needs `Python.h`); diarization was not tested. See `docs/reports/REAL_TOOLS.md`.

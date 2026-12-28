@@ -59,3 +59,6 @@ See the phase section above, `docs/reports/WINDOWS_COMPATIBILITY.md`, `docs/secu
 ## 10. Commit / resume point
 BASE: branch `freebuff/41ee5608e33fffa80a00ae96`, base commit `cc6981bf`. No commit was made for this work; all changes are in the uncommitted worktree.
 Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLIST.md` (Windows run, real optional tools, OCR validation, Pillow advisory, CI run, wheel build) and commit the worktree when approved.
+
+## Later pass (2026-12-28)
+- Pillow advisory rechecked: PyPI latest is Pillow 13.0.0 (locked in `omnifile/uv.lock`). OSV `GHSA-rr9w-vmjp-9cg9` (`CVE-2026-137940` alias) has `introduced: 0`, `last_affected: 13.0.0`. No fixed release exists, so no upgrade is possible. `P13-T04-S02` stays `[!]`.

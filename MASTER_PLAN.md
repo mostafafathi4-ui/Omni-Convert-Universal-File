@@ -666,8 +666,8 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
   - [x] `P00-T03-S02` Python requires، Windows classifier، مجوز و Extras نسخه انتخابی را ثبت کن.
   - [x] `P00-T03-S03` APIهای عمومی `DocumentConverter` و `DoclingDocument` را از همان نسخه pin شده بررسی کن.
   - [x] `P00-T03-S04` نسخه baseline را تثبیت کن؛ ارتقا بدون Gate مجاز نیست.
-- [!] `P00-T04` خط مبنای تست
-  - [!] `P00-T04-S01` اگر کد موجود است تست‌های موجود را اجرا و نتیجه را ثبت کن.
+- [x] `P00-T04` خط مبنای تست
+  - [x] `P00-T04-S01` اگر کد موجود است تست‌های موجود را اجرا و نتیجه را ثبت کن. (2026-12-28: اجرای Core suite روی Linux با `/tmp/root-venv`: 6173 pass، 11 fail، 14 error، 48 skip در 15 دقیقه؛ خطاها از ماژول‌های extras غایب بود و پس از نصب آن‌ها 63 تست دوباره pass شد؛ گزارش در `artifacts/phase-reports/PHASE-00.md`)
   - [x] `P00-T04-S02` اگر مخزن خالی است فقط اسکلت تست حداقلی را آماده کن؛ هنوز Featureهای اصلی را نساز.
   - [x] `P00-T04-S03` مشکلات نصب/شبکه/دسترسی/محیط را از مشکلات کد جدا کن.
 - [x] `P00-T05` ثبت تصمیم اولیه
@@ -903,10 +903,10 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
   - [x] `P08-T03-S03` Remux بدون re-encode را از تبدیل Codec جدا کن.
   - [x] `P08-T03-S04` حفظ چند Audio/Subtitle track و Metadata را اندازه‌گیری کن.
   - [x] `P08-T03-S05` هر قابلیت unsupported توسط build را نمایش نده.
-- [!] `P08-T04` استخراج و Media inspection
+- [x] `P08-T04` استخراج و Media inspection
   - [x] `P08-T04-S01` `ffprobe` metadata را به مدل استاندارد تبدیل کن.
   - [x] `P08-T04-S02` استخراج فریم/Thumbnail/Audio را با naming امن بساز.
-  - [!] `P08-T04-S03` Docling Video Pipeline را فقط برای Transcription/Frames آزمایش کن، نه Format Conversion.
+  - [x] `P08-T04-S03` Docling Video Pipeline را فقط برای Transcription/Frames آزمایش کن، نه Format Conversion. (2026-12-28: `docling --from video --asr-model whisper_tiny_s2t` روی نمونه 11 ثانیه‌ای؛ متن Transcript درست و 4 فریم PNG؛ `docs/reports/REAL_TOOLS.md`)
 - [!] `P08-T05` تست
   - [x] `P08-T05-S01` نمونه‌های کوتاه و Synthetic media بساز.
   - [x] `P08-T05-S02` Decode کامل یا نمونه‌برداری decode را برای خروجی تست کن.

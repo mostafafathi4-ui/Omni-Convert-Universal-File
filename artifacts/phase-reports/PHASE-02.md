@@ -65,3 +65,7 @@ See the phase section above, `docs/reports/WINDOWS_COMPATIBILITY.md`, `docs/secu
 ## 10. Commit / resume point
 BASE: branch `freebuff/41ee5608e33fffa80a00ae96`, base commit `cc6981bf`. No commit was made for this work; all changes are in the uncommitted worktree.
 Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLIST.md` (Windows run, real optional tools, OCR validation, Pillow advisory, CI run, wheel build) and commit the worktree when approved.
+
+## Later pass (2026-12-28)
+- CI workflow `.github/workflows/omnifile-ci.yml` ran on GitHub for commit `6468c989` (run 52080998630). All 3 jobs failed in seconds with zero steps. GitHub annotation: "The job was not started because recent account payments have failed or your spending limit needs to be increased." Repository Actions permissions are `allowed` and enabled. The cause is the account billing/spending limit, not the workflow. `P02-T04-S01` and `P02-T04-S02` stay `[!]` until the account owner fixes Billing & plans.
+- Commit `6468c989` (`feat(omnifile): add OmniFile Engine product layer and phase evidence`) was pushed on branch `freebuff/41ee5608e33fffa80a00ae96`.

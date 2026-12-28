@@ -69,3 +69,32 @@ Markdown to EPUB.
   this is an AppImage test setup, not a distribution package.
 - Real-world scanned documents, handwriting, photos, tables with merged cells
   and formulas were not evaluated. See `docs/reports/OCR_QUALITY.md`.
+
+## Docling video pipeline check (2026-12-28)
+
+This check covers `P08-T04-S03`: transcription and frame sampling with the
+Docling video pipeline, not format conversion. OmniFile audio and video routes
+stay on FFmpeg.
+
+- Environment: Linux x86_64, Python 3.12.3, CPU only. Docling 2.159.2 from the
+  root dev environment (`/tmp/root-venv`). `whisper-s2t-reborn` 1.8.0
+  (CTranslate2 4.9.5) installed into that environment only; it is not in
+  `omnifile/pyproject.toml` or `uv.lock`. FFmpeg 7.0.2 at `/opt/freebuff/ffmpeg/bin`.
+- Input: `/tmp/asr/sample.mp4` (11.0 s, H.264 320x240 + AAC, made with FFmpeg).
+  Audio: public-domain JFK sample (`samples/jfk.wav` from the whisper.cpp
+  repository). A red box appears from t=4 s.
+- Command:
+  ```text
+  docling --from video --to md --asr-model whisper_tiny_s2t \
+    --video-frame-interval 3 /tmp/asr/sample.mp4 --output /tmp/asr/out
+  ```
+- Result: exit code 0, 5.78 s. Warning: WhisperS2T does not support
+  `compute_type='float16'` on CPU, so it fell back to `float32`. The `tiny`
+  model came from Hugging Face (4 files).
+- Transcript text in `sample.md`:
+  `And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.`
+- Output has 4 embedded PNG frames (t = 0, 3, 6, 9 s).
+- Diarization was disabled. The root `format-video` extra did **not** install
+  in this container: `resemblyzer` needs `webrtcvad`, which compiles C code and
+  needs `Python.h` (the `python3.12-dev` headers are missing). The full extra
+  and speaker diarization were not tested.
