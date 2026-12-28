@@ -88,3 +88,10 @@ Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLI
 - Real tools re-checked on Linux with Pandoc 3.15, 7-Zip, ImageMagick 7.1.2-31, Tesseract 5.5.6, Ghostscript 10.08.0, OCRmyPDF 17.16.0 and Calibre 9.21.0: 5 passed, 3 skipped (LibreOffice and Docling OCR models not installed in this pass).
 - Packaging E2E: wheel/sdist built; wheel installed into a clean venv (62 packages); `doctor --json`, `formats list --json` and PNG -> BMP from `/tmp` passed. Benchmark on idle machine: 0 unexplained regressions (peak RSS +2.0%). `pip-audit`: only Pillow CVE-2026-137940 (no fixed release).
 - Report: `docs/reports/TEST_EXECUTION.md`. MASTER_PLAN counts unchanged: 328 `[x]`, 27 `[!]`, 0 `[ ]`. Limits: Windows, GitHub Actions (billing), LibreOffice/OCR rerun, cleanup of crash-left temp workspace.
+
+## Fifth pass - blocker research and solutions (2026-12-28)
+- GitHub Actions: workflow_dispatch run 52274352153 (commit `ec432e6f`) failed before any step, `runner_id: 0`, same billing/spending-limit block; repository is private. `P02-T04-S01/S02` stay `[!]`.
+- Windows: no local option (no `/dev/kvm`, 4 CPUs, 8 GB RAM, 17 GB free, no Windows image). Free OSS Windows CI (AppVeyor, Cirrus CI) needs owner sign-in; GitHub Actions works again after the owner fixes Billing & Licensing; a Windows PC or self-hosted runner is the other option. Details in `docs/reports/WINDOWS_COMPATIBILITY.md`. Windows file errors now map to clear errors: `OUTPUT_LOCKED` (winerror 5/32/33) and `PATH_TOO_LONG` (winerror 206), unit-tested on Linux with simulated winerror values (`tests/test_runner.py`, 22 passed). Windows tasks stay `[!]` until a real Windows run exists.
+- Pillow CVE-2026-137940: PyPI latest is still 13.0.0; fixed 13.1.0 is scheduled for 2027-01-02. Upstream fix commit `f1d7ae1` was built as `13.1.0.dev0`, the PoC did not crash, and 35 image/content/E2E tests passed; lock restored to 13.0.0. `P13-T04-S02` stays `[!]`; report `docs/reports/PILLOW_ADVISORY.md`.
+- Release tag `P16-T05-S04` still waits for the full gate.
+- MASTER_PLAN counts unchanged: 328 `[x]`, 27 `[!]`, 0 `[ ]`.

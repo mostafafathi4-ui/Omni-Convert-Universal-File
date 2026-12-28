@@ -107,6 +107,16 @@ class OutputExistsError(OmniFileError):
     exit_code = 6
 
 
+class OutputLockedError(OmniFileError):
+    code = "OUTPUT_LOCKED"
+    exit_code = 4
+
+
+class PathTooLongError(OmniFileError):
+    code = "PATH_TOO_LONG"
+    exit_code = 4
+
+
 class SecurityError(OmniFileError):
     code = "SECURITY_VIOLATION"
     exit_code = 6

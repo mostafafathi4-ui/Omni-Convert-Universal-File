@@ -109,8 +109,10 @@ Snapshot counts: 11 adapters, supported 242, optional 128, unavailable 54.
   routes return exit code 3 and explain the risk. `--allow-lossy` never applies
   automatically.
 - **DRM and password-protected files are not supported** and are not bypassed.
-- **Pillow 13.0.0** has one advisory (CVE-2026-137940) with no fixed version in
-  the audit database at snapshot time. See `docs/security/THREAT_MODEL.md`.
+- **Pillow 13.0.0** has one advisory (CVE-2026-137940). No fixed PyPI release
+  exists on 2026-12-28; 13.1.0 is scheduled for 2027-01-02. The upstream fix
+  was built and pre-checked (PoC blocked, 35 tests passed); OmniFile and
+  Docling do not call `ImageMath`. See `docs/reports/PILLOW_ADVISORY.md`.
 - **PDF inspection**: `omnifile inspect` reports text layer kind (text /
   scanned / mixed / encrypted), image-only page ratio, text density and a bad
   OCR hint. Encrypted PDFs are reported as `PROTECTED_FILE` and are not
@@ -187,8 +189,10 @@ Main sections: `tools` (`soffice`, `pandoc`, `ebook_convert`, `ocrmypdf`,
 - A route is blocked with "Run omnifile capabilities" when no adapter covers it.
 - `--allow-lossy` is needed for JPG, lossy audio, and PDF to EPUB.
 - On Windows, long paths can fail if the target folder depth is large; keep
-  output folders short. Locked files (antivirus, open viewers) make a move fail;
-  close the file and run `omnifile jobs resume <id>`.
+  output folders short. A too-long path returns `PATH_TOO_LONG` and a locked
+  output file (antivirus, open viewer) returns `OUTPUT_LOCKED`; close the file
+  and run `omnifile jobs resume <id>`. These two mappings are tested on Linux
+  with simulated Windows error codes, not yet on Windows.
 - `omnifile jobs resume <id>` works after a crash. A running job is marked
   `interrupted` on the next start.
 - `omnifile verify FILE` reopens the file with the family library or checks

@@ -41,9 +41,12 @@ by default, and must stop runaway tools.
   branch (`taskkill /T /F`) is not executed here.
 - External-tool adapters (LibreOffice, Pandoc, Calibre, OCRmyPDF, 7z) were
   tested with fake scripts, not with real binaries.
-- `pip-audit` reports Pillow 13.0.0 advisory **CVE-2026-137940** with no fixed
-  version in the audit database at snapshot time. The package stays pinned
-  because no compatible fix exists yet. Re-run `pip-audit` after any release.
+- `pip-audit` reports Pillow 13.0.0 advisory **CVE-2026-137940**. No fixed
+  PyPI release exists on 2026-12-28; Pillow 13.1.0 is scheduled for
+  2027-01-02. The upstream fix commit was built as `13.1.0.dev0` and passed the
+  PoC and 35 tests; OmniFile and Docling do not call `ImageMath`. The package
+  stays pinned to 13.0.0 until the fixed release exists. Details:
+  `docs/reports/PILLOW_ADVISORY.md`.
 - No fuzzing or malware analysis was done. `max_file_size`, `max_pages` and
   archive limits are the main resource guards.
 

@@ -141,6 +141,24 @@ omnifile convert /tmp/wheel-smoke.png --to bmp -o /tmp/wheel-smoke.bmp --json
 - `pip-audit`: only Pillow 13.0.0 `CVE-2026-137940`; no fixed release (see
   `RELEASE_CHECKLIST.md`).
 
+## Fifth pass - blocker research and Windows file-error mapping (2026-12-28)
+
+- Added `OUTPUT_LOCKED` and `PATH_TOO_LONG` errors with a Windows `winerror`
+  mapping in `runner.py`; two new tests in `tests/test_runner.py` simulate
+  locked-file (32) and long-path (206) failures. `tests/test_runner.py`: 22
+  passed.
+- Pillow CVE-2026-137940: PyPI still has no fixed release (13.1.0 scheduled for
+  2027-01-02). Upstream fix commit `f1d7ae1` was built as `13.1.0.dev0` in a
+  conda-forge Python 3.12 environment; PoC did not crash; 35 image/content/E2E
+  tests passed with the patched wheel; lock restored to 13.0.0. Report:
+  `docs/reports/PILLOW_ADVISORY.md`.
+- GitHub Actions: workflow_dispatch run 52274352153 also failed before any
+  step (`runner_id: 0`); billing block persists. The repository is private.
+- Windows: no local VM is possible here (no KVM, 4 CPU, 8 GB RAM, 17 GB free).
+  Options for the owner are in `docs/reports/WINDOWS_COMPATIBILITY.md`.
+- Focused checks: `pytest -q tests/test_runner.py` -> 22 passed; Ruff lint and
+  format clean; `ty check src` clean.
+
 ## Limits
 
 - Windows 10/11, PowerShell, Windows process-tree cancel and Windows paths were

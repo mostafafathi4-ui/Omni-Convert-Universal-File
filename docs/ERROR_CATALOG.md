@@ -19,6 +19,8 @@ code from the table.
 | `INTERRUPTED` | `InterruptedError` | 8 | yes | Process was interrupted (Ctrl+C or crash detected by the recovery scan). Use `omnifile jobs resume ID`. |
 | `VALIDATION_FAILED` | `ValidationFailedError` | 5 | no | Output failed adapter validation or content does not match the target. No output is kept. |
 | `OUTPUT_EXISTS` | `OutputExistsError` | 6 | no | Output file exists and policy is `error`. Use `--overwrite-policy overwrite` or `rename`. |
+| `OUTPUT_LOCKED` | `OutputLockedError` | 4 | no | Windows file lock or access denial (antivirus, open viewer): close the file and retry, or run `omnifile jobs resume ID`. |
+| `PATH_TOO_LONG` | `PathTooLongError` | 4 | no | Windows path exceeds the long-path limit: use a shorter output folder. |
 | `SECURITY_VIOLATION` | `SecurityError` | 6 | no | Path equals input, leaves allowed roots, exceeds size/archive limits, or uses a forbidden archive member. |
 | `INPUT_CHANGED` | `InputChangedError` | 4 | no | Input SHA-256 differs from the stored job. Start a new job. |
 | `CONFIG_CHANGED` | `ConfigChangedError` | 4 | no | Settings/options hash or a tool version differs from the stored job. Start a new job. |

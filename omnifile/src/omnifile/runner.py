@@ -24,6 +24,8 @@ from omnifile.errors import (
     InvalidInputError,
     OmniFileError,
     OutputExistsError,
+    OutputLockedError,
+    PathTooLongError,
     ProtectedFileError,
     SecurityError,
     ToolMissingError,
@@ -66,6 +68,37 @@ _ALIAS_FORMATS = {
     # Ogg Opus shares the Ogg container signature with Ogg Vorbis.
     frozenset({FormatId.OGG, FormatId.OPUS}),
 }
+
+# Windows error codes mapped to clear user errors (P15-T03-S02/S03).
+_WINERROR_ACCESS_DENIED = 5
+_WINERROR_SHARING_VIOLATION = 32
+_WINERROR_LOCK_VIOLATION = 33
+_WINERROR_FILENAME_EXCED_RANGE = 206
+
+
+def _translate_fs_error(
+    exc: OSError, path: Path | str | None = None
+) -> OmniFileError | None:
+    """Map a locked-file or long-path Windows OSError to a clear error."""
+    winerror = getattr(exc, "winerror", None)
+    target = str(path or getattr(exc, "filename", "") or "")
+    if winerror in (
+        _WINERROR_ACCESS_DENIED,
+        _WINERROR_SHARING_VIOLATION,
+        _WINERROR_LOCK_VIOLATION,
+    ):
+        return OutputLockedError(
+            f"Cannot write {target}: the file is locked or access is denied. "
+            "Close the program that uses this file (antivirus or a viewer) and "
+            "retry, or run 'omnifile jobs resume <job_id>'.",
+            details={"path": target, "winerror": winerror, "error": str(exc)},
+        )
+    if winerror == _WINERROR_FILENAME_EXCED_RANGE:
+        return PathTooLongError(
+            f"Path is too long for Windows: {target}. Use a shorter output folder.",
+            details={"path": target, "winerror": winerror, "error": str(exc)},
+        )
+    return None
 
 
 @dataclass
@@ -365,16 +398,22 @@ class JobManager:
             input_path, request.target, request.output, request.overwrite, batch=batch
         )
         _check_allowed_roots(output_path, self.settings.security.allowed_roots)
-        output_path.parent.mkdir(parents=True, exist_ok=True)
         workspace_parent = (
             output_path.parent
             if self.settings.conversion.atomic_publish
             else Path(self.settings.conversion.temp_dir or tempfile.gettempdir())
         )
-        workspace_parent.mkdir(parents=True, exist_ok=True)
-        workspace = Path(
-            tempfile.mkdtemp(prefix=".omnifile-", dir=str(workspace_parent))
-        )
+        try:
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            workspace_parent.mkdir(parents=True, exist_ok=True)
+            workspace = Path(
+                tempfile.mkdtemp(prefix=".omnifile-", dir=str(workspace_parent))
+            )
+        except OSError as exc:
+            translated = _translate_fs_error(exc, workspace_parent)
+            if translated is not None:
+                raise translated from exc
+            raise
         warnings: list[WarningInfo] = list(detection_warnings)
         engine_metadata: dict[str, Any] = {}
         loss_overrides = []
@@ -541,7 +580,13 @@ class JobManager:
                             f"Output already exists: {dest}",
                             details={"path": str(dest)},
                         )
-                os.replace(current, dest)
+                try:
+                    os.replace(current, dest)
+                except OSError as exc:
+                    translated = _translate_fs_error(exc, dest)
+                    if translated is not None:
+                        raise translated from exc
+                    raise
             output_size = dest.stat().st_size
             output_sha = sha256_file(dest)
             spec = get_spec(plan.target_format)
@@ -576,7 +621,13 @@ class JobManager:
                                 f"Auxiliary output already exists: {aux_dest}",
                                 details={"path": str(aux_dest)},
                             )
-                    os.replace(resolved, aux_dest)
+                    try:
+                        os.replace(resolved, aux_dest)
+                    except OSError as exc:
+                        translated = _translate_fs_error(exc, aux_dest)
+                        if translated is not None:
+                            raise translated from exc
+                        raise
                     aux_detected = detect_format(aux_dest).format
                     aux_spec = get_spec(aux_detected) if aux_detected else None
                     aux_size = aux_dest.stat().st_size
@@ -675,8 +726,11 @@ class JobManager:
         request: ConversionRequest,
         exc: BaseException,
     ) -> ConversionResult:
+        translated = _translate_fs_error(exc) if isinstance(exc, OSError) else None
         if isinstance(exc, OmniFileError):
             info = ErrorInfo(**exc.to_error_info())
+        elif translated is not None:
+            info = ErrorInfo(**translated.to_error_info())
         else:
             info = ErrorInfo(
                 code="INTERNAL_ERROR",

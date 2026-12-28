@@ -116,3 +116,16 @@ All notable changes for the OmniFile Engine product layer (`omnifile/`).
   Calibre on `PATH`: 5 passed, 3 skipped (LibreOffice and OCR models not
   installed in this pass). Benchmark: 0 unexplained regressions. Wheel and
   clean-venv install smoke passed. Details: `docs/reports/TEST_EXECUTION.md`.
+
+## Fifth pass - blocker research and Windows file errors (2026-12-28)
+
+- New error codes `OUTPUT_LOCKED` (Windows file lock/access denied, winerror
+  5/32/33) and `PATH_TOO_LONG` (winerror 206) mapped in the job runner with
+  clear user messages; covered by two simulated-winerror tests in
+  `tests/test_runner.py`. Still needs a real Windows run.
+- Pillow CVE-2026-137940: no fixed PyPI release yet (13.1.0 scheduled for
+  2027-01-02). Upstream fix commit built as 13.1.0.dev0, PoC blocked and 35
+  tests passed; lock stays at 13.0.0. Report: `docs/reports/PILLOW_ADVISORY.md`.
+- GitHub Actions re-check (workflow_dispatch) still blocked before step start
+  by the account billing limit. Windows options for the owner are recorded in
+  `docs/reports/WINDOWS_COMPATIBILITY.md`.

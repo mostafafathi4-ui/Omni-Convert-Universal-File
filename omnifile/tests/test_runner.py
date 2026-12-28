@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from pathlib import Path
 
@@ -33,6 +34,52 @@ def test_single_job_persists_report_and_store(manager, tmp_path: Path) -> None:
     assert manager.store.count_outputs(result.job_id) == 1
     leftovers = [p for p in out.parent.iterdir() if p.name.startswith(".omnifile-")]
     assert leftovers == []
+
+
+def test_locked_output_maps_to_output_locked(
+    manager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = make_png(tmp_path / "source.png")
+    out = tmp_path / "out" / "source.bmp"
+    real_replace = os.replace
+
+    def locked_replace(src, dst):
+        if str(dst).endswith(".bmp"):
+            err = PermissionError(13, "file is in use", str(dst))
+            err.winerror = 32
+            raise err
+        return real_replace(src, dst)
+
+    monkeypatch.setattr("omnifile.runner.os.replace", locked_replace)
+    result = manager.run_file(request(source, "bmp", out))
+    assert result.status == JobStatus.FAILED
+    assert result.errors[0].code == "OUTPUT_LOCKED"
+    assert "locked" in result.errors[0].message
+    assert exit_code_for_result(result) == 4
+    assert not out.exists()
+
+
+def test_long_windows_path_maps_to_path_too_long(
+    manager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = make_png(tmp_path / "source.png")
+    out = tmp_path / "out" / "source.bmp"
+    real_replace = os.replace
+
+    def long_replace(src, dst):
+        if str(dst).endswith(".bmp"):
+            err = OSError(206, "file name too long", str(dst))
+            err.winerror = 206
+            raise err
+        return real_replace(src, dst)
+
+    monkeypatch.setattr("omnifile.runner.os.replace", long_replace)
+    result = manager.run_file(request(source, "bmp", out))
+    assert result.status == JobStatus.FAILED
+    assert result.errors[0].code == "PATH_TOO_LONG"
+    assert "shorter output folder" in result.errors[0].message
+    assert exit_code_for_result(result) == 4
+    assert not out.exists()
 
 
 def test_input_equals_output_is_refused(manager, tmp_path: Path) -> None:
