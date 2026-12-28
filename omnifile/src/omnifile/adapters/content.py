@@ -22,6 +22,7 @@ from omnifile.adapters.base import (
     AdapterOutcome,
     build_capability,
     make_probe,
+    option_bool,
 )
 from omnifile.errors import (
     ConversionFailedError,
@@ -424,6 +425,11 @@ class DoclingAdapter(Adapter):
         input_name = FORMAT_TO_INPUT[step.source_format]
         target = step.target_format
         profile = request.pdf_profile or self.settings.docling.pdf_profile
+        if profile not in ("native", "standard"):
+            raise ConversionFailedError(
+                f"Unknown PDF profile: {profile!r}. Use native or standard.",
+                details={"pdf_profile": profile},
+            )
         try:
             converter = self._get_converter(input_name, profile)
         except ImportError as exc:
@@ -504,9 +510,7 @@ class DoclingAdapter(Adapter):
             raise UnsupportedRouteError(
                 f"DoclingDocument.{method_name} is not available in this Docling version."
             )
-        extract_images = bool(
-            request.options.get("extract_images", False)
-        ) and target in (
+        extract_images = option_bool(request.options, "extract_images") and target in (
             FormatId.MD,
             FormatId.HTML,
         )

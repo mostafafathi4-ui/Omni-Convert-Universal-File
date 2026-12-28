@@ -118,7 +118,7 @@ class CalibreAdapter(Adapter):
         out = ctx.workspace / f"output.{extension_for(step.target_format)}"
         ctx.report(f"ebook-convert -> {step.target_format.value}")
         run_tool(
-            [str(tool), str(Path(request.input)), str(out)],
+            [str(tool), str(Path(request.input).resolve()), str(out)],
             timeout=self.settings.resources.timeout_seconds,
             cancel=ctx.cancel,
         )

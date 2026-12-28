@@ -24,6 +24,7 @@ from typing import Any, ClassVar
 from omnifile.config import Settings
 from omnifile.errors import (
     CancelledError,
+    ConversionFailedError,
     OmniFileError,
     ToolFailedError,
     ToolMissingError,
@@ -348,6 +349,84 @@ def first_line(text: str) -> str:
         if line.strip():
             return line.strip()
     return ""
+
+
+_TRUE_TEXT = {"1", "true", "yes", "on"}
+_FALSE_TEXT = {"0", "false", "no", "off"}
+
+
+def _bad_option(key: str, message: str, value: Any) -> ConversionFailedError:
+    return ConversionFailedError(
+        f"Invalid value for option {key}: {message}",
+        details={"option": key, "value": value},
+    )
+
+
+def option_bool(options: dict[str, Any], key: str, *, default: bool = False) -> bool:
+    """Read a boolean option that may arrive as a CLI string."""
+    value = options.get(key)
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in _TRUE_TEXT:
+            return True
+        if text in _FALSE_TEXT:
+            return False
+    raise _bad_option(key, "use true or false.", value)
+
+
+def option_int(
+    options: dict[str, Any],
+    key: str,
+    *,
+    default: int | None = None,
+    minimum: int | None = None,
+    maximum: int | None = None,
+) -> int | None:
+    """Read an integer option with clear errors for bad text."""
+    value = options.get(key)
+    if value is None or value == "":
+        return default
+    if isinstance(value, bool):
+        raise _bad_option(key, "use an integer.", value)
+    if isinstance(value, float) and not value.is_integer():
+        raise _bad_option(key, "use an integer.", value)
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError) as exc:
+        raise _bad_option(key, "use an integer.", value) from exc
+    if minimum is not None and parsed < minimum:
+        raise _bad_option(key, f"use an integer of at least {minimum}.", value)
+    if maximum is not None and parsed > maximum:
+        raise _bad_option(key, f"use an integer of at most {maximum}.", value)
+    return parsed
+
+
+def option_float(
+    options: dict[str, Any],
+    key: str,
+    *,
+    default: float | None = None,
+    minimum: float | None = None,
+) -> float | None:
+    """Read a floating-point option with clear errors for bad text."""
+    value = options.get(key)
+    if value is None or value == "":
+        return default
+    if isinstance(value, bool):
+        raise _bad_option(key, "use a number.", value)
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError) as exc:
+        raise _bad_option(key, "use a number.", value) from exc
+    if minimum is not None and parsed < minimum:
+        raise _bad_option(key, f"use a number of at least {minimum}.", value)
+    return parsed
 
 
 def make_probe(

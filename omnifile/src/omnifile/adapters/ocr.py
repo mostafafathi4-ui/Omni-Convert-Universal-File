@@ -12,6 +12,8 @@ from omnifile.adapters.base import (
     build_capability,
     first_line,
     make_probe,
+    option_bool,
+    option_float,
     resolve_executable,
     run_tool,
 )
@@ -132,22 +134,20 @@ class OcrAdapter(Adapter):
             "-l",
             language,
         ]
-        if bool(options.get("force_ocr", False)):
+        if option_bool(options, "force_ocr"):
             args.append("--force-ocr")
         else:
             args.append("--skip-text")
-        if bool(options.get("deskew", False)):
+        if option_bool(options, "deskew"):
             args.append("--deskew")
-        if bool(options.get("rotate_pages", False)):
+        if option_bool(options, "rotate_pages"):
             args.append("--rotate-pages")
-        if options.get("rotate_pages_threshold") is not None:
-            args += [
-                "--rotate-pages-threshold",
-                str(float(options["rotate_pages_threshold"])),
-            ]
-        if bool(options.get("clean", False)):
+        threshold = option_float(options, "rotate_pages_threshold", minimum=0.0)
+        if threshold is not None:
+            args += ["--rotate-pages-threshold", str(threshold)]
+        if option_bool(options, "clean"):
             args.append("--clean")
-        if bool(options.get("clean_final", False)):
+        if option_bool(options, "clean_final"):
             args.append("--clean-final")
         output_type = str(options.get("output_type", "pdf"))
         if output_type not in ("pdf", "pdfa", "pdfa-1", "pdfa-2", "pdfa-3"):
@@ -171,8 +171,8 @@ class OcrAdapter(Adapter):
             metadata={
                 "language": language,
                 "producer": "ocrmypdf",
-                "deskew": bool(options.get("deskew", False)),
-                "clean": bool(options.get("clean", False)),
+                "deskew": option_bool(options, "deskew"),
+                "clean": option_bool(options, "clean"),
                 "output_type": output_type,
             },
         )

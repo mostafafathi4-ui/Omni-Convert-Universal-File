@@ -84,3 +84,13 @@ uv pip install --python /tmp/omni-wheel-venv/bin/python dist/omnifile_engine-0.1
   clean-venv install and `doctor`/`formats`/`convert` CLI smoke passed from
   `/tmp`; benchmark idle run: 0 unexplained regressions. Details:
   `docs/reports/TEST_EXECUTION.md`.
+
+## Seventh pass - strict audit hardening (2026-12-28)
+
+- Full suite: **199 passed, 8 skipped**, 87% coverage, including new property/
+  fuzz tests and one more simulation test (a second process refuses to resume a
+  live job). Real tools on `PATH`: 5 passed, 3 skipped. Clean-venv wheel smoke
+  from `/tmp` passed (`doctor`, PNG -> BMP, `verify`). Benchmark RSS +2.3%; time
+  comparisons were noisy on the shared VM (recorded truthfully in
+  `TEST_EXECUTION.md`). Defects, fixes and remaining limits:
+  `docs/reports/AUDIT_2026-12-28.md`.

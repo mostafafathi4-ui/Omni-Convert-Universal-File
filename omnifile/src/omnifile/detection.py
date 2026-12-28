@@ -63,6 +63,31 @@ def _tar_kind(head: bytes) -> FormatId | None:
     return None
 
 
+def _is_bmp(head: bytes, size: int) -> bool:
+    """Accept only a BMP header, not any text that starts with 'BM'."""
+    if len(head) < 18 or not head.startswith(b"BM"):
+        return False
+    if head[6:10] != b"\x00\x00\x00\x00":
+        return False
+    pixel_offset = int.from_bytes(head[10:14], "little")
+    return 26 <= pixel_offset <= size
+
+
+def _is_mp3(head: bytes) -> bool:
+    """Accept an ID3v2 tag header or an MPEG audio frame sync."""
+    if head[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"):
+        return True
+    if len(head) < 10 or not head.startswith(b"ID3"):
+        return False
+    if head[3] not in (2, 3, 4) or head[4] != 0 or head[5] & 0x0F:
+        return False
+    return all(value < 0x80 for value in head[6:10])
+
+
+def _is_bzip2(head: bytes) -> bool:
+    return len(head) >= 4 and head[:3] == b"BZh" and head[3:4] in b"123456789"
+
+
 def _sniff_text(head: bytes) -> tuple[FormatId | None, str]:
     if b"\x00" in head and not head.startswith((b"\xff\xfe", b"\xfe\xff")):
         return None, "binary content"
@@ -133,7 +158,7 @@ def detect_format(path: str | Path) -> DetectionResult:
         content, note = FormatId.TIFF, "magic TIFF"
     elif head.startswith((b"GIF87a", b"GIF89a")):
         content, note = FormatId.GIF, "magic GIF"
-    elif head.startswith(b"BM"):
+    elif _is_bmp(head, size):
         content, note = FormatId.BMP, "magic BMP"
     elif head[:4] == b"RIFF" and head[8:12] == b"WEBP":
         content, note = FormatId.WEBP, "magic RIFF/WEBP"
@@ -162,13 +187,13 @@ def detect_format(path: str | Path) -> DetectionResult:
         content, note = FormatId.FLAC, "magic fLaC"
     elif head.startswith(b"OggS"):
         content, note = FormatId.OGG, "magic OggS"
-    elif head.startswith(b"ID3") or head[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"):
+    elif _is_mp3(head):
         content, note = FormatId.MP3, "magic MP3 frame/ID3"
     elif head.startswith(b"7z\xbc\xaf\x27\x1c"):
         content, note = FormatId.SEVEN_ZIP, "magic 7z"
     elif head.startswith(b"\x1f\x8b"):
         content, note = _tar_kind(head) or FormatId.TAR_GZ, "magic gzip"
-    elif head.startswith(b"BZh"):
+    elif _is_bzip2(head):
         content, note = FormatId.TAR_BZ2, "magic bzip2"
     elif head.startswith(b"\xfd7zXZ\x00"):
         content, note = FormatId.TAR_XZ, "magic xz"

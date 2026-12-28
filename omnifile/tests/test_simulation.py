@@ -473,3 +473,55 @@ def test_simulation_media_tool_missing_at_runtime_blocks(tmp_path: Path) -> None
     assert result.errors[0].code == "TOOL_MISSING"
     assert not out.exists()
     assert result.target_format == FormatId.FLAC
+
+
+def test_simulation_resume_of_live_job_is_refused(tmp_path: Path) -> None:
+    log = tmp_path / "tool.log"
+    started = tmp_path / "started"
+    tool = fake_soffice(tmp_path, log=log, started=started, mode="hang")
+    config, env = cli_env(tmp_path, tool)
+    source = make_docx(tmp_path / "plan.docx")
+    out = tmp_path / "out" / "plan.pdf"
+    process = start_cli(
+        config, env, "convert", str(source), "--to", "pdf", "-o", str(out), "--json"
+    )
+    try:
+        wait_for(started.exists)
+        deadline = time.monotonic() + 20
+        job_id = None
+        while time.monotonic() < deadline:
+            completed = run_cli(config, env, "jobs", "list", "--json")
+            listing = json.loads(completed.stdout)
+            jobs = [
+                job for job in listing.get("jobs", []) if job["status"] == "running"
+            ]
+            if jobs:
+                job_id = jobs[0]["id"]
+                break
+            time.sleep(0.1)
+        assert job_id is not None
+
+        # A second process must not recover the live job or resume it.
+        refused = run_cli(config, env, "jobs", "resume", job_id, "--json")
+        assert refused.returncode == 2, refused.stderr
+        error = json.loads(refused.stdout)["error"]
+        assert error["code"] == "USAGE_ERROR"
+        assert "still running" in error["message"].lower()
+        shown = json.loads(
+            run_cli(config, env, "jobs", "show", job_id, "--json").stdout
+        )
+        assert shown["job"]["status"] == "running"
+        assert process.poll() is None
+        assert not out.exists()
+
+        cancelled = run_cli(config, env, "jobs", "cancel", job_id, "--json")
+        assert cancelled.returncode == 0
+        stdout, stderr = process.communicate(timeout=20)
+        assert process.returncode == 7, stderr
+        payload = json.loads(stdout)
+        assert payload["status"] == "cancelled"
+        assert not out.exists()
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait(timeout=10)

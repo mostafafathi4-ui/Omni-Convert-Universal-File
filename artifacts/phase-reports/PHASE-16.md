@@ -103,3 +103,10 @@ Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLI
 - Full suite: 180 passed, 8 skipped, 87% coverage; Ruff/format/ty clean; real tools on `PATH` 5 passed, 3 skipped; wheel build and clean-venv CLI smoke passed; benchmark idle run 0 unexplained regressions (peak RSS +2.47%). `pip-audit`: Pillow CVE-2026-137940 only.
 - No web UI exists, so browser testing does not apply.
 - Pushed the branch work to the GitHub `main` branch as requested. Tag and Release are not created; the Windows, CI and Pillow gates stay open (`RELEASE_CHECKLIST.md`).
+
+## Seventh pass - strict audit and hardening (2026-12-28)
+- Audited the full product layer against CLI contract, untrusted-document, path-traversal and fuzzing guidance; reproduced and fixed 13 defects (lost output path on failure, batch resume profile, live-owner recovery race, text booleans, option errors, image modes, POSIX error codes, batch cancel, empty batch, `pdf_profile`, CLI traceback, tool path resolution).
+- Added store schema v2 (`owner_pid`, `owner_host`), `OUTPUT_ACCESS_DENIED`, `DISK_FULL`, property/fuzz tests and one simulation test for live-job resume refusal.
+- Full suite: 199 passed, 8 skipped, 87% coverage; Ruff/format/ty clean. Real tools: 5 passed, 3 skipped. Packaging E2E with `/tmp/omni-wheel-venv7`: doctor, PNG -> BMP and verify passed. `pip-audit`: only Pillow CVE-2026-137940.
+- Benchmark: peak RSS +2.23% to +2.36%; shared-VM timing was noisy (three runs flagged 7, 1 and 3 sub-second cases; `pdf_text_to_md` is the known Docling import). Recorded as noise, not a speed claim.
+- Reports: `docs/reports/AUDIT_2026-12-28.md`, `docs/reports/TEST_EXECUTION.md`. Windows, CI and Pillow gates remain open; no tag or release.

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
 import shutil
+import socket
 import tempfile
 import time
 import uuid
@@ -20,9 +22,11 @@ from omnifile.errors import (
     CancelledError,
     ConfigChangedError,
     ConversionFailedError,
+    DiskFullError,
     InputChangedError,
     InvalidInputError,
     OmniFileError,
+    OutputAccessDeniedError,
     OutputExistsError,
     OutputLockedError,
     PathTooLongError,
@@ -59,7 +63,7 @@ from omnifile.planner import (
     plan_route,
 )
 from omnifile.registry import CapabilityRegistry
-from omnifile.store import JobStore, now_iso
+from omnifile.store import JobStore, job_owner_alive, now_iso
 from omnifile.verify import sha256_file
 
 _ALIAS_FORMATS = {
@@ -97,6 +101,26 @@ def _translate_fs_error(
         return PathTooLongError(
             f"Path is too long for Windows: {target}. Use a shorter output folder.",
             details={"path": target, "winerror": winerror, "error": str(exc)},
+        )
+    if exc.errno == errno.ENAMETOOLONG:
+        return PathTooLongError(
+            f"Path is too long: {target}. Use a shorter output folder or file name.",
+            details={"path": target, "errno": exc.errno, "error": str(exc)},
+        )
+    if isinstance(exc, PermissionError) or exc.errno in (
+        errno.EACCES,
+        errno.EPERM,
+        errno.EROFS,
+    ):
+        return OutputAccessDeniedError(
+            f"Cannot write {target}: permission denied or the location is read-only. "
+            "Choose a writable output folder.",
+            details={"path": target, "errno": exc.errno, "error": str(exc)},
+        )
+    if exc.errno == errno.ENOSPC:
+        return DiskFullError(
+            f"Cannot write {target}: the disk is full. Free space and retry.",
+            details={"path": target, "errno": exc.errno, "error": str(exc)},
         )
     return None
 
@@ -362,6 +386,13 @@ class JobManager:
             raise UsageError(
                 f"Unknown resource profile: {request.profile!r}. "
                 "Use economy, balanced or quality."
+            )
+        if request.pdf_profile is not None and request.pdf_profile not in (
+            "native",
+            "standard",
+        ):
+            raise UsageError(
+                f"Unknown PDF profile: {request.pdf_profile!r}. Use native or standard."
             )
         log_event(
             self.logger,
@@ -775,15 +806,15 @@ class JobManager:
             status=result.status.value,
             error=result.errors[0].message if result.errors else None,
         )
-        self.store.update_item(
-            job_id,
-            seq,
-            status=result.status.value,
-            output_path=result.outputs[0].path if result.outputs else None,
-            output_sha256=result.outputs[0].sha256 if result.outputs else None,
-            error=result.errors[0].message if result.errors else None,
-            result_json=result.model_dump_json(),
-        )
+        item_fields: dict[str, Any] = {
+            "status": result.status.value,
+            "error": result.errors[0].message if result.errors else None,
+            "result_json": result.model_dump_json(),
+        }
+        if result.outputs:
+            item_fields["output_path"] = result.outputs[0].path
+            item_fields["output_sha256"] = result.outputs[0].sha256
+        self.store.update_item(job_id, seq, **item_fields)
         return result
 
     def run_file(self, request: ConversionRequest) -> ConversionResult:
@@ -803,6 +834,8 @@ class JobManager:
             config_hash=self._config_hash(
                 request.target, request.options, request.allow_lossy
             ),
+            owner_pid=os.getpid(),
+            owner_host=socket.gethostname(),
         )
         self.store.add_item(
             job_id,
@@ -863,15 +896,15 @@ class JobManager:
         return files
 
     def _finish_item(self, job_id: str, seq: int, result: ConversionResult) -> None:
-        self.store.update_item(
-            job_id,
-            seq,
-            status=result.status.value,
-            output_path=result.outputs[0].path if result.outputs else None,
-            output_sha256=result.outputs[0].sha256 if result.outputs else None,
-            error=result.errors[0].message if result.errors else None,
-            result_json=result.model_dump_json(),
-        )
+        fields: dict[str, Any] = {
+            "status": result.status.value,
+            "error": result.errors[0].message if result.errors else None,
+            "result_json": result.model_dump_json(),
+        }
+        if result.outputs:
+            fields["output_path"] = result.outputs[0].path
+            fields["output_sha256"] = result.outputs[0].sha256
+        self.store.update_item(job_id, seq, **fields)
 
     def _write_manifest(
         self,
@@ -1005,6 +1038,8 @@ class JobManager:
                 "Output directory must be different from the input directory."
             )
         files = self._scan_batch_inputs(in_dir, out_dir, recursive)
+        if not files:
+            raise UsageError(f"Input directory has no files: {in_dir}")
         job_id = uuid.uuid4().hex[:12]
         options = dict(options or {})
         template = ConversionRequest(
@@ -1024,6 +1059,8 @@ class JobManager:
             overwrite=overwrite,
             output_dir=str(out_dir),
             config_hash=self._config_hash(target, options, allow_lossy),
+            owner_pid=os.getpid(),
+            owner_host=socket.gethostname(),
         )
         ext = extension_for(target)
         used_outputs: set[Path] = set()
@@ -1047,13 +1084,12 @@ class JobManager:
         interrupted = False
         for seq, file, desired in plans:
             if cancel.is_set():
-                if not interrupted:
-                    self.store.update_item(
-                        job_id,
-                        seq,
-                        status=JobStatus.CANCELLED,
-                        error="Job was cancelled.",
-                    )
+                self.store.update_item(
+                    job_id,
+                    seq,
+                    status=JobStatus.CANCELLED,
+                    error="Job was cancelled.",
+                )
                 continue
             self.store.update_item(job_id, seq, status=JobStatus.RUNNING)
             item_request = ConversionRequest(
@@ -1129,6 +1165,14 @@ class JobManager:
         job = self.store.get_job(job_id)
         if job is None:
             raise UsageError(f"Job not found: {job_id}")
+        if job.status in (JobStatus.RUNNING, JobStatus.VERIFYING) and job_owner_alive(
+            job.owner_pid, job.owner_host
+        ):
+            raise UsageError(
+                f"Job {job_id} is still running in another process. "
+                "Wait for it or cancel it first.",
+                details={"job_id": job_id, "owner_pid": job.owner_pid},
+            )
         self._check_resume_compatibility(job)
         base = ConversionRequest.model_validate(self.store.get_request_json(job_id))
         items = self.store.get_items(job_id)
@@ -1169,7 +1213,13 @@ class JobManager:
                     "current_sha256": current_sha,
                 },
             )
-        self.store.update_job(job_id, status=JobStatus.RUNNING, cancel_requested=0)
+        self.store.update_job(
+            job_id,
+            status=JobStatus.RUNNING,
+            cancel_requested=0,
+            owner_pid=os.getpid(),
+            owner_host=socket.gethostname(),
+        )
         self.store.update_item(job_id, item.seq, status=JobStatus.RUNNING)
         self.store.bump_attempts(job_id, item.seq)
         cancel = self._make_cancel_token(job_id)
@@ -1189,7 +1239,13 @@ class JobManager:
         job_id = job.id
         out_dir = Path(job.output_dir or Path(items[0].input_path).parent)
         results: list[ConversionResult] = []
-        self.store.update_job(job_id, status=JobStatus.RUNNING, cancel_requested=0)
+        self.store.update_job(
+            job_id,
+            status=JobStatus.RUNNING,
+            cancel_requested=0,
+            owner_pid=os.getpid(),
+            owner_host=socket.gethostname(),
+        )
         cancel = self._make_cancel_token(job_id)
         interrupted = False
         for item in items:
@@ -1231,6 +1287,8 @@ class JobManager:
                 options=job.options,
                 overwrite=OverwritePolicy.OVERWRITE,
                 allow_lossy=job.allow_lossy,
+                profile=base.profile,
+                pdf_profile=base.pdf_profile,
             )
             if not input_path.is_file():
                 result = self._error_result(

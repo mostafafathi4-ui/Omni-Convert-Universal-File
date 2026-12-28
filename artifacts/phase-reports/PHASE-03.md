@@ -62,3 +62,10 @@ See the phase section above, `docs/reports/WINDOWS_COMPATIBILITY.md`, `docs/secu
 ## 10. Commit / resume point
 BASE: branch `freebuff/41ee5608e33fffa80a00ae96`, base commit `cc6981bf`. No commit was made for this work; all changes are in the uncommitted worktree.
 Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLIST.md` (Windows run, real optional tools, OCR validation, Pillow advisory, CI run, wheel build) and commit the worktree when approved.
+
+## Seventh pass - strict audit (2026-12-28)
+- Detection no longer treats plain text that starts with `BM`, `ID3` or `BZh` as BMP/MP3/bzip2; full header checks with valid-header tests.
+- CLI text options use shared parsers: `"false"`, `"0"`, `"off"` are false; bad numbers return `CONVERSION_FAILED` with the option name.
+- Unexpected CLI exceptions return `INTERNAL_ERROR` (exit 4) with clean text/JSON, not a traceback.
+- New `tests/test_properties.py`: Hypothesis arbitrary bytes for `detect_format`, arbitrary member names for `safe_member_path`, format spec consistency and option parser contract.
+- Full suite 199 passed, 8 skipped, 87% coverage; details: `docs/reports/AUDIT_2026-12-28.md`.

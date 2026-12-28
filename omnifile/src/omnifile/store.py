@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import socket
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -87,11 +89,58 @@ MIGRATIONS: list[tuple[int, str]] = [
         );
         """,
     ),
+    (
+        2,
+        """
+        ALTER TABLE jobs ADD COLUMN owner_pid INTEGER;
+        ALTER TABLE jobs ADD COLUMN owner_host TEXT;
+        """,
+    ),
 ]
 
 
 def now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _pid_alive(pid: int) -> bool:
+    """Return True when a process with this PID exists on this machine."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":  # pragma: no cover - Windows path
+        import ctypes
+
+        process_query_limited_information = 0x1000
+        still_active = 259
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(process_query_limited_information, False, pid)
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return False
+            return code.value == still_active
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def job_owner_alive(owner_pid: int | None, owner_host: str | None) -> bool:
+    """Return True when the recorded owner process can still be running."""
+    if owner_pid is None:
+        return False
+    if owner_host and owner_host != socket.gethostname():
+        return False
+    return _pid_alive(int(owner_pid))
 
 
 class JobStore:
@@ -148,29 +197,41 @@ class JobStore:
         return int(row["v"] or 0)
 
     def recover(self) -> int:
-        """Mark jobs and items left running by a previous process as interrupted."""
+        """Mark jobs left running by a dead process as interrupted.
+
+        A job that records a live owner process on this machine is left alone,
+        so a second CLI process cannot interrupt an active conversion.
+        """
+        rows = self._conn.execute(
+            "SELECT id, owner_pid, owner_host FROM jobs WHERE status IN (?, ?)",
+            (JobStatus.RUNNING.value, JobStatus.VERIFYING.value),
+        ).fetchall()
+        stale = [
+            row["id"]
+            for row in rows
+            if not job_owner_alive(row["owner_pid"], row["owner_host"])
+        ]
+        if not stale:
+            return 0
         stamp = now_iso()
+        placeholders = ",".join("?" for _ in stale)
+        job_sql = (
+            f"UPDATE jobs SET status = ?, updated_at = ? WHERE id IN ({placeholders})"  # noqa: S608 - placeholders only
+        )
+        item_sql = f"UPDATE job_items SET status = ?, updated_at = ? WHERE status IN (?, ?) AND job_id IN ({placeholders})"  # noqa: S608 - placeholders only
         with self._tx():
-            jobs = self._conn.execute(
-                "UPDATE jobs SET status = ?, updated_at = ? WHERE status IN (?, ?)",
-                (
-                    JobStatus.INTERRUPTED.value,
-                    stamp,
-                    JobStatus.RUNNING.value,
-                    JobStatus.VERIFYING.value,
-                ),
-            ).rowcount
+            self._conn.execute(job_sql, (JobStatus.INTERRUPTED.value, stamp, *stale))
             self._conn.execute(
-                "UPDATE job_items SET status = ?, updated_at = ? "
-                "WHERE status IN (?, ?)",
+                item_sql,
                 (
                     JobStatus.INTERRUPTED.value,
                     stamp,
                     JobStatus.RUNNING.value,
                     JobStatus.VERIFYING.value,
+                    *stale,
                 ),
             )
-        return int(jobs)
+        return len(stale)
 
     # Jobs
     def create_job(
@@ -184,13 +245,16 @@ class JobStore:
         overwrite: OverwritePolicy,
         output_dir: str | None,
         config_hash: str | None,
+        owner_pid: int | None = None,
+        owner_host: str | None = None,
     ) -> JobRecord:
         stamp = now_iso()
         with self._tx():
             self._conn.execute(
                 "INSERT INTO jobs(id, kind, status, target, request_json, allow_lossy, "
-                "overwrite, output_dir, created_at, updated_at, config_hash) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "overwrite, output_dir, created_at, updated_at, config_hash, "
+                "owner_pid, owner_host) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     job_id,
                     kind,
@@ -203,6 +267,8 @@ class JobStore:
                     stamp,
                     stamp,
                     config_hash,
+                    owner_pid,
+                    owner_host,
                 ),
             )
         record = self.get_job(job_id)
@@ -230,6 +296,8 @@ class JobStore:
             cancel_requested=bool(row["cancel_requested"]),
             config_hash=row["config_hash"],
             error=row["error"],
+            owner_pid=row["owner_pid"],
+            owner_host=row["owner_host"],
         )
 
     def get_job(self, job_id: str) -> JobRecord | None:
@@ -259,6 +327,8 @@ class JobStore:
             "cancel_requested",
             "output_dir",
             "config_hash",
+            "owner_pid",
+            "owner_host",
         }
         updates = {key: value for key, value in fields.items() if key in allowed}
         if not updates:

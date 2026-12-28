@@ -25,6 +25,7 @@ from omnifile.models import (
     SCHEMA_VERSION,
     CapabilityStatus,
     ConversionRequest,
+    ErrorInfo,
     FormatId,
     JobStatus,
     OverwritePolicy,
@@ -738,6 +739,17 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         print("Interrupted.", file=sys.stderr)
         return 8
+    except Exception as exc:
+        error = ErrorInfo(
+            code="INTERNAL_ERROR",
+            message=f"{type(exc).__name__}: {exc}",
+            retryable=False,
+        )
+        if getattr(args, "json", False):
+            _print_json({"ok": False, "error": error.model_dump(mode="json")})
+        else:
+            print(f"ERROR [{error.code}]: {error.message}", file=sys.stderr)
+        return 4
 
 
 if __name__ == "__main__":  # pragma: no cover

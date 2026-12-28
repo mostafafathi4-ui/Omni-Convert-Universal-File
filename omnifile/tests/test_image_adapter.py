@@ -255,3 +255,65 @@ def test_heic_is_offered_only_with_pillow_heif(registry) -> None:
     else:
         assert "heic" not in probe.details["formats"]
         assert not caps
+
+
+def test_unusual_image_modes_convert_to_bmp_and_gif(manager, tmp_path: Path) -> None:
+    # TIFF can hold CMYK; BMP and GIF cannot store that mode directly.
+    cmyk = tmp_path / "cmyk.tiff"
+    Image.new("CMYK", (8, 6), (10, 20, 30, 0)).save(cmyk, format="TIFF")
+    bmp = tmp_path / "cmyk.bmp"
+    result = manager.run_file(request(cmyk, "bmp", bmp))
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+    with Image.open(bmp) as image:
+        assert image.format == "BMP" and image.size == (8, 6)
+
+    gif = tmp_path / "cmyk.gif"
+    result = manager.run_file(request(cmyk, "gif", gif, allow_lossy=True))
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+    with Image.open(gif) as image:
+        assert image.format == "GIF" and image.size == (8, 6)
+
+    # LA (grayscale + alpha) PNG converts to BMP without failing.
+    la = tmp_path / "gray_alpha.png"
+    Image.new("LA", (8, 6), (255, 128)).save(la, format="PNG")
+    la_bmp = tmp_path / "gray_alpha.bmp"
+    result = manager.run_file(request(la, "bmp", la_bmp))
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+    with Image.open(la_bmp) as image:
+        assert image.format == "BMP" and image.size == (8, 6)
+
+    # 16-bit grayscale PNG converts to BMP without failing.
+    deep = tmp_path / "deep.png"
+    Image.new("I;16", (8, 6), 1000).save(deep, format="PNG")
+    deep_bmp = tmp_path / "deep.bmp"
+    result = manager.run_file(request(deep, "bmp", deep_bmp))
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+
+
+def test_string_image_options_are_parsed_and_reported(manager, tmp_path: Path) -> None:
+    source = make_png(tmp_path / "source.png", size=(18, 10), color=(12, 34, 56))
+    out = tmp_path / "out.webp"
+    result = manager.run_file(
+        request(source, "webp", out, options={"lossless": "true"})
+    )
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+    with Image.open(source) as original, Image.open(out) as final:
+        assert original.tobytes() == final.tobytes()
+
+    for bad_options, option_name in (
+        ({"quality": "high"}, "quality"),
+        ({"quality": 101}, "quality"),
+        ({"max_dimension": "0"}, "max_dimension"),
+        ({"auto_orient": "maybe"}, "auto_orient"),
+    ):
+        bad = manager.run_file(
+            request(
+                source,
+                "bmp",
+                tmp_path / f"bad-{option_name}-{bad_options[option_name]}.bmp",
+                options=bad_options,
+            )
+        )
+        assert bad.status == JobStatus.FAILED
+        assert bad.errors[0].code == "CONVERSION_FAILED"
+        assert option_name in bad.errors[0].message

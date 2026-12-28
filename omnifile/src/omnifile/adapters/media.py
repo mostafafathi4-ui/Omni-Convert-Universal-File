@@ -14,6 +14,9 @@ from omnifile.adapters.base import (
     build_capability,
     first_line,
     make_probe,
+    option_bool,
+    option_float,
+    option_int,
     resolve_executable,
     run_tool,
 )
@@ -426,18 +429,21 @@ class MediaAdapter(Adapter):
         args += ["-map", "0:a:0"]
         codec = _codec_option(options, "codec") or AUDIO_ENCODERS[target]
         args += ["-c:a", codec]
-        if "quality" in options and options.get("quality") is not None:
-            args += ["-q:a", str(int(options["quality"]))]
+        quality = option_int(options, "quality", minimum=0, maximum=10)
+        if quality is not None:
+            args += ["-q:a", str(quality)]
         elif target not in LOSSLESS_AUDIO:
             bitrate = options.get("bitrate") or _profile_value(
                 request, self.settings, "bitrate"
             )
             args += ["-b:a", str(bitrate)]
-        if options.get("sample_rate"):
-            args += ["-ar", str(int(options["sample_rate"]))]
-        if options.get("channels"):
-            args += ["-ac", str(int(options["channels"]))]
-        if bool(options.get("normalize", False)):
+        sample_rate = option_int(options, "sample_rate", minimum=1)
+        if sample_rate is not None:
+            args += ["-ar", str(sample_rate)]
+        channels = option_int(options, "channels", minimum=1, maximum=8)
+        if channels is not None:
+            args += ["-ac", str(channels)]
+        if option_bool(options, "normalize"):
             args += ["-af", _LOUDNORM]
         args += [str(out)]
         return args
@@ -453,27 +459,29 @@ class MediaAdapter(Adapter):
     ) -> list[str]:
         args = [str(ffmpeg), "-hide_banner", "-nostdin", "-y", "-i", str(src)]
         vcodec, default_acodec = VIDEO_ENCODERS[target]
-        if bool(options.get("stream_copy", False)):
+        if option_bool(options, "stream_copy"):
             args += ["-c", "copy", "-map", "0", "-map_metadata", "0", str(out)]
             return args
         vcodec = _codec_option(options, "codec") or vcodec
         acodec = _codec_option(options, "audio_codec") or default_acodec
-        map_all = bool(options.get("map_all", False))
+        map_all = option_bool(options, "map_all")
         subtitle_stream = options.get("subtitle_stream")
-        audio_stream = options.get("audio_stream")
+        if subtitle_stream is not None and subtitle_stream != "none":
+            option_int(options, "subtitle_stream", minimum=0)
+        audio_stream = option_int(options, "audio_stream", minimum=0)
         if map_all or (subtitle_stream is not None and subtitle_stream != "none"):
             args += ["-map", "0:v:0", "-map", "0:a?", "-map", "0:s?"]
         elif audio_stream is not None:
-            args += ["-map", "0:v:0", "-map", f"0:a:{int(audio_stream)}"]
+            args += ["-map", "0:v:0", "-map", f"0:a:{audio_stream}"]
         else:
             args += ["-map", "0:v:0", "-map", "0:a?"]
         args += ["-map_metadata", "0", "-c:v", vcodec]
         if options.get("video_bitrate"):
             args += ["-b:v", str(options["video_bitrate"])]
         else:
-            crf = options.get("crf")
+            crf = option_int(options, "crf", minimum=0, maximum=51)
             if crf is None:
-                crf = _profile_value(request, self.settings, "crf") or 23
+                crf = int(_profile_value(request, self.settings, "crf") or 23)
             preset = options.get("preset") or _profile_value(
                 request, self.settings, "preset"
             )
@@ -487,7 +495,7 @@ class MediaAdapter(Adapter):
             args += ["-vf", ",".join(filters)]
         if options.get("fps"):
             args += ["-r", str(options["fps"])]
-        if bool(options.get("include_audio", True)):
+        if option_bool(options, "include_audio", default=True):
             audio_bitrate = (
                 options.get("audio_bitrate")
                 or options.get("bitrate")
@@ -519,14 +527,13 @@ class MediaAdapter(Adapter):
         options: dict[str, Any],
     ) -> list[str]:
         args = [str(ffmpeg), "-hide_banner", "-nostdin", "-y"]
-        if options.get("frame_time") is not None:
-            args += ["-ss", str(float(options["frame_time"]))]
+        frame_time = option_float(options, "frame_time", minimum=0.0)
+        if frame_time is not None:
+            args += ["-ss", str(frame_time)]
         args += ["-i", str(src)]
         filters: list[str] = []
-        if options.get("frame_index") is not None:
-            index = int(options["frame_index"])
-            if index < 0:
-                raise ConversionFailedError("Option frame_index must be >= 0.")
+        index = option_int(options, "frame_index", minimum=0)
+        if index is not None:
             filters.append(f"select=eq(n\\,{index})")
         if options.get("scale"):
             filters.append(f"scale={options['scale']}")
@@ -572,11 +579,11 @@ class MediaAdapter(Adapter):
             raise ConversionFailedError("FFmpeg produced no output file.")
         metadata: dict[str, Any] = {
             "producer": "ffmpeg",
-            "stream_copy": bool(options.get("stream_copy", False))
+            "stream_copy": option_bool(options, "stream_copy")
             and target in VIDEO_FORMATS,
             "frame_extraction": is_frame,
-            "normalized": bool(options.get("normalize", False)),
-            "map_all": bool(options.get("map_all", False)),
+            "normalized": option_bool(options, "normalize"),
+            "map_all": option_bool(options, "map_all"),
         }
         if options.get("codec"):
             metadata["codec"] = str(options["codec"])

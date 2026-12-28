@@ -18,6 +18,7 @@ from omnifile.adapters.base import (
     build_capability,
     first_line,
     make_probe,
+    option_int,
     resolve_executable,
     run_tool,
 )
@@ -161,15 +162,12 @@ class ImageMagickAdapter(Adapter):
             )
         options = request.options
         out = ctx.workspace / f"output.{extension_for(target)}"
-        args = [str(tool), str(Path(request.input))]
-        if options.get("quality") is not None:
-            args += ["-quality", str(int(options["quality"]))]
-        if options.get("max_dimension") is not None:
-            limit = int(options["max_dimension"])
-            if limit <= 0:
-                raise ConversionFailedError(
-                    "Option max_dimension must be a positive integer."
-                )
+        args = [str(tool), str(Path(request.input).resolve())]
+        quality = option_int(options, "quality", minimum=1, maximum=100)
+        if quality is not None:
+            args += ["-quality", str(quality)]
+        limit = option_int(options, "max_dimension", minimum=1)
+        if limit is not None:
             args += ["-resize", f"{limit}x{limit}>"]
         args += [f"{MAGICK_FORMATS[target]}:{out}"]
         ctx.report(f"imagemagick -> {target.value}")

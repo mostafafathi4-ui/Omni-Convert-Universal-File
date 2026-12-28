@@ -308,6 +308,8 @@ class JobRecord(_Model):
     cancel_requested: bool = False
     config_hash: str | None = None
     error: str | None = None
+    owner_pid: int | None = None
+    owner_host: str | None = None
 
 
 class JobItemRecord(_Model):

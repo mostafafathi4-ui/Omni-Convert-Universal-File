@@ -453,7 +453,9 @@ def test_recovery_marks_running_jobs_interrupted(tmp_path: Path, registry) -> No
         assert result.status == JobStatus.SUCCEEDED
     connection = sqlite3.connect(settings.storage.db_path)
     connection.execute(
-        "UPDATE jobs SET status = 'running' WHERE id = ?", (result.job_id,)
+        "UPDATE jobs SET status = 'running', owner_pid = NULL, owner_host = NULL "
+        "WHERE id = ?",
+        (result.job_id,),
     )
     connection.execute(
         "UPDATE job_items SET status = 'running' WHERE job_id = ?", (result.job_id,)
@@ -467,3 +469,254 @@ def test_recovery_marks_running_jobs_interrupted(tmp_path: Path, registry) -> No
         resumed = recovered.resume_job(result.job_id)
         assert resumed.status == JobStatus.SUCCEEDED
         assert out.is_file()
+
+
+def test_failed_item_keeps_planned_path_and_nested_resume(
+    manager: JobManager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from omnifile.errors import ConversionFailedError
+
+    in_dir = tmp_path / "in"
+    (in_dir / "sub").mkdir(parents=True)
+    make_png(in_dir / "sub" / "b.png")
+    out_dir = tmp_path / "out"
+    adapter = manager._adapters["pillow"]
+    real_convert = adapter.convert
+    calls = {"count": 0}
+
+    def fail_once(item_request, step, ctx):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise ConversionFailedError("simulated failure")
+        return real_convert(item_request, step, ctx)
+
+    monkeypatch.setattr(adapter, "convert", fail_once)
+    summary = manager.run_batch(
+        input_dir=in_dir, target=FormatId.BMP, output_dir=out_dir
+    )
+    assert summary.status == JobStatus.FAILED
+    assert summary.failed == 1 and summary.succeeded == 0
+    item = manager.store.get_items(summary.job_id)[0]
+    expected = out_dir / "sub" / "b.bmp"
+    assert item.status == JobStatus.FAILED
+    assert item.output_path == str(expected.resolve())
+
+    resumed = manager.resume_job(summary.job_id)
+    assert resumed.status == JobStatus.SUCCEEDED
+    assert expected.is_file() and expected.read_bytes().startswith(b"BM")
+    assert not (out_dir / "b.bmp").exists()
+
+
+def test_requested_output_path_survives_single_failure(
+    manager: JobManager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from omnifile.errors import ConversionFailedError
+
+    source = make_png(tmp_path / "source.png")
+    out = tmp_path / "out" / "source.bmp"
+    adapter = manager._adapters["pillow"]
+    real_convert = adapter.convert
+    calls = {"count": 0}
+
+    def fail_once(item_request, step, ctx):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise ConversionFailedError("simulated failure")
+        return real_convert(item_request, step, ctx)
+
+    monkeypatch.setattr(adapter, "convert", fail_once)
+    failed = manager.run_file(request(source, "bmp", out))
+    assert failed.status == JobStatus.FAILED
+    item = manager.store.get_items(failed.job_id)[0]
+    assert item.output_path == str(out)
+
+    resumed = manager.resume_job(failed.job_id)
+    assert resumed.status == JobStatus.SUCCEEDED
+    assert out.is_file() and out.read_bytes().startswith(b"BM")
+
+
+def test_empty_batch_directory_is_refused(manager: JobManager, tmp_path: Path) -> None:
+    from omnifile.errors import UsageError
+
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(UsageError) as excinfo:
+        manager.run_batch(
+            input_dir=empty, target=FormatId.BMP, output_dir=tmp_path / "out"
+        )
+    assert "no files" in excinfo.value.message.lower()
+    assert not (tmp_path / "out").exists()
+
+
+def test_batch_cancel_marks_all_remaining_items_cancelled(
+    manager: JobManager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    in_dir = tmp_path / "in"
+    in_dir.mkdir()
+    for name in ("a", "b", "c"):
+        make_png(in_dir / f"{name}.png")
+    adapter = manager._adapters["pillow"]
+    real_convert = adapter.convert
+
+    def cancel_after_first(item_request, step, ctx):
+        outcome = real_convert(item_request, step, ctx)
+        manager.store.request_cancel(ctx.job_id)
+        return outcome
+
+    monkeypatch.setattr(adapter, "convert", cancel_after_first)
+    summary = manager.run_batch(
+        input_dir=in_dir,
+        target=FormatId.BMP,
+        output_dir=tmp_path / "out",
+    )
+    assert summary.status == JobStatus.CANCELLED
+    assert summary.succeeded == 1
+    assert summary.cancelled == 2
+    assert summary.failed == 0
+    items = manager.store.get_items(summary.job_id)
+    assert [item.status for item in items] == [
+        JobStatus.SUCCEEDED,
+        JobStatus.CANCELLED,
+        JobStatus.CANCELLED,
+    ]
+    assert all(item.status != JobStatus.QUEUED for item in items)
+
+
+def test_posix_filesystem_errors_map_to_clear_codes(
+    manager: JobManager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import errno
+
+    from omnifile import runner as runner_module
+
+    source = make_png(tmp_path / "source.png")
+    real_replace = os.replace
+    cases = [
+        (PermissionError(errno.EACCES, "Permission denied"), "OUTPUT_ACCESS_DENIED"),
+        (OSError(errno.ENAMETOOLONG, "File name too long"), "PATH_TOO_LONG"),
+        (OSError(errno.ENOSPC, "No space left on device"), "DISK_FULL"),
+    ]
+    for index, (error, expected_code) in enumerate(cases):
+        out = tmp_path / f"out-{index}.bmp"
+
+        def failing_replace(src, dst, _error=error):
+            if str(dst).endswith(".bmp"):
+                raise _error
+            return real_replace(src, dst)
+
+        monkeypatch.setattr(runner_module.os, "replace", failing_replace)
+        result = manager.run_file(request(source, "bmp", out))
+        assert result.status == JobStatus.FAILED
+        assert result.errors[0].code == expected_code
+        assert exit_code_for_result(result) == 4
+        assert not out.exists()
+        monkeypatch.undo()
+
+
+def test_invalid_pdf_profile_is_a_usage_error(
+    manager: JobManager, tmp_path: Path
+) -> None:
+    from omnifile.models import ConversionRequest
+
+    source = make_png(tmp_path / "source.png")
+    out = tmp_path / "source.bmp"
+    bad = manager.run_file(
+        ConversionRequest(
+            input=str(source),
+            target=FormatId.BMP,
+            output=str(out),
+            pdf_profile="fastest",
+        )
+    )
+    assert bad.status == JobStatus.FAILED
+    assert bad.errors[0].code == "USAGE_ERROR"
+    assert exit_code_for_result(bad) == 2
+    assert not out.exists()
+
+
+def test_resume_refuses_live_owner_and_recovers_after_exit(
+    settings: Settings, registry, tmp_path: Path
+) -> None:
+    import socket
+    import subprocess
+    import sys
+
+    from omnifile.errors import UsageError
+
+    source = make_png(tmp_path / "source.png")
+    out = tmp_path / "source.bmp"
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        with JobManager(settings, registry=registry) as creator:
+            creator.store.create_job(
+                job_id="livejob",
+                kind="single",
+                target=FormatId.BMP,
+                request_json=request(source, "bmp", out).model_dump_json(),
+                allow_lossy=False,
+                overwrite=value_error_policy(),
+                output_dir=str(tmp_path),
+                config_hash=None,
+                owner_pid=child.pid,
+                owner_host=socket.gethostname(),
+            )
+            creator.store.add_item("livejob", 0, str(source), output_path=str(out))
+            creator.store.update_job("livejob", status=JobStatus.RUNNING)
+            creator.store.update_item("livejob", 0, status=JobStatus.RUNNING)
+
+        # A live owner on this host must not be marked interrupted.
+        with JobManager(settings, registry=registry) as live:
+            job = live.store.get_job("livejob")
+            assert job is not None and job.status == JobStatus.RUNNING
+            assert job.owner_pid == child.pid
+            assert live.store.get_items("livejob")[0].status == JobStatus.RUNNING
+            with pytest.raises(UsageError) as excinfo:
+                live.resume_job("livejob")
+            assert "still running" in excinfo.value.message.lower()
+            assert not out.exists()
+    finally:
+        if child.poll() is None:
+            child.kill()
+        child.wait(timeout=10)
+
+    # After the owner exits, recovery marks the job interrupted and resume works.
+    with JobManager(settings, registry=registry) as recovered:
+        job = recovered.store.get_job("livejob")
+        assert job is not None and job.status == JobStatus.INTERRUPTED
+        assert recovered.store.get_items("livejob")[0].status == (JobStatus.INTERRUPTED)
+        resumed = recovered.resume_job("livejob")
+        assert resumed.status == JobStatus.SUCCEEDED
+        assert out.is_file() and out.read_bytes().startswith(b"BM")
+
+
+def test_batch_resume_keeps_the_original_quality_profile(
+    manager: JobManager, tmp_path: Path
+) -> None:
+    import numpy as np
+    from PIL import Image
+
+    x = np.arange(96, dtype=np.int32) * 2 % 256
+    grid = (np.add.outer(x, x) % 256).astype(np.uint8)
+    wide = grid.astype(np.int32)
+    rgb = np.stack([wide, (wide * 5) % 256, (wide * 11) % 256], axis=-1).astype("uint8")
+    in_dir = tmp_path / "in"
+    in_dir.mkdir()
+    for name in ("a", "b"):
+        Image.fromarray(rgb, "RGB").save(in_dir / f"{name}.png", format="PNG")
+    out_dir = tmp_path / "out"
+    first = manager.run_batch(
+        input_dir=in_dir,
+        target=FormatId.JPG,
+        output_dir=out_dir,
+        allow_lossy=True,
+        profile="quality",
+    )
+    assert first.succeeded == 2
+    expected = (out_dir / "a.jpg").read_bytes()
+    assert (out_dir / "b.jpg").read_bytes() == expected
+    (out_dir / "b.jpg").unlink()
+    manager.store.update_item(first.job_id, 1, status=JobStatus.FAILED)
+    manager.store.update_job(first.job_id, status=JobStatus.INTERRUPTED)
+    resumed = manager.resume_job(first.job_id)
+    assert resumed.status == JobStatus.SUCCEEDED
+    assert (out_dir / "b.jpg").read_bytes() == expected

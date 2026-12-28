@@ -225,7 +225,7 @@ class OfficeAdapter(Adapter):
             convert_to,
             "--outdir",
             str(out_dir),
-            str(Path(request.input)),
+            str(Path(request.input).resolve()),
         ]
         src_path = Path(request.input)
         warnings: list[WarningInfo] = _office_warnings(src_path, target)

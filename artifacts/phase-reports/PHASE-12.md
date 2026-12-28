@@ -65,3 +65,11 @@ Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLI
 ## Second pass (2026-12-26)
 - P12-T02-S01: resume computes the config hash again and compares recorded adapter versions from `adapter_runs` with current probes; a mismatch raises `CONFIG_CHANGED` (exit 4) and no output is written. Tests: `test_resume_refuses_when_config_changes`, `test_resume_refuses_when_tool_version_changes`.
 - P12-T05-S02: `resources.max_retries` (default 2) and `retry_backoff_seconds` (default 0.5, exponential) retry only errors marked retryable (tool failure, timeout); cancel stops the wait; retry count is in `engine_metadata.retries`. Tests: `test_retry_with_backoff_for_retryable_errors`, `test_non_retryable_error_is_not_retried`.
+
+## Seventh pass - audit fixes (2026-12-28)
+- Failed items keep their planned output path in the store. Resume of a nested batch input writes to its subfolder; single resume keeps the requested output file. Tests: `test_failed_item_keeps_planned_path_and_nested_resume`, `test_requested_output_path_survives_single_failure`.
+- Batch resume keeps `profile` and `pdf_profile` from the stored request. Test: `test_batch_resume_keeps_the_original_quality_profile`.
+- Store schema v2 adds `owner_pid` and `owner_host`. Recovery marks a running job interrupted only when its owner process is not alive; `jobs resume` refuses a live job. Tests: `test_resume_refuses_live_owner_and_recovers_after_exit`, `test_simulation_resume_of_live_job_is_refused`, `test_recovery_marks_running_jobs_interrupted`.
+- Batch cancel marks every remaining item `CANCELLED`; an empty input folder returns `USAGE_ERROR` before a job is created. Tests: `test_batch_cancel_marks_all_remaining_items_cancelled`, `test_empty_batch_directory_is_refused`.
+- POSIX `EACCES`/`EROFS`, `ENAMETOOLONG` and `ENOSPC` map to clear error codes; see `docs/ERROR_CATALOG.md`.
+- Full suite 199 passed, 8 skipped, 87% coverage.

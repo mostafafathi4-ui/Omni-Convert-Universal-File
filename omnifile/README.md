@@ -189,8 +189,10 @@ Main sections: `tools` (`soffice`, `pandoc`, `ebook_convert`, `ocrmypdf`,
 - A route is blocked with "Run omnifile capabilities" when no adapter covers it.
 - `--allow-lossy` is needed for JPG, lossy audio, and PDF to EPUB.
 - On Windows, long paths can fail if the target folder depth is large; keep
-  output folders short. A too-long path returns `PATH_TOO_LONG` and a locked
-  output file (antivirus, open viewer) returns `OUTPUT_LOCKED`; close the file
+  output folders short. A too-long path returns `PATH_TOO_LONG`; on POSIX a
+  permission or read-only error returns `OUTPUT_ACCESS_DENIED` and a full disk
+  returns `DISK_FULL`. A locked output file on Windows (antivirus, open viewer)
+  returns `OUTPUT_LOCKED`; close the file
   and run `omnifile jobs resume <id>`. These two mappings are tested on Linux
   with simulated Windows error codes, not yet on Windows.
 - `omnifile jobs resume <id>` works after a crash. A running job is marked

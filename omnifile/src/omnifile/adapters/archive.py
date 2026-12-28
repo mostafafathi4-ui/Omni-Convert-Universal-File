@@ -367,7 +367,7 @@ class ArchiveAdapter(Adapter):
             )
         destination.mkdir(parents=True, exist_ok=True)
         run_tool(
-            [str(tool), "x", "-y", "-bd", f"-o{destination}", str(src)],
+            [str(tool), "x", "-y", "-bd", f"-o{destination}", str(src.resolve())],
             timeout=self.settings.resources.timeout_seconds,
             cancel=ctx.cancel,
         )

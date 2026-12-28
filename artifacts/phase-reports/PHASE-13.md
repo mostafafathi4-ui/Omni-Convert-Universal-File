@@ -62,3 +62,10 @@ Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLI
 
 ## Later pass (2026-12-28)
 - Pillow advisory rechecked: PyPI latest is Pillow 13.0.0 (locked in `omnifile/uv.lock`). OSV `GHSA-rr9w-vmjp-9cg9` (`CVE-2026-137940` alias) has `introduced: 0`, `last_affected: 13.0.0`. No fixed release exists, so no upgrade is possible. `P13-T04-S02` stays `[!]`.
+
+## Seventh pass - audit hardening (2026-12-28)
+- Job recovery and resume now use an owner PID and host (store schema v2). A live job is not marked interrupted and cannot be resumed by a second process; after the owner exits, recovery and resume work. Windows owner-PID code path is not run here.
+- External tool input paths are resolved before arguments; argument lists stay shell-free.
+- New error codes `OUTPUT_ACCESS_DENIED` and `DISK_FULL`; POSIX `ENAMETOOLONG` maps to `PATH_TOO_LONG`. Clear messages replace `INTERNAL_ERROR` for these cases.
+- Fuzzing added: Hypothesis arbitrary bytes for `detect_format` (no crash) and arbitrary archive member names for `safe_member_path` (never outside destination). This is not coverage-guided fuzzing or malware analysis.
+- Still open: Windows process-tree kill and Windows owner-PID check, Pillow CVE-2026-137940, optional 7z extraction limits, crash-left `.omnifile-*` cleanup. Details: `docs/reports/AUDIT_2026-12-28.md`.

@@ -120,3 +120,35 @@ def test_empty_and_unknown_files(tmp_path: Path) -> None:
 
     missing = detect_format(tmp_path / "missing.pdf")
     assert missing.format is None
+
+
+def test_magic_prefixes_in_plain_text_are_not_binary_formats(
+    tmp_path: Path,
+) -> None:
+    cases = {
+        "bmw.txt": "BMW is a fast car.\n",
+        "id3.txt": "ID3 tags are metadata.\n",
+        "bzip.txt": "BZh is not bzip2.\n",
+    }
+    for name, text in cases.items():
+        result = detect_format(write(tmp_path / name, text))
+        assert result.format == FormatId.TXT, (name, result.format, result.evidence)
+        assert not any(w.code == "FORMAT_MISMATCH" for w in result.warnings)
+
+
+def test_valid_bmp_id3_and_bzip2_headers_are_detected(tmp_path: Path) -> None:
+    from PIL import Image
+
+    bmp = tmp_path / "real.bmp"
+    Image.new("RGB", (4, 4), (1, 2, 3)).save(bmp, format="BMP")
+    assert detect_format(bmp).format == FormatId.BMP
+
+    # Minimal ID3v2.3 header: version 03 00, flags 00, sync-safe size 0x10.
+    id3 = write(
+        tmp_path / "song.mp3", b"ID3\x03\x00\x00\x00\x00\x00\x10" + b"\x00" * 16
+    )
+    assert detect_format(id3).format == FormatId.MP3
+
+    # bzip2 stream header: magic BZh followed by block size 1-9.
+    bz2 = write(tmp_path / "data.tar.bz2", b"BZh91AY&SY" + b"\x00" * 16)
+    assert detect_format(bz2).format == FormatId.TAR_BZ2

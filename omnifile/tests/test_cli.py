@@ -484,3 +484,26 @@ def test_convert_profile_and_pdf_profile_options(cli, capsys) -> None:
             capsys=capsys,
         )
     assert excinfo.value.code == 2
+
+
+def test_unexpected_cli_error_is_reported_without_traceback(cli, capsys) -> None:
+    source = make_png(cli.tmp / "photo.png")
+    out = cli.tmp / "photo.bmp"
+    code, payload, _ = cli.json(
+        capsys, "convert", str(source), "--to", "bmp", "-o", str(out), "--json"
+    )
+    assert code == 0
+    job_id = payload["job_id"]
+    report = Path(payload["report_path"])
+    report.write_text("{broken json", encoding="utf-8")
+
+    code, payload, err = cli.json(capsys, "report", job_id, "--json")
+    assert code == 4
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "INTERNAL_ERROR"
+
+    code, out_text, err = cli("report", job_id, capsys=capsys)
+    assert code == 4
+    assert "INTERNAL_ERROR" in err
+    assert "Traceback" not in err
+    assert "Traceback" not in out_text

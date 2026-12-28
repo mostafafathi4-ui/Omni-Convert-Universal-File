@@ -398,3 +398,69 @@ def test_media_capabilities_are_verified(registry) -> None:
         assert (FormatId(template_video := FormatId.MP4), FormatId(target)) in pairs
         assert (FormatId(target), template_video) in pairs
         assert (FormatId(target), FormatId.MP3) in pairs
+
+
+@requires_ffmpeg
+def test_string_boolean_options_and_clear_media_option_errors(
+    manager, tmp_path: Path
+) -> None:
+    wav = make_wav(tmp_path / "tone.wav")
+    plain = tmp_path / "plain.flac"
+    result = manager.run_file(
+        request(wav, "flac", plain, options={"normalize": "false"})
+    )
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+    assert result.engine_metadata["normalized"] is False
+
+    normalized = tmp_path / "normalized.flac"
+    result = manager.run_file(
+        request(wav, "flac", normalized, options={"normalize": "true"})
+    )
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+    assert result.engine_metadata["normalized"] is True
+
+    for bad_options, option_name in (
+        ({"sample_rate": "abc"}, "sample_rate"),
+        ({"channels": "0"}, "channels"),
+        ({"quality": "loud"}, "quality"),
+    ):
+        bad = manager.run_file(
+            request(
+                wav,
+                "mp3",
+                tmp_path / f"bad-{option_name}.mp3",
+                allow_lossy=True,
+                options=bad_options,
+            )
+        )
+        assert bad.status == JobStatus.FAILED
+        assert bad.errors[0].code == "CONVERSION_FAILED"
+        assert option_name in bad.errors[0].message
+
+    clip = _make_video(tmp_path / "clip.mp4")
+    silent = tmp_path / "silent.mkv"
+    result = manager.run_file(
+        request(clip, "mkv", silent, options={"include_audio": "false"})
+    )
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+    kinds = {s["codec_type"] for s in _ffprobe(silent)["streams"]}
+    assert "video" in kinds and "audio" not in kinds
+
+    recoded = tmp_path / "recoded.mkv"
+    result = manager.run_file(
+        request(clip, "mkv", recoded, options={"stream_copy": "false"})
+    )
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+    assert result.engine_metadata["stream_copy"] is False
+
+    bad_frame = manager.run_file(
+        request(
+            clip,
+            "png",
+            tmp_path / "bad-frame.png",
+            options={"frame_index": "first"},
+        )
+    )
+    assert bad_frame.status == JobStatus.FAILED
+    assert bad_frame.errors[0].code == "CONVERSION_FAILED"
+    assert "frame_index" in bad_frame.errors[0].message

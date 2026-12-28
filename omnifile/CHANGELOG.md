@@ -141,3 +141,28 @@ All notable changes for the OmniFile Engine product layer (`omnifile/`).
 - Formula OCR sample added to `docs/reports/OCR_QUALITY.md`.
 - Full suite: 180 passed, 8 skipped, 87% coverage; real tools 5 passed, 3
   skipped; wheel clean-install smoke and benchmark idle run passed.
+
+## Seventh pass - strict audit hardening (2026-12-28)
+
+- Failed single and batch items keep their planned output path; a resumed
+  nested batch item writes to its subfolder again. Single and batch resume use
+  the stored `pdf_profile`; batch resume keeps the stored quality profile.
+- Job store schema v2 stores owner PID and host; startup recovery skips jobs
+  with a live owner, and `jobs resume` refuses a job that is running in another
+  process.
+- Shared option parsers (`option_bool`, `option_int`, `option_float`) accept
+  text booleans (`false`, `0`, `off`) and reject bad numbers with
+  `CONVERSION_FAILED` and the option name; applied to image, media, OCR,
+  ImageMagick and Docling options.
+- Detection requires real headers for BMP, MP3/ID3 and bzip2, so text that
+  starts with `BM`, `ID3` or `BZh` is no longer detected as binary.
+- Pillow adapter converts CMYK, LA and 16-bit images to BMP and GIF.
+- New error codes `OUTPUT_ACCESS_DENIED` and `DISK_FULL`; POSIX
+  `ENAMETOOLONG` maps to `PATH_TOO_LONG`. Unknown `pdf_profile` is a usage
+  error. Batch cancel marks all remaining items cancelled; an empty input
+  folder is refused with `USAGE_ERROR`.
+- CLI catches unexpected errors with clean output (`INTERNAL_ERROR`, exit 4)
+  instead of a traceback. External tool adapters resolve input paths first.
+- Tests: 199 passed, 8 skipped, 87% coverage, including Hypothesis property/
+  fuzz tests (`tests/test_properties.py`) and 10 simulation tests. Reports:
+  `docs/reports/AUDIT_2026-12-28.md`, `docs/reports/TEST_EXECUTION.md`.

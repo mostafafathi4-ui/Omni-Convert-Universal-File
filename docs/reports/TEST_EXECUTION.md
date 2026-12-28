@@ -191,13 +191,60 @@ omnifile convert /tmp/wheel-smoke.png --to bmp -o /tmp/wheel-smoke.bmp --json
 - Windows, PowerShell 5.1, GitHub Actions execution, LibreOffice real rerun and
   Docling OCR model rerun remain blocked (see `WINDOWS_COMPATIBILITY.md`).
 
+## Seventh pass - strict audit and hardening (2026-12-28)
+
+Full audit details, findings and references: `docs/reports/AUDIT_2026-12-28.md`.
+
+- Fixed 13 defects found by code review and reproduction: lost planned output
+  path after a failed item (nested batch resume wrote to the wrong folder),
+  batch resume dropped the quality profile, recovery/resume could touch a job
+  owned by a live process, CLI text booleans were truthy (`"false"` -> True),
+  invalid numeric options became `INTERNAL_ERROR`, image mode gaps (CMYK/LA/
+  16-bit to BMP/GIF), POSIX permission/size errors were `INTERNAL_ERROR`, batch
+  cancel left items `queued`, empty batch error text, unvalidated
+  `pdf_profile`, CLI traceback on unexpected errors, relative tool input paths.
+- Store schema is now v2 (`owner_pid`, `owner_host`); older databases migrate.
+- New error codes: `OUTPUT_ACCESS_DENIED`, `DISK_FULL`; `PATH_TOO_LONG` now
+  covers POSIX `ENAMETOOLONG`; see `docs/ERROR_CATALOG.md`.
+- New tests: `tests/test_properties.py` (Hypothesis fuzz of `detect_format`
+  with arbitrary bytes, `safe_member_path` with arbitrary member names, format
+  spec consistency, option parser); regression tests in `test_detection.py`,
+  `test_image_adapter.py`, `test_media_adapter.py`, `test_runner.py`,
+  `test_store.py`, `test_cli.py`; new simulation test
+  `test_simulation_resume_of_live_job_is_refused` (10 simulation tests total).
+- Full suite: **199 passed, 8 skipped** in 200.15 s, line coverage **87%**.
+  `ruff check`, `ruff format --check`, `ty check src`: clean.
+- Real optional tools on `PATH` (Pandoc 3.15, 7-Zip, ImageMagick 7.1.2-31,
+  OCRmyPDF 17.16.0, Tesseract 5.5.6, Ghostscript 10.08.0, Calibre 9.21.0):
+  `tests/test_real_tools.py` -> 5 passed, 3 skipped (LibreOffice and OCR models
+  not installed in this pass).
+- Packaging E2E: `uv lock --check`, `uv build` -> wheel/sdist; clean venv
+  `/tmp/omni-wheel-venv7`; from `/tmp` with isolated XDG folders: `doctor`
+  (0.1.0, Docling 2.159.2, 11 adapters, supported 242 / optional 128 /
+  unavailable 54), PNG -> BMP (Pillow, `reopen`) and `verify` (passed) all OK.
+- `pip-audit`: only Pillow 13.0.0 CVE-2026-137940 (no fixed release yet).
+- Benchmark: three runs on the shared VM (`after-2026-12-28e/f/g.json`); flagged
+  cases were 7, 1 and 3 (10% time threshold). Peak RSS delta +2.23% to +2.36%.
+  Cases are sub-second; `mp4_to_mkv` was slower in all three runs, and other
+  cases moved in both directions between runs. `pdf_text_to_md` remains the
+  known one-time Docling import. The flagged paths do not use changed
+  conversion logic, so this is recorded as VM timing noise, not a speed claim.
+  Latest file kept: `after-2026-12-28g.json` and `.compare.json`. The noisy
+  earlier files from this pass were removed.
+- Windows, PowerShell 5.1, GitHub Actions execution, LibreOffice real rerun and
+  Docling OCR model rerun remain blocked (see `WINDOWS_COMPATIBILITY.md`).
+
 ## Limits
 
-- Windows 10/11, PowerShell, Windows process-tree cancel and Windows paths were
-  not tested. GitHub Actions still cannot start because of the account billing
-  limit.
+- Windows 10/11, PowerShell, Windows process-tree cancel, Windows owner-PID
+  check and Windows paths were not tested. GitHub Actions still cannot start
+  because of the account billing limit.
 - LibreOffice, Docling OCR models and speaker diarization were not re-run in
   this pass. Concurrency above 1 is not implemented and not tested.
 - A hard SIGKILL can leave the killed job's private `.omnifile-*` workspace
   directory; recovery marks the job interrupted and resume succeeds, but cleanup
   of crash-left workspaces is not implemented or asserted.
+- Fuzzing is Hypothesis property-based only (arbitrary bytes and member names),
+  not coverage-guided fuzzing or malware analysis. Benchmark timing on this
+  shared VM is noisy. The optional 7z extraction path does not apply the
+  ZIP/TAR member limits before calling `7z`.

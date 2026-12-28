@@ -15,10 +15,10 @@ def _store(tmp_path: Path) -> JobStore:
 
 def test_migrations_are_idempotent(tmp_path: Path) -> None:
     first = _store(tmp_path)
-    assert first.schema_version() == 1
+    assert first.schema_version() == 2
     first.close()
     second = _store(tmp_path)
-    assert second.schema_version() == 1
+    assert second.schema_version() == 2
     second.close()
 
 

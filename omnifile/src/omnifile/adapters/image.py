@@ -13,6 +13,8 @@ from omnifile.adapters.base import (
     AdapterOutcome,
     build_capability,
     make_probe,
+    option_bool,
+    option_int,
 )
 from omnifile.config import PROFILE_OPTION_DEFAULTS, Settings
 from omnifile.errors import (
@@ -246,13 +248,24 @@ class ImageAdapter(Adapter):
                     frame = frame.convert("RGB")
             elif target != FormatId.GIF and frame.mode == "P":
                 frame = frame.convert("RGBA" if "transparency" in frame.info else "RGB")
+            if target == FormatId.BMP and frame.mode not in (
+                "RGB",
+                "RGBA",
+                "L",
+                "P",
+                "1",
+            ):
+                frame = frame.convert("RGBA" if frame.mode in ("LA", "PA") else "RGB")
+            elif target == FormatId.GIF and frame.mode not in (
+                "1",
+                "L",
+                "P",
+                "RGB",
+                "RGBA",
+            ):
+                frame = frame.convert("RGB")
             if max_dimension is not None:
-                limit = int(max_dimension)
-                if limit <= 0:
-                    raise ConversionFailedError(
-                        "Option max_dimension must be a positive integer."
-                    )
-                frame.thumbnail((limit, limit))
+                frame.thumbnail((max_dimension, max_dimension))
             processed.append(frame)
         return processed, durations, loop, exif, icc, dpi
 
@@ -266,21 +279,20 @@ class ImageAdapter(Adapter):
                 f"Pillow does not support the target format {target.value} in this build."
             )
         options = request.options
-        try:
-            profile = request.profile or self.settings.conversion.profile
-            default_quality = PROFILE_OPTION_DEFAULTS.get(profile, {}).get(
-                "quality", self.settings.conversion.default_image_quality
-            )
-            quality = int(options.get("quality", default_quality))
-            background = str(
-                options.get("background", self.settings.conversion.default_background)
-            )
-            lossless = bool(options.get("lossless", False))
-            max_dimension = options.get("max_dimension")
-            auto_orient = bool(options.get("auto_orient", False))
-            strip_metadata = bool(options.get("strip_metadata", False))
-        except (TypeError, ValueError) as exc:
-            raise ConversionFailedError(f"Invalid image option: {exc}") from exc
+        profile = request.profile or self.settings.conversion.profile
+        default_quality = PROFILE_OPTION_DEFAULTS.get(profile, {}).get(
+            "quality", self.settings.conversion.default_image_quality
+        )
+        quality = option_int(options, "quality", default=None, minimum=1, maximum=100)
+        if quality is None:
+            quality = int(default_quality)
+        background = str(
+            options.get("background", self.settings.conversion.default_background)
+        )
+        lossless = option_bool(options, "lossless")
+        max_dimension = option_int(options, "max_dimension", minimum=1)
+        auto_orient = option_bool(options, "auto_orient")
+        strip_metadata = option_bool(options, "strip_metadata")
         bg_rgb = _parse_background(background)
         src = Path(request.input)
         warnings: list[WarningInfo] = []

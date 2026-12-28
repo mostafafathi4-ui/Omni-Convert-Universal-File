@@ -20,12 +20,14 @@ code from the table.
 | `VALIDATION_FAILED` | `ValidationFailedError` | 5 | no | Output failed adapter validation or content does not match the target. No output is kept. |
 | `OUTPUT_EXISTS` | `OutputExistsError` | 6 | no | Output file exists and policy is `error`. Use `--overwrite-policy overwrite` or `rename`. |
 | `OUTPUT_LOCKED` | `OutputLockedError` | 4 | no | Windows file lock or access denial (antivirus, open viewer): close the file and retry, or run `omnifile jobs resume ID`. |
-| `PATH_TOO_LONG` | `PathTooLongError` | 4 | no | Windows path exceeds the long-path limit: use a shorter output folder. |
+| `OUTPUT_ACCESS_DENIED` | `OutputAccessDeniedError` | 4 | no | Permission denied or read-only location on any OS: choose a writable output folder. |
+| `PATH_TOO_LONG` | `PathTooLongError` | 4 | no | Windows winerror 206 or POSIX `ENAMETOOLONG`: use a shorter output folder or file name. |
+| `DISK_FULL` | `DiskFullError` | 4 | no | The output disk has no free space: free space and retry, or run `omnifile jobs resume ID`. |
 | `SECURITY_VIOLATION` | `SecurityError` | 6 | no | Path equals input, leaves allowed roots, exceeds size/archive limits, or uses a forbidden archive member. |
 | `INPUT_CHANGED` | `InputChangedError` | 4 | no | Input SHA-256 differs from the stored job. Start a new job. |
 | `CONFIG_CHANGED` | `ConfigChangedError` | 4 | no | Settings/options hash or a tool version differs from the stored job. Start a new job. |
 | `PROTECTED_FILE` | `ProtectedFileError` | 3 | no | PDF is encrypted or password protected. Protection is not bypassed; remove the password with an authorized tool first. |
-| `INTERNAL_ERROR` | any other exception | 4 | no | Unexpected error captured in the result and report. |
+| `INTERNAL_ERROR` | any other exception | 4 | no | Unexpected error captured in the result, report or clean CLI error output. |
 
 ## Warnings (`result.warnings[]`)
 

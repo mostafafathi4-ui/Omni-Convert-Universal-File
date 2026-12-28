@@ -112,6 +112,16 @@ class OutputLockedError(OmniFileError):
     exit_code = 4
 
 
+class OutputAccessDeniedError(OmniFileError):
+    code = "OUTPUT_ACCESS_DENIED"
+    exit_code = 4
+
+
+class DiskFullError(OmniFileError):
+    code = "DISK_FULL"
+    exit_code = 4
+
+
 class PathTooLongError(OmniFileError):
     code = "PATH_TOO_LONG"
     exit_code = 4

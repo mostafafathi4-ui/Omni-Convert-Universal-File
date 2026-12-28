@@ -144,7 +144,7 @@ class PandocAdapter(Adapter):
             PANDOC_NAMES[step.target_format],
             "-o",
             str(out),
-            str(Path(request.input)),
+            str(Path(request.input).resolve()),
         ]
         if step.target_format in (FormatId.HTML, FormatId.EPUB):
             args.insert(-1, "--standalone")

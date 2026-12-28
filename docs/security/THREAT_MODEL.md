@@ -34,6 +34,10 @@ by default, and must stop runaway tools.
 | Encrypted/DRM content | Rejected as unsupported; no bypass | `test_encrypted_zip_is_unsupported`; archive/detection |
 | Log leaks | Structured logs record job ids, formats, paths, durations; document text is not logged | `logging.py`, tests review |
 | Changed input reused for resume | Input SHA-256 compared on resume | `test_single_resume_refuses_changed_input`, `test_batch_resume_reports_changed_input` |
+| Second process interrupts or resumes a live job | Jobs store owner PID and host; recovery skips live owners; resume refuses a live running job | `test_resume_refuses_live_owner_and_recovers_after_exit`, `test_simulation_resume_of_live_job_is_refused` |
+| Plain text mistaken for a binary format (short magic prefixes) | BMP, MP3/ID3 and bzip2 headers need full structural checks, not only a short prefix | `test_magic_prefixes_in_plain_text_are_not_binary_formats`, `test_valid_bmp_id3_and_bzip2_headers_are_detected` |
+| Adapter option text parsed with Python truthiness (`"false"` is True) | Shared option parsers accept text booleans and validated numbers; bad values fail clearly | option helper tests; image/media option tests |
+| External tool treats a relative input path as an option | Input paths are resolved to absolute paths before tool arguments | office, pandoc, calibre, 7z, ImageMagick adapters |
 
 ## Limits of the evidence
 
@@ -47,8 +51,15 @@ by default, and must stop runaway tools.
   PoC and 35 tests; OmniFile and Docling do not call `ImageMath`. The package
   stays pinned to 13.0.0 until the fixed release exists. Details:
   `docs/reports/PILLOW_ADVISORY.md`.
-- No fuzzing or malware analysis was done. `max_file_size`, `max_pages` and
-  archive limits are the main resource guards.
+- Fuzzing is limited to Hypothesis property tests: arbitrary byte input for
+  `detect_format` (no crash) and arbitrary member names for
+  `safe_member_path` (never outside the destination). There is no coverage-
+  guided fuzzing or malware analysis. `max_file_size`, `max_pages` and archive
+  limits are the main resource guards.
+- The optional 7z extraction path runs the external `7z` binary; ZIP/TAR size
+  and member checks do not apply to it. 7z extraction is optional and stays
+  unverified in the acceptance matrix; its timeout and process-tree kill still
+  apply.
 
 ## Defaults
 
