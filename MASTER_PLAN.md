@@ -645,6 +645,7 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 > Open gates before release: Windows run, Pillow advisory CVE-2026-137940, CI run on GitHub, release tag.
 > Update 2026-12-26 (second pass): PDF analysis, asset extraction, media options/frames/multi-track, ImageMagick fallback, OCR options, cost estimates, resume checks, retry backoff, profiles, profiler optimization and regression guard are done and tested (163 tests).
 > Update 2026-12-28 (fifth pass): Windows file-lock and long-path errors are mapped to `OUTPUT_LOCKED` / `PATH_TOO_LONG` and tested on Linux with simulated winerror values. GitHub Actions workflow_dispatch run 52274352153 still fails before step start (account billing block; repo is private). Pillow CVE-2026-137940 has no fixed PyPI release yet (13.1.0 planned 2027-01-02); the upstream fix commit was built and passed the PoC plus 35 tests (`docs/reports/PILLOW_ADVISORY.md`). Windows tasks and Pillow upgrade wait for the owner/upstream; see `docs/reports/WINDOWS_COMPATIBILITY.md`. Counts: 328 `[x]`, 27 `[!]`, 0 `[ ]`.
+> Update 2026-12-28 (sixth pass, audit): every `[!]` task now states its cause inline. P07-T04/S02 (human visual review of a real photo sample) and P16-T03/S01 (CI execution) were corrected from `[x]` to `[!]`. P05-T04-S03 now has a real multi-column reading-order and table-structure test; P09-T04-S03 now has a formula OCR measurement (`docs/reports/OCR_QUALITY.md`). Full suite: 180 passed, 8 skipped, 87% coverage; real tools 5 passed, 3 skipped; packaging E2E and lint/type clean. Counts: 324 `[x]`, 31 `[!]`, 0 `[ ]`.
 > Update 2026-12-27 (real tools pass): LibreOffice 25.8.6.2, Pandoc 3.15, Calibre 9.21.0, OCRmyPDF 17.16.0, Tesseract 5.5.6, Ghostscript 10.08.0, ImageMagick 7.1.2-31, 7-Zip 26.06 and Docling standard/OCR (torch CPU, docling-ibm-models, rapidocr, tesseract_cli) were installed under `/tmp` and tested with real files. Evidence: `docs/reports/REAL_TOOLS.md`, `docs/reports/OCR_QUALITY.md`, `tests/test_real_tools.py`. All 11 adapters report available; capabilities with tools: supported 242 / optional 206 / unavailable 0 (without tools: 242 / 128 / 54). Windows, CI execution, Xberg Windows build and release tag stay `[!]`.
 
 ## PHASE-00 — تثبیت مخزن، شناخت محیط و خط مبنا
@@ -658,9 +659,9 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
   - [x] `P00-T01-S02` تغییرات unstaged/staged/untracked کاربر را ثبت کن؛ هیچ‌کدام را حذف نکن.
   - [x] `P00-T01-S03` مشخص کن مخزن خالی است یا کد محصول موجود دارد؛ در صورت وجود، مسئولیت فایل‌های موجود را فهرست کن.
   - [x] `P00-T01-S04` هیچ فایل/پوشه اصلی را قبل از ثبت baseline جابه‌جا نکن.
-- [!] `P00-T02` شناسایی سیستم
+- [!] `P00-T02` شناسایی سیستم — علت: میزبان Windows و PowerShell 5.1 در این محیط نیست؛ شواهد لینوکس در `docs/reports/WINDOWS_COMPATIBILITY.md` است.
   - [x] `P00-T02-S01` Python، pip/uv، OS build، معماری، RAM، CPU، فضای دیسک و GPU/عدم وجود آن را ثبت کن.
-  - [!] `P00-T02-S02` در PowerShell 5.1 مسیرها و اجرای subprocess را تست کن.
+  - [!] `P00-T02-S02` در PowerShell 5.1 مسیرها و اجرای subprocess را تست کن. — علت: PowerShell 5.1 و Windows در دسترس نیست؛ اجرای روی Windows به اقدام مالک نیاز دارد.
   - [x] `P00-T02-S03` نسخه‌های واقعی FFmpeg، ffprobe، soffice، Pandoc، Calibre، OCRmyPDF، Tesseract، 7z و Git را چک کن؛ نبودشان را خطا تلقی نکن.
 - [x] `P00-T03` بررسی نسخه Core
   - [x] `P00-T03-S01` مخزن Docling و Release پایدار جاری را بررسی کن.
@@ -689,9 +690,9 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
   - [x] `P01-T01-S03` OutputFormatها و Export methodهای DoclingDocument نسخه pin شده را از کد واقعی استخراج کن.
   - [x] `P01-T01-S04` API عمومی را از internal/private API جدا کن.
   - [x] `P01-T01-S05` رفتار خطا، Timeout، page limit، zip limits، progress و batch conversion را بررسی کن.
-- [!] `P01-T02` ممیزی Xberg
+- [!] `P01-T02` ممیزی Xberg — علت: زیرتسک S02 به نصب واقعی روی Windows نیاز دارد و میزبان Windows نیست.
   - [x] `P01-T02-S01` نسخه Python binding، requires-python، wheelهای Windows و APIهای async/sync را بررسی کن.
-  - [!] `P01-T02-S02` نیازمند بودن Rust build در نصب Windows/Python را با نصب واقعی بررسی کن.
+  - [!] `P01-T02-S02` نیازمند بودن Rust build در نصب Windows/Python را با نصب واقعی بررسی کن. — علت: نصب واقعی Xberg روی Windows/Rust build تست نشده؛ میزبان Windows نیست.
   - [x] `P01-T02-S03` اندازه Wheel، cache مدل، RAM، OCR/Language support و نتایج نمونه را ثبت کن.
   - [x] `P01-T02-S04` مجوز Xberg، `THIRD_PARTY_LICENSES.md` و وزن مدل‌ها/اجزای Native را بررسی کن.
   - [x] `P01-T02-S05` نتیجه بگیر آیا Provider آزمایشی برای آینده ارزش دارد؛ Dependency اجباری اضافه نکن.
@@ -730,9 +731,9 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
   - [x] `P02-T03-S02` نوع‌دهی مدل‌های عمومی و Protocolهای مهم را تعریف کن.
   - [x] `P02-T03-S03` استاندارد Exception و Structured Logging را تعریف کن.
   - [x] `P02-T03-S04` هیچ Secret، Model Weight یا Test Artifact حجیم وارد Git نشود.
-- [!] `P02-T04` CI پایه
-  - [!] `P02-T04-S01` GitHub Actions Windows + Python 3.12 برای Lint/Unit Test راه‌اندازی کن.
-  - [!] `P02-T04-S02` CI Linux را برای تشخیص تفاوت‌های cross-platform اضافه کن.
+- [!] `P02-T04` CI پایه — علت: Workflow نوشته و بررسی شد، اما GitHub Actions به‌علت محدودیت Billing/Spending حساب شروع نمی‌شود (run 52274352153 با صفر step).
+  - [!] `P02-T04-S01` GitHub Actions Windows + Python 3.12 برای Lint/Unit Test راه‌اندازی کن. — علت: Job `windows-latest` در workflow هست، اما هیچ Jobی به‌علت Billing حساب شروع نشد.
+  - [!] `P02-T04-S02` CI Linux را برای تشخیص تفاوت‌های cross-platform اضافه کن. — علت: Job `ubuntu-latest` در workflow هست، اما هیچ Jobی به‌علت Billing حساب شروع نشد.
   - [x] `P02-T04-S03` ابزارهای خارجی را در Jobهای مشخص نصب کن؛ Job پایه نباید به همه Binaryها وابسته باشد.
   - [x] `P02-T04-S04` گزارش تست را به‌عنوان Artifact ذخیره کن.
 
@@ -832,8 +833,8 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-03 و PHASE-05.  
 **خروجی:** Adapterهای LibreOffice/Pandoc/Calibre و ماتریس Format Pair تأییدشده.
 
-- [!] `P06-T01` LibreOffice Adapter
-  - [!] `P06-T01-S01` `soffice` را در مسیرهای Windows پیدا کن؛ version و headless availability را ثبت کن.
+- [!] `P06-T01` LibreOffice Adapter — علت: Probe و تست واقعی LibreOffice روی Linux پاس است؛ پیدا کردن `soffice` در مسیرهای Windows تست نشده چون میزبان Windows نیست.
+  - [!] `P06-T01-S01` `soffice` را در مسیرهای Windows پیدا کن؛ version و headless availability را ثبت کن. — علت: مسیرهای Windows تست نشده؛ LibreOffice 25.8.6.2 روی Linux تست شد.
   - [x] `P06-T01-S02` برای هر Conversion یک User Profile موقت مجزا بساز تا Processها با هم تداخل نکنند.
   - [x] `P06-T01-S03` فقط format pairهایی را ثبت کن که از طریق `--convert-to` و تست واقعی تأیید شده‌اند.
   - [x] `P06-T01-S04` DOCX/ODT/RTF→PDF، XLSX/ODS→PDF و PPTX/ODP→PDF را ابتدا بررسی کن.
@@ -876,9 +877,9 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 - [x] `P07-T03` فرمت‌های خاص
   - [x] `P07-T03-S01` HEIC/HEIF/AVIF را فقط پس از بررسی plugin و Binary codec فعال کن.
   - [x] `P07-T03-S02` ImageMagick را فقط برای Format Pairهای اثبات‌شده به‌عنوان Fallback اضافه کن.
-- [x] `P07-T04` تست کیفیت
+- [!] `P07-T04` تست کیفیت — علت: زیرتسک S02 بازبینی چشمی انسانی روی عکس واقعی ندارد.
   - [x] `P07-T04-S01` pixel equality برای lossless pairs.
-  - [x] `P07-T04-S02` PSNR/SSIM یا سنجه مناسب برای مسیر lossy، با آستانه مستند و نمونه انسانی بازبینی‌شده.
+  - [!] `P07-T04-S02` PSNR/SSIM یا سنجه مناسب برای مسیر lossy، با آستانه مستند و نمونه انسانی بازبینی‌شده. — علت: PSNR/SSIM روی تصویر مصنوعی پاس است، اما بازبینی چشمی انسانی روی عکس واقعی انجام نشده (`docs/reports/IMAGE_QUALITY.md`).
   - [x] `P07-T04-S03` تست Transparent، animated، EXIF rotation، Unicode filename و فایل خراب داشته باش.
 
 **معیار قبولی:** خروجی با Pillow دوباره باز می‌شود؛ ابعاد/Frame/Alpha/Metadata مورد انتظار تأیید می‌شود؛ هر افت کیفیت در Result/Capability ثبت می‌شود.
@@ -908,11 +909,11 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
   - [x] `P08-T04-S01` `ffprobe` metadata را به مدل استاندارد تبدیل کن.
   - [x] `P08-T04-S02` استخراج فریم/Thumbnail/Audio را با naming امن بساز.
   - [x] `P08-T04-S03` Docling Video Pipeline را فقط برای Transcription/Frames آزمایش کن، نه Format Conversion. (2026-12-28: `docling --from video --asr-model whisper_tiny_s2t` روی نمونه 11 ثانیه‌ای؛ متن Transcript درست و 4 فریم PNG؛ `docs/reports/REAL_TOOLS.md`)
-- [!] `P08-T05` تست
+- [!] `P08-T05` تست — علت: زیرتسک S04 (Cancel/Timeout/Process tree روی Windows) تست نشده؛ تست‌های معادل Linux پاس است.
   - [x] `P08-T05-S01` نمونه‌های کوتاه و Synthetic media بساز.
   - [x] `P08-T05-S02` Decode کامل یا نمونه‌برداری decode را برای خروجی تست کن.
   - [x] `P08-T05-S03` مدت، ابعاد، stream، frame rate، bitrate و codec را با tolerance مناسب بررسی کن.
-  - [!] `P08-T05-S04` Cancel، timeout و process tree termination در Windows را آزمایش کن.
+  - [!] `P08-T05-S04` Cancel، timeout و process tree termination در Windows را آزمایش کن. — علت: میزبان Windows نیست؛ تست شبیه‌سازی timeout و kill درخت فرزند روی Linux پاس است (`tests/test_simulation.py`).
 
 **معیار قبولی:** حداقل مسیرهای رایج صوت/ویدئو با FFmpeg واقعی روی Windows کار می‌کنند؛ خروجی با ffprobe و decode validation تأیید می‌شود؛ binary missing/codec missing به خطای شفاف تبدیل می‌شود.
 
@@ -1036,10 +1037,10 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-03 تا PHASE-12.  
 **خروجی:** Threat Model، Security tests و Error Catalog.
 
-- [!] `P13-T01` Path/Process safety
+- [!] `P13-T01` Path/Process safety — علت: زیرتسک S03 (توقف process tree روی Windows) روی Windows واقعی تست نشده.
   - [x] `P13-T01-S01` هیچ Subprocess با `shell=True` یا Command string ساخته‌شده از نام فایل اجرا نشود.
   - [x] `P13-T01-S02` path traversal، Unicode path، reserved Windows names، long paths و symlinkها تست شوند.
-  - [!] `P13-T01-S03` Process group/tree در Windows با timeout/cancel کامل متوقف شود.
+  - [!] `P13-T01-S03` Process group/tree در Windows با timeout/cancel کامل متوقف شود. — علت: کد `CREATE_NEW_PROCESS_GROUP` و `taskkill /PID <pid> /T /F` وجود دارد؛ اجرای واقعی روی Windows تست نشده.
   - [x] `P13-T01-S04` stdout/stderr بزرگ نباید pipe deadlock ایجاد کند؛ log size limit داشته باشد.
 - [x] `P13-T02` File safety
   - [x] `P13-T02-S01` file size/page count/archive expansion/timeout محدودیت قابل تنظیم داشته باشد.
@@ -1051,9 +1052,9 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
   - [x] `P13-T03-S02` Logs متن کامل اسناد را ثبت نکنند.
   - [x] `P13-T03-S03` فایل‌های موقت در مسیر private و با cleanup امن قرار گیرند.
   - [x] `P13-T03-S04` اگر مسیر ورودی و خروجی خطر overwrite دارد عملیات رد شود.
-- [!] `P13-T04` Dependencies
+- [!] `P13-T04` Dependencies — علت: هشدار Pillow 13.0.0 (CVE-2026-137940) هنوز اصلاح‌نشده است؛ نسخه اصلاح‌شده 13.1.0 هنوز روی PyPI منتشر نشده.
   - [x] `P13-T04-S01` `pip-audit` و Dependency review اجرا کن.
-  - [!] `P13-T04-S02` نسخه vulnerable را فقط پس از compatibility test ارتقا بده.
+  - [!] `P13-T04-S02` نسخه vulnerable را فقط پس از compatibility test ارتقا بده. — علت: PyPI هنوز 13.0.0 دارد؛ 13.1.0 برای 2027-01-02 برنامه‌ریزی شده. ساخت اصلاحیه pre-check شد (`docs/reports/PILLOW_ADVISORY.md`).
   - [x] `P13-T04-S03` SBOM و Third-party licenses بساز.
 
 **معیار قبولی:** تست‌های امنیتی کلیدی سبزند؛ ابزار خارجی shell injection ندارد؛ Archive extraction امن است؛ هیچ فایل ورودی ناخواسته overwrite یا upload نمی‌شود.
@@ -1089,20 +1090,20 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
 **وابستگی:** PHASE-02 تا PHASE-14.  
 **خروجی:** Windows Compatibility Report و دستور نصب/اجرا.
 
-- [!] `P15-T01` Windows 10/11
-  - [!] `P15-T01-S01` تست Python 3.12 روی Windows 10 و 11 اجرا کن؛ اگر CI یکی را پوشش می‌دهد، دیگری را به‌صورت دستی/VM ثبت کن.
-  - [!] `P15-T01-S02` PowerShell 5.1 را برای دستورات نصب/اجرای مستندشده تست کن.
-  - [!] `P15-T01-S03` path spaces، Unicode، Persian filenames، drive letters، UNC paths در صورت دسترسی بررسی شوند.
-  - [!] `P15-T01-S04` newline، encoding و process cancellation بررسی شود.
+- [!] `P15-T01` Windows 10/11 — علت: هیچ میزبان Windows 10/11 یا VM و PowerShell 5.1 در این محیط نیست؛ GitHub Actions هم به‌علت Billing حساب شروع نمی‌شود.
+  - [!] `P15-T01-S01` تست Python 3.12 روی Windows 10 و 11 اجرا کن؛ اگر CI یکی را پوشش می‌دهد، دیگری را به‌صورت دستی/VM ثبت کن. — علت: Windows/VM و Job قابل‌اجرا در CI نیست؛ Python 3.12 روی Linux تست شد.
+  - [!] `P15-T01-S02` PowerShell 5.1 را برای دستورات نصب/اجرای مستندشده تست کن. — علت: PowerShell 5.1 در دسترس نیست؛ دستورها فقط مستند شده‌اند.
+  - [!] `P15-T01-S03` path spaces، Unicode، Persian filenames، drive letters، UNC paths در صورت دسترسی بررسی شوند. — علت: مسیرهای Windows اجرا نشده؛ تست‌های مسیر Unicode/فاصله/فارسی روی Linux پاس است.
+  - [!] `P15-T01-S04` newline، encoding و process cancellation بررسی شود. — علت: newline/encoding/cancel روی Windows تست نشده؛ تست‌های معادل Linux پاس است.
 - [x] `P15-T02` Installer/doctor
   - [x] `P15-T02-S01` `omnifile doctor` وضعیت Python، Docling، مدل‌ها، Binaryها، مسیرها، نسخه‌ها، فضای دیسک و قابلیت‌ها را گزارش کند.
   - [x] `P15-T02-S02` دستور نصب حداقلی و نصب Featureهای اختیاری را مستند کن.
   - [x] `P15-T02-S03` اگر ابزار خارجی غایب است راهنمای نصب دقیق و قابل اجرا نمایش بده؛ نصب بی‌اجازه اجباری انجام نده.
   - [x] `P15-T02-S04` مسیر Config/Cache قابل تغییر باشد.
-- [!] `P15-T03` Windows Process management
-  - [!] `P15-T03-S01` اطمینان حاصل کن child processها پس از cancel باقی نمی‌مانند.
-  - [!] `P15-T03-S02` Long path و حذف Temp روی فایل‌های قفل‌شده مدیریت شود.
-  - [!] `P15-T03-S03` antivirus/file-lock errors به خطای قابل فهم تبدیل شوند.
+- [!] `P15-T03` Windows Process management — علت: کد مدیریت process و نگاشت خطاها وجود دارد، اما روی Windows واقعی اجرا نشده.
+  - [!] `P15-T03-S01` اطمینان حاصل کن child processها پس از cancel باقی نمی‌مانند. — علت: تست شبیه‌سازی Linux پاس است؛ بررسی نبود child process روی Windows تست نشده.
+  - [!] `P15-T03-S02` Long path و حذف Temp روی فایل‌های قفل‌شده مدیریت شود. — علت: نگاشت long path با winerror شبیه‌سازی شد؛ حذف Temp روی فایل قفل‌شده واقعی Windows تست نشده.
+  - [!] `P15-T03-S03` antivirus/file-lock errors به خطای قابل فهم تبدیل شوند. — علت: `OUTPUT_LOCKED`/`PATH_TOO_LONG` پیاده و با winerror شبیه‌سازی تست شد؛ خطای واقعی antivirus/file-lock روی Windows تست نشده.
 
 **معیار قبولی:** تمام مسیرهای اصلی CLI و حداقل یک تبدیل در هر Adapter فعال روی Windows با گزارش ثبت‌شده اجرا شوند؛ محیط هدف بدون GPU/8GB در حالت sequential پایدار باشد.
 
@@ -1121,8 +1122,8 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
   - [x] `P16-T02-S02` Batch چندفرمتی اجرا کن؛ یک فایل خراب باید بدون توقف سایر فایل‌ها گزارش شود.
   - [x] `P16-T02-S03` Resume پس از kill/interrupt را اجرا کن.
   - [x] `P16-T02-S04` تمام CLIها، JSON report و manifest را بررسی کن.
-- [x] `P16-T03` Regression/Quality
-  - [x] `P16-T03-S01` تمام Unit/Integration/E2E/CIها را اجرا کن.
+- [!] `P16-T03` Regression/Quality — علت: زیرتسک S01 شامل اجرای CI است و CI گیت‌هاب به‌علت Billing حساب اجرا نشد.
+  - [!] `P16-T03-S01` تمام Unit/Integration/E2E/CIها را اجرا کن. — علت: Unit/Integration/E2E روی Linux اجرا و پاس شد؛ Jobهای CI گیت‌هاب به‌علت Billing حساب شروع نشدند (P02-T04).
   - [x] `P16-T03-S02` هیچ Test failure یا warning مهم بدون توضیح باقی نماند.
   - [x] `P16-T03-S03` خروجی‌های مهم به‌صورت تصادفی/نمونه‌ای با ابزار مستقل بازبینی شوند.
 - [x] `P16-T04` Documentation
@@ -1131,11 +1132,11 @@ Defaultها باید CPU-only، sequential و safe باشند. تنظیمات ن
   - [x] `P16-T04-S03` محدودیت‌های OCR، کیفیت، Codec، Font، DRM و خروجی lossy واضح باشد.
   - [x] `P16-T04-S04` troubleshooting Windows و روش Resume را بنویس.
   - [x] `P16-T04-S05` نسخه مجوزها و منابع OSS را نهایی کن.
-- [!] `P16-T05` Release
+- [!] `P16-T05` Release — علت: زیرتسک S04 (Tag/Release) تا بسته‌شدن gateهای Windows، CI و Pillow ساخته نشد.
   - [x] `P16-T05-S01` clean install در محیط مجزا.
   - [x] `P16-T05-S02` نسخه و changelog را ثبت کن.
   - [x] `P16-T05-S03` wheel/package build و CLI entry point را تست کن.
-  - [!] `P16-T05-S04` فقط پس از Gate کامل، Tag/Release محلی یا GitHub Release آماده شود؛ انتشار عمومی فقط اگر در محدوده مجوز دسترسی ایجنت باشد و بدون افشای اطلاعات خصوصی.
+  - [!] `P16-T05-S04` فقط پس از Gate کامل، Tag/Release محلی یا GitHub Release آماده شود؛ انتشار عمومی فقط اگر در محدوده مجوز دسترسی ایجنت باشد و بدون افشای اطلاعات خصوصی. — علت: gateهای Windows، CI و Pillow هنوز باز است؛ فقط commit و push به main انجام شد، Tag/Release نه.
 
 **معیار قبولی نهایی:** تمام مسیرهای اعلام‌شده Supported دارای شواهد هستند؛ تمام ابزارهای اختیاری وضعیت روشن دارند؛ تست‌های CI و E2E پاس شده؛ نصب تمیز و راهنمای Windows تأیید شده؛ هیچ ادعای پشتیبانی بدون تست وجود ندارد.
 
@@ -1306,7 +1307,7 @@ Docling و هر Adapter با این ترتیب ارزیابی می‌شوند:
 - [x] SQLite migration و recovery درست کار می‌کنند.
 - [x] Security tests، archive tests و subprocess tests پاس شده‌اند.
 - [x] CPU-only و RAM محدود آزمایش شده‌اند؛ پیش‌فرض concurrency امن است.
-- [!] Windows 10/11 و Python 3.12 گزارش آزمون دارند.
+- [!] Windows 10/11 و Python 3.12 گزارش آزمون دارند. — علت: میزبان Windows و CI قابل‌اجرا نیست (جزئیات در `docs/reports/WINDOWS_COMPATIBILITY.md`).
 - [x] CLI، `doctor`، `inspect`، `capabilities`، `convert`، `batch`، `jobs` و `verify` مستند و تست‌شده‌اند.
 - [x] Dependency lock، SBOM، Third-party Notices و Provenance کامل‌اند.
 - [x] هیچ فرمت یا Capability بدون تست به‌عنوان Supported ادعا نشده است.

@@ -182,6 +182,33 @@ def make_pdf(
     return path
 
 
+def make_two_column_pdf(path: Path) -> Path:
+    """Build a one-page PDF with a left and a right text column."""
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfgen import canvas
+
+    document = canvas.Canvas(str(path), pagesize=A4)
+    _, height = A4
+    document.setFont("Helvetica", 14)
+    left = [
+        "Left column first line.",
+        "Left column second line.",
+        "Left column third line.",
+    ]
+    right = [
+        "Right column first line.",
+        "Right column second line.",
+        "Right column third line.",
+    ]
+    for index, line in enumerate(left):
+        document.drawString(60, height - 80 - index * 24, line)
+    for index, line in enumerate(right):
+        document.drawString(320, height - 80 - index * 24, line)
+    document.showPage()
+    document.save()
+    return path
+
+
 def make_docx(path: Path) -> Path:
     from docx import Document
 

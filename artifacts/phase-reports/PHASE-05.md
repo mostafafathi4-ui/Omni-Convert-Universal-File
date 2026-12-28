@@ -62,3 +62,6 @@ Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLI
 
 ## Second pass (2026-12-26)
 - P05-T02 done: option `extract_images=true` exports Markdown/HTML images with Docling `ImageRefMode.REFERENCED` into `assets/`; files are renamed to a 16-char SHA-256 name and duplicates collapse to one file; text links are rewritten; relative links are verified in the adapter validation (`ASSET_LINK_MISSING` on failure); the runner publishes auxiliary files with the overwrite policy and writes them to the report. Tests: `test_extract_images_deduplicates_assets_and_keeps_links`, `test_html_export_with_images_has_relative_links`. External links are never fetched.
+
+## Sixth pass (2026-12-28, audit)
+- P05-T04-S03: added `make_two_column_pdf` in `tests/helpers.py` and `test_multicolumn_reading_order_and_table_structure` in `tests/test_content_adapter.py`. The test checks DOCX Markdown table syntax (`Item`/`Value`, `Widgets`/`42`) and confirms that a two-column PDF is read left column first, then right column.

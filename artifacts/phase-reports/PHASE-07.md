@@ -65,5 +65,8 @@ Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLI
 - P07-T03-S02: `ImageMagickAdapter` added as optional fallback (`priority=40`) limited to pairs the real `magick -list format` reports. Tested with a fake binary; no real ImageMagick binary here, so still blocked for real verification.
 - P07-T04-S02: PSNR/SSIM test and thresholds added; measured values and limits in `docs/reports/IMAGE_QUALITY.md`. Tests: `test_lossy_image_quality_psnr_ssim_thresholds`.
 
+## Sixth pass (2026-12-28, audit)
+- P07-T04-S02 and parent P07-T04 corrected to `[!]`: the PSNR/SSIM thresholds pass on a synthetic image, but the task also asks for a human-reviewed sample and no human visual review of a real photo was possible here. See `docs/reports/IMAGE_QUALITY.md`.
+
 ## Real tools pass (2026-12-27)
 - ImageMagick 7.1.2-31 real binary: PNG -> HEIC -> PNG succeeded through `ImageMagickAdapter`. Pillow cannot decode HEIC, so validation now falls back to `magick identify` (`decoder: magick`); unit test with fake tool added (`test_imagemagick_validation_falls_back_to_identify`). Real-tool test: `test_real_imagemagick_heic_roundtrip`.

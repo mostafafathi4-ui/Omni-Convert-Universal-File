@@ -74,3 +74,13 @@ uv pip install --python /tmp/omni-wheel-venv/bin/python dist/omnifile_engine-0.1
   5 passed, 3 skipped. Benchmark: 0 unexplained regressions. Wheel built and
   clean-venv install smoke passed from `/tmp`.
 - Details, commands and limits: `docs/reports/TEST_EXECUTION.md`.
+
+## Sixth pass - audit and full re-check (2026-12-28)
+
+- Full suite: **180 passed, 8 skipped**, 87% coverage; added multi-column
+  reading-order and table-structure test
+  (`test_multicolumn_reading_order_and_table_structure`). Real tools on `PATH`:
+  5 passed, 3 skipped. Wheel build,
+  clean-venv install and `doctor`/`formats`/`convert` CLI smoke passed from
+  `/tmp`; benchmark idle run: 0 unexplained regressions. Details:
+  `docs/reports/TEST_EXECUTION.md`.

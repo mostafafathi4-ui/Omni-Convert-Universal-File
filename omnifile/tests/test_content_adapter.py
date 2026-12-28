@@ -34,6 +34,7 @@ from tests.helpers import (
     make_png,
     make_pptx,
     make_srt,
+    make_two_column_pdf,
     make_txt,
     make_xlsx,
     request,
@@ -152,6 +153,34 @@ def test_xlsx_and_pptx_to_markdown(manager, tmp_path: Path) -> None:
     assert "Synthetic Deck" in text
     assert "Second Slide" in text
     assert "Text box content" in text
+
+
+def test_multicolumn_reading_order_and_table_structure(manager, tmp_path: Path) -> None:
+    docx = make_docx(tmp_path / "plan.docx")
+    md = _out(tmp_path, docx, "md")
+    result = manager.run_file(request(docx, "md", md))
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+    table_text = md.read_text(encoding="utf-8")
+    assert re.search(r"\|\s*Item\s*\|\s*Value\s*\|", table_text)
+    assert re.search(r"\|\s*Widgets\s*\|\s*42\s*\|", table_text)
+
+    pdf = make_two_column_pdf(tmp_path / "columns.pdf")
+    out = _out(tmp_path, pdf, "md")
+    result = manager.run_file(request(pdf, "md", out))
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+    text = out.read_text(encoding="utf-8")
+    positions = [
+        text.index(line)
+        for line in (
+            "Left column first line.",
+            "Left column second line.",
+            "Left column third line.",
+            "Right column first line.",
+            "Right column second line.",
+            "Right column third line.",
+        )
+    ]
+    assert positions == sorted(positions)
 
 
 def test_multistep_srt_to_markdown(manager, tmp_path: Path) -> None:

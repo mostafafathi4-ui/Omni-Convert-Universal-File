@@ -38,4 +38,5 @@ quality regressions.
 
 The check runs on synthetic images only. No human visual review of a real
 photo set was done in this environment. The thresholds guard against
-regressions; they are not a claim about all images.
+regressions; they are not a claim about all images. Task `P07-T04-S02` stays
+`[!]` until a person reviews a real photo sample and records the result.

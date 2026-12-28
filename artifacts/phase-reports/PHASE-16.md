@@ -95,3 +95,11 @@ Next resume point: close the open release gates in `docs/reports/RELEASE_CHECKLI
 - Pillow CVE-2026-137940: PyPI latest is still 13.0.0; fixed 13.1.0 is scheduled for 2027-01-02. Upstream fix commit `f1d7ae1` was built as `13.1.0.dev0`, the PoC did not crash, and 35 image/content/E2E tests passed; lock restored to 13.0.0. `P13-T04-S02` stays `[!]`; report `docs/reports/PILLOW_ADVISORY.md`.
 - Release tag `P16-T05-S04` still waits for the full gate.
 - MASTER_PLAN counts unchanged: 328 `[x]`, 27 `[!]`, 0 `[ ]`.
+
+## Sixth pass - audit, full re-check and push to main (2026-12-28)
+- Audited every task line in `MASTER_PLAN.md` and added an inline cause (`علت: ...`) to all `[!]` tasks.
+- Corrected four task lines from `[x]` to `[!]`: `P07-T04` and `P07-T04-S02` (human visual review of a real photo sample not done), `P16-T03` and `P16-T03-S01` (GitHub CI never started because of the account billing block). Counts: 324 `[x]`, 31 `[!]`, 0 `[ ]` (including two gate lines).
+- Closed the evidence gap for `P05-T04-S03` with `test_multicolumn_reading_order_and_table_structure`; added formula OCR measurement for `P09-T04-S03` in `OCR_QUALITY.md`.
+- Full suite: 180 passed, 8 skipped, 87% coverage; Ruff/format/ty clean; real tools on `PATH` 5 passed, 3 skipped; wheel build and clean-venv CLI smoke passed; benchmark idle run 0 unexplained regressions (peak RSS +2.47%). `pip-audit`: Pillow CVE-2026-137940 only.
+- No web UI exists, so browser testing does not apply.
+- Pushed the branch work to the GitHub `main` branch as requested. Tag and Release are not created; the Windows, CI and Pillow gates stay open (`RELEASE_CHECKLIST.md`).

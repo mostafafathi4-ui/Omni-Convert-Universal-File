@@ -129,3 +129,15 @@ All notable changes for the OmniFile Engine product layer (`omnifile/`).
 - GitHub Actions re-check (workflow_dispatch) still blocked before step start
   by the account billing limit. Windows options for the owner are recorded in
   `docs/reports/WINDOWS_COMPATIBILITY.md`.
+
+## Sixth pass - audit and full re-check (2026-12-28)
+
+- Added `test_multicolumn_reading_order_and_table_structure` and
+  `make_two_column_pdf`: checks Markdown table syntax and left-then-right
+  reading order for a two-column PDF.
+- Audited `MASTER_PLAN.md`; every `[!]` task states its cause inline. Four
+  lines moved to `[!]` after review: `P07-T04`, `P07-T04-S02`, `P16-T03`,
+  `P16-T03-S01`.
+- Formula OCR sample added to `docs/reports/OCR_QUALITY.md`.
+- Full suite: 180 passed, 8 skipped, 87% coverage; real tools 5 passed, 3
+  skipped; wheel clean-install smoke and benchmark idle run passed.

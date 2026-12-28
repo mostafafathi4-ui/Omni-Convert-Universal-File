@@ -52,6 +52,9 @@ See `docs/reports/BENCHMARK.md` and `artifacts/bench/baseline.json` (baseline on
 - Audio lossiness for lossless-to-lossy conversion returned `potentially_lossy`; fixed to `lossy` (needs opt-in).
 - Opus output uses the Ogg container; accepted as alias in validation.
 
+## Sixth pass (2026-12-28, audit)
+- P09-T04-S03: formula sample added to `docs/reports/OCR_QUALITY.md`. OCRmyPDF 17.16.0 + Tesseract `eng` read `Formula E = mc2 and x2 + y2 =z2` with CER 0 and WER 0.1 (one missing space); plain-text digits only, typeset math/superscripts not proven. The task stays `[x]`; merged-cell tables and large sheets remain a documented limit.
+
 ## 9. Remaining limits and risk
 See the phase section above, `docs/reports/WINDOWS_COMPATIBILITY.md`, `docs/security/THREAT_MODEL.md` and `docs/reports/RELEASE_CHECKLIST.md`.
 

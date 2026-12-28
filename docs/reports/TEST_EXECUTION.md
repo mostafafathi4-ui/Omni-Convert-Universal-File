@@ -9,7 +9,7 @@ in this container.
 
 | Type | What is checked | Where / command | Result |
 | --- | --- | --- | --- |
-| Unit + integration | Models, config, detection, planner, registry, adapters, store, verify, security, CLI in-process, real FFmpeg media | `uv run --no-sync pytest -q --cov=omnifile ...` | 177 passed, 8 skipped, 87% line coverage |
+| Unit + integration | Models, config, detection, planner, registry, adapters, store, verify, security, CLI in-process, real FFmpeg media | `uv run --no-sync pytest -q --cov=omnifile ...` | 180 passed, 8 skipped, 87% line coverage |
 | Subprocess E2E (new) | Real CLI process (`python -m omnifile`), console script, inspect -> convert -> verify, multi-step route, archive route, batch manifest, jobs/report, real FFmpeg media | `tests/test_e2e.py` (4 tests) | 4 passed |
 | Simulation / fault injection (new) | Tool crash + retry, timeout + child process-tree kill, tool removed after probe, cancel from a second process, SIGINT, hard SIGKILL + resume, corrupted output rebuild, read-only output folder | `tests/test_simulation.py` (9 tests) | 9 passed |
 | Real optional tools | Pandoc, 7-Zip, ImageMagick HEIC, OCRmyPDF + Tesseract + Ghostscript, Calibre AZW3 | `tests/test_real_tools.py` with tools in `PATH` | 5 passed, 3 skipped |
@@ -158,6 +158,38 @@ omnifile convert /tmp/wheel-smoke.png --to bmp -o /tmp/wheel-smoke.bmp --json
   Options for the owner are in `docs/reports/WINDOWS_COMPATIBILITY.md`.
 - Focused checks: `pytest -q tests/test_runner.py` -> 22 passed; Ruff lint and
   format clean; `ty check src` clean.
+
+## Sixth pass - task audit and full re-check (2026-12-28)
+
+- `MASTER_PLAN.md` audit: 324 `[x]`, 31 `[!]`, 0 `[ ]` lines (including the two
+  final gate lines). Every `[!]` task now states its cause inline. P07-T04 and
+  P07-T04-S02 (human visual review of a real photo sample) and P16-T03 and
+  P16-T03-S01 (CI execution) were corrected from `[x]` to `[!]`.
+- P05-T04-S03: new `test_multicolumn_reading_order_and_table_structure` with
+  `make_two_column_pdf`; it checks Markdown table syntax and that a two-column
+  PDF is read left column first, then right column.
+-   P09-T04-S03: formula OCR sample added to `OCR_QUALITY.md` (OCRmyPDF 17.16.0
+  + Tesseract `eng`: CER 0, WER 0.1 on plain-text digits).
+- Full suite: 180 passed, 8 skipped in 166.72 s, 87% line coverage. The 8 skips
+  are the optional real-tool tests without tools on `PATH`.
+  `ruff check`, `ruff format --check`, `ty check src`: clean.
+- Real optional tools on `PATH` (Pandoc 3.15, 7-Zip, ImageMagick 7.1.2-31,
+  OCRmyPDF 17.16.0, Tesseract 5.5.6, Ghostscript 10.08.0, Calibre 9.21.0):
+  `tests/test_real_tools.py` -> 5 passed, 3 skipped (LibreOffice and OCR models
+  were not installed in this pass).
+- Packaging E2E: `uv build` -> wheel/sdist; clean venv `/tmp/omni-wheel-venv6`
+  installed the wheel; from `/tmp` with isolated XDG folders, `doctor --json`
+  (0.1.0, Docling 2.159.2, 11 adapters, supported 242 / optional 128 /
+  unavailable 54), `formats list --json` (schema 1) and PNG -> BMP passed.
+- Benchmark on an idle pass (`after-2026-12-28d.json`): 0 unexplained
+  regressions, process peak RSS +2.47%. Two earlier runs in this pass were
+  made while other jobs shared the CPU and showed noise; no conversion source
+  changed in this pass.
+- `pip-audit`: only Pillow 13.0.0 CVE-2026-137940 (no fixed release yet).
+- Browser check: there is no web or browser UI in this project, so browser
+  tests do not apply.
+- Windows, PowerShell 5.1, GitHub Actions execution, LibreOffice real rerun and
+  Docling OCR model rerun remain blocked (see `WINDOWS_COMPATIBILITY.md`).
 
 ## Limits
 

@@ -50,7 +50,21 @@ South 25 3.75
 
 All words and numbers are correct, but Docling did **not** output a Markdown
 table for this image. Table structure is not proven by this test. Tables with
-merged cells, large sheets and formulas are not evaluated.
+merged cells and large sheets are not evaluated.
+
+## Formula sample
+
+Reference: `Formula E = mc2 and x2 + y2 = z2`. The sample was rendered as an
+image-only PDF (`make_text_scan_pdf`, plain digits, no superscript glyphs) and
+run through OCRmyPDF 17.16.0 + Tesseract `eng` on 2026-12-28.
+
+| Route | CER (no spaces) | WER | Extracted text |
+|-------|-----------------|-----|----------------|
+| OCRmyPDF (`eng`) | 0.0000 | 0.1 | `Formula E = mc2 and x2 + y2 =z2` |
+
+All letters, operators and digits are correct. One space before `z2` is missing
+(WER 1/10). The test uses plain text digits, so typeset math, superscripts,
+fractions and multi-line equations are not proven.
 
 ## Engine selection
 
