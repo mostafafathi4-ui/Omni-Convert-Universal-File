@@ -22,6 +22,7 @@ jobs:
   base:
     name: Base (${{ matrix.os }}, Python 3.12)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -45,8 +46,35 @@ jobs:
         run: uv run --no-sync ty check src
       - name: Unit and integration tests
         run: >-
-          uv run --no-sync pytest -q --cov=omnifile --cov-report=xml --cov-report=term
+          uv run --no-sync pytest -ra --cov=omnifile --cov-branch
+          --cov-report=xml --cov-report=json --cov-report=term
           --junitxml=reports/junit.xml
+      - name: CLI smoke (doctor, convert, verify, report)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:PYTHONUTF8 = "1"
+          New-Item -ItemType Directory -Force -Path smoke | Out-Null
+          uv run --no-sync omnifile doctor --json > smoke/doctor.json
+          uv run --no-sync python -c "from PIL import Image; Image.new('RGB', (8, 8), '#1a5fb4').save('smoke/in.png')"
+          uv run --no-sync omnifile inspect smoke/in.png --json > smoke/inspect.json
+          uv run --no-sync omnifile convert smoke/in.png --to bmp -o smoke/out.bmp --json > smoke/convert.json
+          uv run --no-sync omnifile verify smoke/out.bmp --json > smoke/verify.json
+          $job = (Get-Content smoke/convert.json -Raw | ConvertFrom-Json).job_id
+          uv run --no-sync omnifile report $job --json > smoke/report.json
+          uv run --no-sync python -c "import json,sys; p=json.load(open('smoke/convert.json',encoding='utf-8')); v=json.load(open('smoke/verify.json',encoding='utf-8')); assert p['status']=='succeeded' and v['passed'] is True; print('smoke ok')"
+      - name: Windows PowerShell 5.1 smoke
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:PYTHONUTF8 = "1"
+          .\.venv\Scripts\omnifile.exe --version 2>$null
+          .\.venv\Scripts\omnifile.exe doctor --json | Out-File -Encoding utf8 smoke\doctor-ps51.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\omnifile.exe convert smoke\in.png --to png -o smoke\ps51.png --overwrite-policy overwrite --json | Out-File -Encoding utf8 smoke\convert-ps51.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Output "PowerShell 5.1 smoke ok"
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -54,12 +82,15 @@ jobs:
           name: omnifile-test-${{ matrix.os }}
           path: |
             omnifile/coverage.xml
+            omnifile/coverage.json
             omnifile/reports/junit.xml
+            omnifile/smoke
           if-no-files-found: ignore
 
   tools-linux:
     name: External tools (ubuntu-latest, Python 3.12)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -76,13 +107,97 @@ jobs:
       - name: Sync locked environment
         run: uv sync --frozen
       - name: Tool tests
-        run: uv run --no-sync pytest -q -m "requires_tool" tests/test_media_adapter.py tests/test_optional_adapters.py
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p reports
+          uv run --no-sync pytest -ra -m "requires_tool"
+            tests/test_media_adapter.py tests/test_optional_adapters.py
+            --junitxml=reports/tools-junit.xml 2>&1 | tee reports/tools.log
       - name: Probe report
+        if: always()
         run: uv run --no-sync python -m omnifile doctor --json > doctor.json
       - name: Upload probe report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: omnifile-doctor-linux
-          path: omnifile/doctor.json
+          path: |
+            omnifile/doctor.json
+            omnifile/reports/tools-junit.xml
+            omnifile/reports/tools.log
+          if-no-files-found: ignore
+
+  tools-windows:
+    name: External tools (windows-latest, Python 3.12)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.14.0"
+          enable-cache: true
+      - name: Install FFmpeg
+        run: choco install -y ffmpeg --no-progress
+      - name: Sync locked environment
+        run: uv sync --frozen
+      - name: Tool tests
+        run: |
+          New-Item -ItemType Directory -Force -Path reports | Out-Null
+          $env:PATH = "C:\ProgramData\chocolatey\bin;$env:PATH"
+          uv run --no-sync pytest -ra tests/test_media_adapter.py tests/test_optional_adapters.py --junitxml=reports/tools-junit.xml
+      - name: Probe report
+        if: always()
+        run: uv run --no-sync python -m omnifile doctor --json > doctor.json
+      - name: Upload probe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omnifile-doctor-windows-tools
+          path: |
+            omnifile/doctor.json
+            omnifile/reports/tools-junit.xml
+          if-no-files-found: ignore
+
+  build:
+    name: Build wheel and clean install (ubuntu-latest, Python 3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.14.0"
+          enable-cache: true
+      - name: Lock and build
+        run: |
+          uv lock --check
+          uv build --out-dir ../dist
+      - name: Clean venv install and smoke
+        run: |
+          uv venv ../wheel-venv --python 3.12
+          uv pip install --python ../wheel-venv/bin/python ../dist/omnifile_engine-*.whl
+          mkdir -p ../smoke && cd ../smoke
+          export XDG_CONFIG_HOME="$PWD/config" XDG_CACHE_HOME="$PWD/cache" XDG_DATA_HOME="$PWD/data"
+          ../wheel-venv/bin/omnifile doctor --json > doctor.json
+          ../wheel-venv/bin/python -c "from PIL import Image; Image.new('RGB', (8, 8), '#1a5fb4').save('in.png')"
+          ../wheel-venv/bin/omnifile convert in.png --to bmp -o out.bmp --json > convert.json
+          ../wheel-venv/bin/omnifile verify out.bmp --json > verify.json
+          ../wheel-venv/bin/python -c "import json; c=json.load(open('convert.json')); v=json.load(open('verify.json')); assert c['status']=='succeeded' and v['passed']; print('wheel smoke ok')"
+      - name: Upload build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omnifile-dist
+          path: |
+            dist
+            smoke
           if-no-files-found: ignore

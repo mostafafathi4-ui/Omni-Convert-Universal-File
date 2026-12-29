@@ -1,0 +1,574 @@
+"""Cross-platform contract tests run on Linux (SIMULATED_WINDOWS lane).
+
+They cover Windows path rules, typed WinAPI boundaries, atomic job claims,
+orphan workspace cleanup, cross-volume publish and the 7z preflight policy.
+Native Windows runs are recorded separately; these tests never replace them.
+"""
+
+from __future__ import annotations
+
+import errno
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from omnifile import runner as runner_module
+from omnifile.adapters.archive import safe_member_path
+from omnifile.adapters.base import _taskkill_command, _windows_creationflags
+from omnifile.config import Settings
+from omnifile.errors import SecurityError, UsageError
+from omnifile.models import FormatId, JobStatus, OverwritePolicy
+from omnifile.runner import JobManager, _publish_file, _translate_fs_error
+from omnifile.store import (
+    JobStore,
+    _windows_process_info,
+    job_owner_state,
+    process_start_token,
+)
+from omnifile.verify import verify_file
+from tests.helpers import request, write
+
+
+class _FakeFiletime:
+    def __init__(self, value: int = 0) -> None:
+        self.dwLowDateTime = value & 0xFFFFFFFF
+        self.dwHighDateTime = value >> 32
+
+
+class _FakeDword:
+    def __init__(self, value: int = 0) -> None:
+        self.value = value
+
+
+class _FakeKernel32:
+    ctypes = SimpleNamespace(byref=lambda value: value)
+    wintypes = SimpleNamespace(
+        DWORD=_FakeDword, BOOL=int, HANDLE=int, FILETIME=_FakeFiletime
+    )
+
+    def __init__(
+        self,
+        *,
+        handle: int = 0x1_0000_0002,
+        open_error: int = 0,
+        exit_code: int = 259,
+        fail_exit: bool = False,
+        fail_exit_error: int = 5,
+        created: int = 0x1_0000_0002,
+        fail_times: bool = False,
+    ) -> None:
+        self.handle = handle
+        self.open_error = open_error
+        self.exit_code = exit_code
+        self.fail_exit = fail_exit
+        self.fail_exit_error = fail_exit_error
+        self.created = created
+        self.fail_times = fail_times
+        self.closed: list[int] = []
+        self.last_error = 0
+        self.opened_pid: int | None = None
+
+    def OpenProcess(self, _access: int, _inherit: bool, pid: int) -> int:
+        self.opened_pid = pid
+        if not self.handle:
+            self.last_error = self.open_error
+        return self.handle
+
+    def GetLastError(self) -> int:
+        return self.last_error
+
+    def GetExitCodeProcess(self, _handle: int, code) -> int:
+        if self.fail_exit:
+            self.last_error = self.fail_exit_error
+            return 0
+        code.value = self.exit_code
+        return 1
+
+    def GetProcessTimes(self, _handle: int, created, _exit, _kernel, _user) -> int:
+        if self.fail_times:
+            return 0
+        created.dwLowDateTime = self.created & 0xFFFFFFFF
+        created.dwHighDateTime = self.created >> 32
+        return 1
+
+    def CloseHandle(self, handle: int) -> int:
+        self.closed.append(handle)
+        return 1
+
+
+def test_windows_pid_uses_64bit_handle_and_access_denied_is_alive() -> None:
+    api = _FakeKernel32()
+    alive, token = _windows_process_info(1234, kernel32=api)
+    assert alive is True
+    assert token == str(0x1_0000_0002)
+    assert api.opened_pid == 1234
+    assert api.closed == [0x1_0000_0002]
+
+    denied = _FakeKernel32(handle=0, open_error=5)
+    assert _windows_process_info(4321, kernel32=denied) == (True, None)
+    missing = _FakeKernel32(handle=0, open_error=87)
+    assert _windows_process_info(4321, kernel32=missing) == (False, None)
+
+    exited = _FakeKernel32(exit_code=0)
+    assert _windows_process_info(99, kernel32=exited) == (False, None)
+
+    unknown = _FakeKernel32(fail_exit=True, fail_exit_error=5)
+    assert _windows_process_info(99, kernel32=unknown) == (True, None)
+
+    no_token = _FakeKernel32(fail_times=True)
+    assert _windows_process_info(99, kernel32=no_token) == (True, None)
+
+
+def test_job_owner_state_handles_hosts_reuse_and_unknown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    host = socket.gethostname()
+    assert job_owner_state(None, host, None) == "dead"
+    assert job_owner_state(10, "another-host", None) == "unknown"
+    monkeypatch.setattr("omnifile.store.process_info", lambda pid: (True, "start-1"))
+    assert job_owner_state(10, host, "start-1") == "alive"
+    assert job_owner_state(10, host.upper() + ".", "start-1") == "alive"
+    assert job_owner_state(10, host, "start-old") == "dead"
+    monkeypatch.setattr("omnifile.store.process_info", lambda pid: (True, None))
+    assert job_owner_state(10, host, "start-1") == "unknown"
+    monkeypatch.setattr("omnifile.store.process_info", lambda pid: (False, None))
+    assert job_owner_state(10, host, "start-1") == "dead"
+
+
+def test_windows_command_helpers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    flags = _windows_creationflags()
+    assert flags & 0x00000200
+    assert flags & 0x08000000
+    monkeypatch.delenv("SYSTEMROOT", raising=False)
+    monkeypatch.delenv("SystemRoot", raising=False)
+    monkeypatch.delenv("WINDIR", raising=False)
+    assert _taskkill_command(42) == ["taskkill", "/PID", "42", "/T", "/F"]
+    fake_root = tmp_path / "Win"
+    (fake_root / "System32").mkdir(parents=True)
+    exe = fake_root / "System32" / "taskkill.exe"
+    exe.write_bytes(b"MZ")
+    assert _taskkill_command(42, system_root=str(fake_root))[0] == str(exe)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "file.txt:stream",
+        "trailing.",
+        "trailing ",
+        "bad<name",
+        "bad|name",
+        "nested/CON",
+        "nested/COM1 .txt",
+        "nested/a\x01b",
+        "\\\\server\\share\\x",
+    ],
+)
+def test_windows_unsafe_member_names_are_rejected(tmp_path: Path, name: str) -> None:
+    root = tmp_path / "root"
+    root.mkdir()
+    with pytest.raises(SecurityError):
+        safe_member_path(name, root)
+
+
+def test_safe_unicode_member_name_is_accepted(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    root.mkdir()
+    target, parts = safe_member_path("پوشه/فایل تست.txt", root)
+    assert parts == ("پوشه", "فایل تست.txt")
+    assert root.resolve() in target.parents
+
+
+def test_zip_member_case_collision_is_rejected(manager, tmp_path: Path) -> None:
+    archive = tmp_path / "collide.zip"
+    with zipfile.ZipFile(archive, "w") as handle:
+        handle.writestr("Report.txt", "one")
+        handle.writestr("report.txt", "two")
+    result = manager.run_file(request(archive, "tar", tmp_path / "out.tar"))
+    assert result.status == JobStatus.FAILED
+    assert result.errors[0].code == "SECURITY_VIOLATION"
+    assert not (tmp_path / "out.tar").exists()
+
+
+def test_windows_error_numbers_map_to_clear_codes() -> None:
+    protected = OSError(errno.EACCES, "write protected")
+    protected.winerror = 19
+    mapped = _translate_fs_error(protected, "out.bmp")
+    assert mapped is not None and mapped.code == "OUTPUT_ACCESS_DENIED"
+    full = OSError(errno.ENOSPC, "disk full")
+    full.winerror = 112
+    mapped = _translate_fs_error(full, "out.bmp")
+    assert mapped is not None and mapped.code == "DISK_FULL"
+
+
+def test_publish_falls_back_to_copy_across_volumes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    src = tmp_path / "work" / "output.bin"
+    dst = tmp_path / "out" / "final.bin"
+    src.parent.mkdir()
+    dst.parent.mkdir()
+    src.write_bytes(b"converted-data")
+    real_replace = os.replace
+
+    def replace(src_arg, dst_arg):
+        if Path(src_arg) == src:
+            raise OSError(errno.EXDEV, "Invalid cross-device link")
+        return real_replace(src_arg, dst_arg)
+
+    monkeypatch.setattr(runner_module.os, "replace", replace)
+    _publish_file(src, dst)
+    assert dst.read_bytes() == b"converted-data"
+    assert list(dst.parent.glob(".omnifile-publish-*")) == []
+
+
+def _create_job(store: JobStore, job_id: str = "job1") -> None:
+    store.create_job(
+        job_id=job_id,
+        kind="single",
+        target=FormatId.BMP,
+        request_json="{}",
+        allow_lossy=False,
+        overwrite=OverwritePolicy.ERROR,
+        output_dir=None,
+        config_hash=None,
+    )
+    store.add_item(job_id, 0, "input.png", output_path="out.bmp")
+
+
+def test_claim_job_is_atomic_and_refuses_live_or_foreign_owner(
+    tmp_path: Path,
+) -> None:
+    store = JobStore(tmp_path / "jobs.sqlite")
+    try:
+        _create_job(store)
+        store.update_job("job1", status=JobStatus.INTERRUPTED)
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        try:
+            claimed = store.claim_job(
+                "job1",
+                owner_pid=child.pid,
+                owner_host=socket.gethostname(),
+                owner_started=None,
+            )
+            assert claimed.status == JobStatus.RUNNING
+            assert claimed.owner_pid == child.pid
+
+            with pytest.raises(UsageError, match="still running"):
+                store.claim_job(
+                    "job1",
+                    owner_pid=os.getpid(),
+                    owner_host=socket.gethostname(),
+                    owner_started=process_start_token(os.getpid()),
+                )
+        finally:
+            child.kill()
+            child.wait(timeout=10)
+        after_death = store.claim_job(
+            "job1",
+            owner_pid=os.getpid(),
+            owner_host=socket.gethostname(),
+            owner_started=process_start_token(os.getpid()),
+        )
+        assert after_death.owner_pid == os.getpid()
+    finally:
+        store.close()
+
+
+def test_recover_respects_foreign_host_and_pid_reuse(tmp_path: Path) -> None:
+    store = JobStore(tmp_path / "jobs.sqlite")
+    host = socket.gethostname()
+    try:
+        _create_job(store, "foreign")
+        store.update_job(
+            "foreign",
+            status=JobStatus.RUNNING,
+            owner_pid=os.getpid(),
+            owner_host="another-host",
+        )
+        assert store.recover() == 0
+        assert store.get_job("foreign").status == JobStatus.RUNNING
+        with pytest.raises(UsageError, match="another host"):
+            store.claim_job(
+                "foreign",
+                owner_pid=os.getpid(),
+                owner_host=host,
+                owner_started=process_start_token(os.getpid()),
+            )
+
+        _create_job(store, "reused")
+        store.update_job(
+            "reused",
+            status=JobStatus.RUNNING,
+            owner_pid=os.getpid(),
+            owner_host=host,
+            owner_started="not-the-real-start-token",
+        )
+        assert store.recover() == 1
+        assert store.get_job("reused").status == JobStatus.INTERRUPTED
+    finally:
+        store.close()
+
+
+def test_orphan_workspace_cleanup_only_touches_owned_dead_markers(
+    settings: Settings, registry, tmp_path: Path
+) -> None:
+    store = JobStore(settings.storage.db_path)
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead.wait(timeout=10)
+    alive = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    host = socket.gethostname()
+    out = tmp_path / "out"
+    out.mkdir()
+    dead_dir = out / ".omnifile-dead"
+    alive_dir = out / ".omnifile-alive"
+    forged_dir = out / ".omnifile-forged"
+    sentinel = out / ".omnifile-sentinel"
+    try:
+
+        def make_dir(path: Path, job_id: str) -> None:
+            path.mkdir()
+            write(
+                path / ".omnifile-workspace.json",
+                json.dumps(
+                    {"schema_version": 1, "job_id": job_id, "path": str(path.resolve())}
+                ),
+            )
+            write(path / "work.txt", "data")
+
+        make_dir(dead_dir, "deadjob")
+        make_dir(alive_dir, "livejob")
+        make_dir(forged_dir, "declared-job")
+        sentinel.mkdir()
+        write(sentinel / "keep.txt", "keep")
+        write(
+            forged_dir / ".omnifile-workspace.json",
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "job_id": "other",
+                    "path": str(forged_dir.resolve()),
+                }
+            ),
+        )
+        store.add_workspace(
+            "deadjob",
+            str(dead_dir.resolve()),
+            seq=0,
+            owner_pid=dead.pid,
+            owner_host=host,
+            owner_started=None,
+        )
+        store.add_workspace(
+            "livejob",
+            str(alive_dir.resolve()),
+            seq=0,
+            owner_pid=alive.pid,
+            owner_host=host,
+            owner_started=None,
+        )
+        store.add_workspace(
+            "declared-job",
+            str(forged_dir.resolve()),
+            seq=0,
+            owner_pid=dead.pid,
+            owner_host=host,
+            owner_started=None,
+        )
+        store.close()
+        with JobManager(settings, registry=registry):
+            pass
+        assert not dead_dir.exists()
+        assert alive_dir.is_dir()
+        assert forged_dir.is_dir()
+        assert sentinel.is_dir()
+    finally:
+        alive.kill()
+        alive.wait(timeout=10)
+
+
+FAKE_7Z = """#!{python}
+import pathlib, sys
+mode = sys.argv[1]
+src = pathlib.Path(sys.argv[-1])
+text = src.read_bytes().decode("ascii", "ignore")
+if mode == "l":
+    print("Path = ok.txt")
+    print("Size = 5")
+    print("Packed Size = 5")
+    print("Attributes = A")
+    print()
+    if "ENC" in text:
+        print("Path = secret.txt")
+        print("Size = 5")
+        print("Encrypted = +")
+        print()
+    if "EVIL" in text:
+        print("Path = ../evil.txt")
+        print("Size = 5")
+        print("Packed Size = 5")
+        print()
+    if "LINK" in text:
+        print("Path = link")
+        print("Size = 5")
+        print("Symbolic Link = target")
+        print()
+elif mode == "x":
+    if "EVIL" in text:
+        pathlib.Path({sentinel!r}).write_text("x")
+    out = next(a[2:] for a in sys.argv if a.startswith("-o"))
+    target = pathlib.Path(out)
+    target.mkdir(parents=True, exist_ok=True)
+    name, payload = ("extra.txt", "other") if "DIFF" in text else ("ok.txt", "hello")
+    (target / name).write_text(payload, encoding="utf-8")
+elif mode == "t":
+    sys.exit(0 if "VALID" in text else 2)
+"""
+
+
+def _fake_7z(tmp_path: Path, sentinel: Path) -> Path:
+    tool = tmp_path / "7z"
+    tool.write_text(
+        FAKE_7Z.format(python=sys.executable, sentinel=str(sentinel)),
+        encoding="utf-8",
+    )
+    tool.chmod(0o755)
+    return tool
+
+
+def _seven_zip_settings(tmp_path: Path, tool: Path) -> Settings:
+    return Settings(
+        tools={"seven_zip": str(tool)},
+        storage={
+            "db_path": str(tmp_path / "state.sqlite"),
+            "artifacts_dir": str(tmp_path / "artifacts"),
+            "probe_cache_ttl_seconds": 0,
+        },
+        resources={"timeout_seconds": 30.0, "probe_timeout_seconds": 10.0},
+    )
+
+
+@pytest.mark.skipif(os.name == "nt", reason="fake 7z uses a Python shebang")
+def test_7z_preflight_rejects_unsafe_or_mismatched_extraction(
+    tmp_path: Path, registry
+) -> None:
+    sentinel = tmp_path / "INVOKED"
+    tool = _fake_7z(tmp_path, sentinel)
+    settings = _seven_zip_settings(tmp_path, tool)
+    with JobManager(settings) as manager:
+        src = tmp_path / "in.7z"
+        src.write_bytes(b"7z\xbc\xaf\x27\x1cEVIL")
+        result = manager.run_file(request(src, "zip", tmp_path / "out.zip"))
+        assert result.status == JobStatus.FAILED
+        assert result.errors[0].code == "SECURITY_VIOLATION"
+        assert not sentinel.exists()
+        assert not (tmp_path / "evil.txt").exists()
+        assert not (tmp_path / "out.zip").exists()
+
+        for marker, expected in (
+            (b"7z\xbc\xaf\x27\x1cENC", "UNSUPPORTED_FORMAT"),
+            (b"7z\xbc\xaf\x27\x1cLINK", "SECURITY_VIOLATION"),
+            (b"7z\xbc\xaf\x27\x1cDIFF", "CONVERSION_FAILED"),
+        ):
+            src.write_bytes(marker)
+            result = manager.run_file(request(src, "zip", tmp_path / "out.zip"))
+            assert result.status != JobStatus.SUCCEEDED
+            assert result.errors[0].code == expected
+            assert not (tmp_path / "out.zip").exists()
+
+        src.write_bytes(b"7z\xbc\xaf\x27\x1cVALID")
+        out = tmp_path / "ok.zip"
+        result = manager.run_file(request(src, "zip", out))
+        assert result.status == JobStatus.SUCCEEDED, result.errors
+        with zipfile.ZipFile(out) as archive:
+            assert archive.read("ok.txt") == b"hello"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="fake 7z uses a Python shebang")
+def test_7z_verify_uses_tool_and_never_claims_reopen_from_magic_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tool = _fake_7z(tmp_path, tmp_path / "sentinel")
+    bad = tmp_path / "bad.7z"
+    bad.write_bytes(b"7z\xbc\xaf\x27\x1cBAD")
+    good = tmp_path / "good.7z"
+    good.write_bytes(b"7z\xbc\xaf\x27\x1cVALID")
+
+    monkeypatch.setenv("PATH", str(tmp_path))
+    bad_result = verify_file(bad)
+    assert bad_result.passed is False
+    good_result = verify_file(good)
+    assert good_result.passed is True
+    assert good_result.level.value == "reopen"
+    assert tool.is_file()
+
+    monkeypatch.setenv("PATH", "")
+    magic_only = verify_file(bad)
+    assert magic_only.passed is True
+    assert magic_only.level.value == "magic"
+    assert "magic only" in magic_only.details["note"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX process-group check")
+def test_run_tool_kills_leftover_grandchild_after_parent_exit(tmp_path: Path) -> None:
+    from omnifile.adapters.base import run_tool
+
+    pid_file = tmp_path / "child.pid"
+    script = (
+        "import subprocess, sys\n"
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+        f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+        "print('parent done', flush=True)\n"
+    )
+    run = run_tool([sys.executable, "-c", script], timeout=10)
+    assert "parent done" in run.stdout
+    child_pid = int(pid_file.read_text())
+    deadline = time.monotonic() + 5
+    alive = True
+    while time.monotonic() < deadline:
+        try:
+            os.kill(child_pid, 0)
+        except ProcessLookupError:
+            alive = False
+            break
+        time.sleep(0.05)
+    if alive:
+        stat_path = Path(f"/proc/{child_pid}/stat")
+        if stat_path.is_file():
+            alive = stat_path.read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    assert alive is False
+
+
+def test_windows_console_error_uses_utf8_without_traceback(tmp_path: Path) -> None:
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = "cp1252"
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "omnifile",
+            "--config",
+            str(tmp_path / "no.toml"),
+            "doctor",
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=env,
+        timeout=60,
+    )
+    assert completed.returncode == 2
+    payload = json.loads(completed.stdout)
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "CONFIG_ERROR"

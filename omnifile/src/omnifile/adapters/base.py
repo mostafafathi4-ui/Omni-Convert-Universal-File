@@ -210,26 +210,49 @@ def _read_bounded(stream: Any, holder: list[bytes], limit: int) -> None:
         holder.append(b"".join(chunks))
 
 
-def _terminate_process_tree(proc: subprocess.Popen[Any]) -> None:
+def _windows_creationflags() -> int:
+    """Hide console windows and isolate the child group on Windows."""
+    new_group = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+    no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    return int(new_group | no_window)
+
+
+def _taskkill_command(pid: int, *, system_root: str | None = None) -> list[str]:
+    """Build the Windows process-tree kill command with a trusted path."""
+    root = system_root or os.environ.get("SYSTEMROOT") or os.environ.get("WINDIR")
+    if root:
+        trusted = Path(root) / "System32" / "taskkill.exe"
+        if trusted.is_file():
+            return [str(trusted), "/PID", str(pid), "/T", "/F"]
+    return ["taskkill", "/PID", str(pid), "/T", "/F"]
+
+
+def _terminate_process_tree(
+    proc: subprocess.Popen[Any], *, pgid: int | None = None
+) -> None:
     """Stop the process and its children. Never uses a shell."""
-    if proc.poll() is not None:
-        return
     if os.name == "nt":  # pragma: no cover - Windows path
-        with suppress(OSError, subprocess.SubprocessError):
-            subprocess.run(  # noqa: S603
-                ["taskkill", "/PID", str(proc.pid), "/T", "/F"],  # noqa: S607
-                capture_output=True,
-                timeout=15,
-                check=False,
-            )
+        if proc.poll() is None:
+            with suppress(OSError, subprocess.SubprocessError):
+                subprocess.run(  # noqa: S603
+                    _taskkill_command(proc.pid),
+                    capture_output=True,
+                    timeout=15,
+                    check=False,
+                )
         with suppress(OSError):
             proc.kill()
         with suppress(subprocess.TimeoutExpired):
             proc.wait(timeout=5)
         return
-    try:
-        pgid = os.getpgid(proc.pid)
-    except ProcessLookupError:
+    if pgid is None:
+        try:
+            pgid = os.getpgid(proc.pid)
+        except ProcessLookupError:
+            return
+    if proc.poll() is not None:
+        with suppress(ProcessLookupError, PermissionError, OSError):
+            os.killpg(pgid, signal.SIGKILL)
         return
     with suppress(ProcessLookupError):
         os.killpg(pgid, signal.SIGTERM)
@@ -276,7 +299,7 @@ def run_tool(
         "env": env,
     }
     if os.name == "nt":  # pragma: no cover - Windows path
-        popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+        popen_kwargs["creationflags"] = _windows_creationflags()
     else:
         popen_kwargs["start_new_session"] = True
     try:
@@ -296,17 +319,21 @@ def run_tool(
     )
     out_thread.start()
     err_thread.start()
+    pgid: int | None = None
+    if os.name != "nt":
+        with suppress(ProcessLookupError, OSError):
+            pgid = os.getpgid(proc.pid)
     deadline = started + timeout
     try:
         while True:
             if cancel is not None and cancel.is_set():
-                _terminate_process_tree(proc)
+                _terminate_process_tree(proc, pgid=pgid)
                 raise CancelledError(
                     "Tool run was cancelled.", details={"tool": argv[0]}
                 )
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                _terminate_process_tree(proc)
+                _terminate_process_tree(proc, pgid=pgid)
                 raise ToolTimeoutError(
                     f"Tool timed out after {timeout:.1f}s: {argv[0]}",
                     details={"tool": argv[0], "timeout_seconds": timeout},
@@ -318,7 +345,11 @@ def run_tool(
                 continue
     finally:
         if proc.poll() is None:
-            _terminate_process_tree(proc)
+            _terminate_process_tree(proc, pgid=pgid)
+        elif pgid is not None:
+            # The parent exited early; stop children that still hold pipes.
+            with suppress(ProcessLookupError, PermissionError, OSError):
+                os.killpg(pgid, signal.SIGKILL)
         out_thread.join(timeout=5)
         err_thread.join(timeout=5)
     stdout = (out_holder[0] if out_holder else b"").decode("utf-8", "replace")

@@ -138,6 +138,11 @@ def test_unicode_spaces_and_shell_characters_in_filenames(
 
 def test_long_unicode_path(tmp_path: Path) -> None:
     deep = tmp_path
+    if os.name == "nt":
+        # Python on Windows needs the extended-length prefix for >260 chars.
+        resolved = str(deep.resolve())
+        if not resolved.startswith("\\\\?\\"):
+            deep = Path("\\\\?\\" + resolved)
     for index in range(6):
         deep = deep / (f"پوشه بسیار طولانی شماره {index} " * 2)
     deep.mkdir(parents=True, exist_ok=True)

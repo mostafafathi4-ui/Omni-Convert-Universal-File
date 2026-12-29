@@ -145,29 +145,36 @@ class AppPaths:
     artifacts_dir: Path
 
 
-def default_paths() -> AppPaths:
-    """Return config, cache and data paths for the current operating system."""
+def default_paths(platform_name: str | None = None) -> AppPaths:
+    """Return config, cache and data paths for the current operating system.
+
+    ``platform_name`` lets tests select a platform contract on any host
+    (``nt``, ``darwin`` or ``posix``); production calls leave it as None.
+    """
     home = Path.home()
-    if os.name == "nt":
-        config_base = Path(os.environ.get("APPDATA") or home / "AppData" / "Roaming")
-        local_base = Path(os.environ.get("LOCALAPPDATA") or home / "AppData" / "Local")
+    env = os.environ
+    if platform_name is None:
+        if os.name == "nt":
+            platform_name = "nt"
+        elif sys.platform == "darwin":
+            platform_name = "darwin"
+        else:
+            platform_name = "posix"
+    if platform_name == "nt":
+        config_base = Path(env.get("APPDATA") or (home / "AppData" / "Roaming"))
+        local_base = Path(env.get("LOCALAPPDATA") or (home / "AppData" / "Local"))
         config_dir = config_base / "omnifile"
         cache_dir = local_base / "omnifile" / "cache"
         data_dir = local_base / "omnifile"
-    elif sys.platform == "darwin":
+    elif platform_name == "darwin":
         config_dir = home / "Library" / "Application Support" / "omnifile"
         cache_dir = home / "Library" / "Caches" / "omnifile"
         data_dir = home / "Library" / "Application Support" / "omnifile"
     else:
-        config_dir = (
-            Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config") / "omnifile"
-        )
-        cache_dir = (
-            Path(os.environ.get("XDG_CACHE_HOME") or home / ".cache") / "omnifile"
-        )
+        config_dir = Path(env.get("XDG_CONFIG_HOME") or (home / ".config")) / "omnifile"
+        cache_dir = Path(env.get("XDG_CACHE_HOME") or (home / ".cache")) / "omnifile"
         data_dir = (
-            Path(os.environ.get("XDG_DATA_HOME") or home / ".local" / "share")
-            / "omnifile"
+            Path(env.get("XDG_DATA_HOME") or (home / ".local" / "share")) / "omnifile"
         )
     return AppPaths(
         config_dir=config_dir,

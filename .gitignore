@@ -465,3 +465,6 @@ artifacts/corpus/
 
 # OmniFile build output
 omnifile/dist/
+
+# Raw test evidence (large, local only)
+artifacts/test-reports/

@@ -96,51 +96,190 @@ MIGRATIONS: list[tuple[int, str]] = [
         ALTER TABLE jobs ADD COLUMN owner_host TEXT;
         """,
     ),
+    (
+        3,
+        """
+        ALTER TABLE jobs ADD COLUMN owner_started TEXT;
+        CREATE TABLE IF NOT EXISTS workspaces (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            job_id TEXT NOT NULL,
+            item_seq INTEGER,
+            path TEXT NOT NULL UNIQUE,
+            owner_pid INTEGER,
+            owner_host TEXT,
+            owner_started TEXT,
+            created_at TEXT NOT NULL
+        );
+        """,
+    ),
 ]
+
+
+WINDOWS_ERROR_ACCESS_DENIED = 5
 
 
 def now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+class _WinKernel32:
+    """Typed ctypes boundary for the Windows process checks."""
+
+    def __init__(self) -> None:
+        import ctypes
+        from ctypes import wintypes
+
+        self.ctypes = ctypes
+        self.wintypes = wintypes
+        win_dll = getattr(ctypes, "WinDLL")  # noqa: B009 - Windows only
+        self.api = win_dll("kernel32", use_last_error=True)
+        self.api.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        self.api.OpenProcess.restype = wintypes.HANDLE
+        self.api.GetExitCodeProcess.argtypes = [
+            wintypes.HANDLE,
+            ctypes.POINTER(wintypes.DWORD),
+        ]
+        self.api.GetExitCodeProcess.restype = wintypes.BOOL
+        self.api.GetProcessTimes.argtypes = [
+            wintypes.HANDLE,
+            ctypes.POINTER(wintypes.FILETIME),
+            ctypes.POINTER(wintypes.FILETIME),
+            ctypes.POINTER(wintypes.FILETIME),
+            ctypes.POINTER(wintypes.FILETIME),
+        ]
+        self.api.GetProcessTimes.restype = wintypes.BOOL
+        self.api.CloseHandle.argtypes = [wintypes.HANDLE]
+        self.api.CloseHandle.restype = wintypes.BOOL
+        self.api.GetLastError = getattr(ctypes, "get_last_error")  # noqa: B009
+
+    def __getattr__(self, name: str):
+        return getattr(self.api, name)
+
+
+def _windows_process_info(pid: int, kernel32=None) -> tuple[bool, str | None]:
+    """Return (alive, creation token) for a Windows PID.
+
+    Access denied or an unknown API error counts as alive: another process must
+    never take over a job that may still run under a stronger user.
+    """
+    if kernel32 is None:
+        kernel32 = _WinKernel32()
+    ctypes = kernel32.ctypes
+    wintypes = kernel32.wintypes
+    process_query_limited_information = 0x1000
+    still_active = 259
+    handle = kernel32.OpenProcess(process_query_limited_information, False, pid)
+    if not handle:
+        if kernel32.GetLastError() == WINDOWS_ERROR_ACCESS_DENIED:
+            return True, None
+        return False, None
+    try:
+        code = wintypes.DWORD()
+        if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+            return kernel32.GetLastError() == WINDOWS_ERROR_ACCESS_DENIED, None
+        if code.value != still_active:
+            return False, None
+        created = wintypes.FILETIME()
+        exited = wintypes.FILETIME()
+        kernel = wintypes.FILETIME()
+        user = wintypes.FILETIME()
+        if not kernel32.GetProcessTimes(
+            handle,
+            ctypes.byref(created),
+            ctypes.byref(exited),
+            ctypes.byref(kernel),
+            ctypes.byref(user),
+        ):
+            return True, None
+        token = (int(created.dwHighDateTime) << 32) | int(created.dwLowDateTime)
+        return True, str(token)
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def _posix_process_info(pid: int) -> tuple[bool, str | None]:
+    stat_path = Path(f"/proc/{pid}/stat")
+    try:
+        text = stat_path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        # No procfs (or the process exited). Fall back to the signal probe.
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False, None
+        except PermissionError:
+            return True, None
+        except OSError:
+            return False, None
+        return True, None
+    try:
+        fields = text.rsplit(")", 1)[1].split()
+    except IndexError:
+        return True, None
+    if fields and fields[0] == "Z":
+        return False, None
+    token = fields[19] if len(fields) > 19 else None
+    return True, token
+
+
+def process_info(pid: int, kernel32=None) -> tuple[bool, str | None]:
+    """Return (process is alive, start token) for the current OS."""
+    if pid <= 0:
+        return False, None
+    if os.name == "nt":
+        return _windows_process_info(pid, kernel32=kernel32)
+    return _posix_process_info(pid)
+
+
+def process_start_token(pid: int) -> str | None:
+    return process_info(pid)[1]
+
+
 def _pid_alive(pid: int) -> bool:
     """Return True when a process with this PID exists on this machine."""
-    if pid <= 0:
-        return False
-    if os.name == "nt":  # pragma: no cover - Windows path
-        import ctypes
+    return process_info(pid)[0]
 
-        process_query_limited_information = 0x1000
-        still_active = 259
-        kernel32 = ctypes.windll.kernel32
-        handle = kernel32.OpenProcess(process_query_limited_information, False, pid)
-        if not handle:
-            return False
-        try:
-            code = ctypes.c_ulong()
-            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
-                return False
-            return code.value == still_active
-        finally:
-            kernel32.CloseHandle(handle)
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
+
+def _same_host(first: str | None, second: str | None) -> bool:
+    if not first or not second:
         return True
-    except OSError:
-        return False
-    return True
+    left = first.rstrip(".").split(".", 1)[0].casefold()
+    right = second.rstrip(".").split(".", 1)[0].casefold()
+    return left == right
 
 
-def job_owner_alive(owner_pid: int | None, owner_host: str | None) -> bool:
-    """Return True when the recorded owner process can still be running."""
+def job_owner_state(
+    owner_pid: int | None,
+    owner_host: str | None,
+    owner_started: str | None = None,
+) -> str:
+    """Return 'alive', 'dead' or 'unknown' for a recorded job owner.
+
+    A different host or an unreadable owner is 'unknown' and must not be
+    treated as dead, so no process takes over a job that can still run.
+    """
     if owner_pid is None:
-        return False
-    if owner_host and owner_host != socket.gethostname():
-        return False
-    return _pid_alive(int(owner_pid))
+        return "dead"
+    if not _same_host(owner_host, socket.gethostname()):
+        return "unknown"
+    alive, current_start = process_info(int(owner_pid))
+    if not alive:
+        return "dead"
+    if owner_started and current_start and owner_started != current_start:
+        # The PID was reused by a different process.
+        return "dead"
+    if owner_started and current_start is None:
+        return "unknown"
+    return "alive"
+
+
+def job_owner_alive(
+    owner_pid: int | None,
+    owner_host: str | None,
+    owner_started: str | None = None,
+) -> bool:
+    """Return True when the offered owner token is still the live owner."""
+    return job_owner_state(owner_pid, owner_host, owner_started) != "dead"
 
 
 class JobStore:
@@ -202,24 +341,26 @@ class JobStore:
         A job that records a live owner process on this machine is left alone,
         so a second CLI process cannot interrupt an active conversion.
         """
-        rows = self._conn.execute(
-            "SELECT id, owner_pid, owner_host FROM jobs WHERE status IN (?, ?)",
-            (JobStatus.RUNNING.value, JobStatus.VERIFYING.value),
-        ).fetchall()
-        stale = [
-            row["id"]
-            for row in rows
-            if not job_owner_alive(row["owner_pid"], row["owner_host"])
-        ]
-        if not stale:
-            return 0
-        stamp = now_iso()
-        placeholders = ",".join("?" for _ in stale)
-        job_sql = (
-            f"UPDATE jobs SET status = ?, updated_at = ? WHERE id IN ({placeholders})"  # noqa: S608 - placeholders only
-        )
-        item_sql = f"UPDATE job_items SET status = ?, updated_at = ? WHERE status IN (?, ?) AND job_id IN ({placeholders})"  # noqa: S608 - placeholders only
         with self._tx():
+            rows = self._conn.execute(
+                "SELECT id, owner_pid, owner_host, owner_started FROM jobs "
+                "WHERE status IN (?, ?)",
+                (JobStatus.RUNNING.value, JobStatus.VERIFYING.value),
+            ).fetchall()
+            stale = [
+                row["id"]
+                for row in rows
+                if job_owner_state(
+                    row["owner_pid"], row["owner_host"], row["owner_started"]
+                )
+                == "dead"
+            ]
+            if not stale:
+                return 0
+            stamp = now_iso()
+            placeholders = ",".join("?" for _ in stale)
+            job_sql = f"UPDATE jobs SET status = ?, updated_at = ? WHERE id IN ({placeholders})"  # noqa: S608 - placeholders only
+            item_sql = f"UPDATE job_items SET status = ?, updated_at = ? WHERE status IN (?, ?) AND job_id IN ({placeholders})"  # noqa: S608 - placeholders only
             self._conn.execute(job_sql, (JobStatus.INTERRUPTED.value, stamp, *stale))
             self._conn.execute(
                 item_sql,
@@ -232,6 +373,105 @@ class JobStore:
                 ),
             )
         return len(stale)
+
+    def claim_job(
+        self,
+        job_id: str,
+        *,
+        owner_pid: int,
+        owner_host: str,
+        owner_started: str | None,
+    ) -> JobRecord:
+        """Atomically claim a job for this process for resume.
+
+        Runs inside one BEGIN IMMEDIATE transaction. Exactly one process can
+        claim a resumable job. A live, unknown or foreign owner is never
+        overwritten.
+        """
+        with self._tx():
+            row = self._conn.execute(
+                "SELECT * FROM jobs WHERE id = ?", (job_id,)
+            ).fetchone()
+            if row is None:
+                raise UsageError(f"Job not found: {job_id}")
+            status = JobStatus(row["status"])
+            same_owner = (
+                row["owner_pid"] == owner_pid
+                and row["owner_host"] == owner_host
+                and row["owner_started"] == owner_started
+            )
+            if status in (JobStatus.RUNNING, JobStatus.VERIFYING) and not same_owner:
+                state = job_owner_state(
+                    row["owner_pid"], row["owner_host"], row["owner_started"]
+                )
+                if state != "dead":
+                    if state == "alive":
+                        reason = "still running in another process"
+                    else:
+                        reason = "owned by another host or by a process that cannot be checked"
+                    raise UsageError(
+                        f"Job {job_id} is {reason}. Wait for it or cancel it first.",
+                        details={
+                            "job_id": job_id,
+                            "owner_pid": row["owner_pid"],
+                            "owner_state": state,
+                        },
+                    )
+            stamp = now_iso()
+            self._conn.execute(
+                "UPDATE jobs SET status = ?, cancel_requested = 0, owner_pid = ?, "
+                "owner_host = ?, owner_started = ?, updated_at = ? WHERE id = ?",
+                (
+                    JobStatus.RUNNING.value,
+                    owner_pid,
+                    owner_host,
+                    owner_started,
+                    stamp,
+                    job_id,
+                ),
+            )
+        record = self.get_job(job_id)
+        if record is None:  # pragma: no cover - defensive
+            raise UsageError(f"Job not found: {job_id}")
+        return record
+
+    # Workspaces
+    def add_workspace(
+        self,
+        job_id: str,
+        path: str,
+        *,
+        seq: int | None,
+        owner_pid: int,
+        owner_host: str,
+        owner_started: str | None,
+    ) -> None:
+        with self._tx():
+            self._conn.execute(
+                "INSERT OR REPLACE INTO workspaces(job_id, item_seq, path, owner_pid, "
+                "owner_host, owner_started, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    job_id,
+                    seq,
+                    path,
+                    owner_pid,
+                    owner_host,
+                    owner_started,
+                    now_iso(),
+                ),
+            )
+
+    def remove_workspace(self, path: str) -> None:
+        with self._tx():
+            self._conn.execute("DELETE FROM workspaces WHERE path = ?", (path,))
+
+    def list_workspaces(self) -> list[dict]:
+        rows = self._conn.execute("SELECT * FROM workspaces").fetchall()
+        return [dict(row) for row in rows]
+
+    def remove_workspace_by_id(self, workspace_id: int) -> None:
+        with self._tx():
+            self._conn.execute("DELETE FROM workspaces WHERE id = ?", (workspace_id,))
 
     # Jobs
     def create_job(
@@ -247,14 +487,15 @@ class JobStore:
         config_hash: str | None,
         owner_pid: int | None = None,
         owner_host: str | None = None,
+        owner_started: str | None = None,
     ) -> JobRecord:
         stamp = now_iso()
         with self._tx():
             self._conn.execute(
                 "INSERT INTO jobs(id, kind, status, target, request_json, allow_lossy, "
                 "overwrite, output_dir, created_at, updated_at, config_hash, "
-                "owner_pid, owner_host) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "owner_pid, owner_host, owner_started) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     job_id,
                     kind,
@@ -269,6 +510,7 @@ class JobStore:
                     config_hash,
                     owner_pid,
                     owner_host,
+                    owner_started,
                 ),
             )
         record = self.get_job(job_id)
@@ -298,6 +540,7 @@ class JobStore:
             error=row["error"],
             owner_pid=row["owner_pid"],
             owner_host=row["owner_host"],
+            owner_started=row["owner_started"],
         )
 
     def get_job(self, job_id: str) -> JobRecord | None:
@@ -329,6 +572,7 @@ class JobStore:
             "config_hash",
             "owner_pid",
             "owner_host",
+            "owner_started",
         }
         updates = {key: value for key, value in fields.items() if key in allowed}
         if not updates:

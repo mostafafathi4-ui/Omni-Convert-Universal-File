@@ -160,14 +160,17 @@ def test_e2e_image_inspect_convert_verify_jobs_and_entry_point(
     assert (out.parent / "photo (1).bmp").read_bytes().startswith(b"BM")
 
     # The installed console script uses the same code.
-    console = Path(sys.executable).with_name("omnifile")
-    assert console.is_file(), "console script was not installed in the venv"
+    scripts_dir = Path(sys.executable).parent
+    candidates = [scripts_dir / "omnifile.exe", scripts_dir / "omnifile"]
+    console = next((path for path in candidates if path.is_file()), None)
+    assert console is not None, "console script was not installed in the venv"
     completed = subprocess.run(
         [str(console), "--config", str(cli.config), "doctor", "--json"],
         cwd=tmp_path,
         env=cli.env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         timeout=120,
     )
     assert completed.returncode == 0, completed.stderr

@@ -63,7 +63,12 @@ from omnifile.planner import (
     plan_route,
 )
 from omnifile.registry import CapabilityRegistry
-from omnifile.store import JobStore, job_owner_alive, now_iso
+from omnifile.store import (
+    JobStore,
+    job_owner_state,
+    now_iso,
+    process_start_token,
+)
 from omnifile.verify import sha256_file
 
 _ALIAS_FORMATS = {
@@ -102,6 +107,17 @@ def _translate_fs_error(
             f"Path is too long for Windows: {target}. Use a shorter output folder.",
             details={"path": target, "winerror": winerror, "error": str(exc)},
         )
+    if winerror == 19:
+        return OutputAccessDeniedError(
+            f"Cannot write {target}: the location is write-protected or read-only. "
+            "Choose a writable output folder.",
+            details={"path": target, "winerror": winerror, "error": str(exc)},
+        )
+    if winerror == 112:
+        return DiskFullError(
+            f"Cannot write {target}: the disk is full. Free space and retry.",
+            details={"path": target, "winerror": winerror, "error": str(exc)},
+        )
     if exc.errno == errno.ENAMETOOLONG:
         return PathTooLongError(
             f"Path is too long: {target}. Use a shorter output folder or file name.",
@@ -123,6 +139,51 @@ def _translate_fs_error(
             details={"path": target, "errno": exc.errno, "error": str(exc)},
         )
     return None
+
+
+def _norm_path(path: Path | str) -> str:
+    """Normalize a path for equality checks (case-insensitive on Windows)."""
+    return os.path.normcase(os.path.abspath(str(path)))
+
+
+def _owner_identity() -> tuple[int, str, str | None]:
+    pid = os.getpid()
+    return pid, socket.gethostname(), process_start_token(pid)
+
+
+def _rmtree_quiet(path: Path) -> None:
+    """Remove a workspace even when a file is read-only (Windows)."""
+    if not path.exists() or path.is_symlink():
+        return
+
+    def _clear_readonly(func, name: str, _exc: BaseException) -> None:
+        try:
+            os.chmod(name, 0o700)
+            func(name)
+        except OSError:
+            pass
+
+    shutil.rmtree(path, onexc=_clear_readonly)
+
+
+def _publish_file(src: Path, dst: Path) -> None:
+    """Move a finished output into place, including across volumes."""
+    try:
+        os.replace(src, dst)
+        return
+    except OSError as exc:
+        cross_device = exc.errno == errno.EXDEV or getattr(exc, "winerror", None) == 17
+        if not cross_device:
+            raise
+    tmp = dst.with_name(f".omnifile-publish-{uuid.uuid4().hex[:10]}.tmp")
+    try:
+        shutil.copyfile(src, tmp)
+        with tmp.open("rb") as handle:
+            os.fsync(handle.fileno())
+        os.replace(tmp, dst)
+    finally:
+        if tmp.exists():
+            tmp.unlink(missing_ok=True)
 
 
 @dataclass
@@ -167,9 +228,11 @@ def _check_allowed_roots(path: Path, roots: list[str] | None) -> None:
     if not roots:
         return
     resolved = path.expanduser().resolve()
+    resolved_key = _norm_path(resolved)
     for root in roots:
         root_path = Path(root).expanduser().resolve()
-        if resolved == root_path or root_path in resolved.parents:
+        root_key = _norm_path(root_path)
+        if resolved_key == root_key or resolved_key.startswith(root_key + os.sep):
             return
     raise SecurityError(
         "Path is outside the configured allowed roots.",
@@ -200,6 +263,7 @@ class JobManager:
         self.store = store or JobStore(db_path)
         if store is None:
             self.store.recover()
+            self._cleanup_orphan_workspaces()
         self.registry = registry or CapabilityRegistry(settings, use_cache=use_cache)
         self.registry.probe_all()
         # Adapters used for execution take their options from this manager's
@@ -216,6 +280,42 @@ class JobManager:
             adapter.release()
         if self._owns_store:
             self.store.close()
+
+    def _cleanup_orphan_workspaces(self) -> None:
+        """Remove workspaces recorded in the store whose owner is dead."""
+        for record in self.store.list_workspaces():
+            state = job_owner_state(
+                record["owner_pid"], record["owner_host"], record["owner_started"]
+            )
+            if state != "dead":
+                continue
+            path = Path(record["path"])
+            try:
+                resolved = path.resolve()
+            except OSError:
+                continue
+            if (
+                not resolved.name.startswith(".omnifile-")
+                or not resolved.is_dir()
+                or path.is_symlink()
+                or (hasattr(path, "is_junction") and path.is_junction())
+            ):
+                continue
+            marker = resolved / ".omnifile-workspace.json"
+            try:
+                meta = json.loads(marker.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if (
+                not isinstance(meta, dict)
+                or meta.get("schema_version") != 1
+                or meta.get("job_id") != record["job_id"]
+                or meta.get("path") != str(resolved)
+            ):
+                continue
+            _rmtree_quiet(resolved)
+            if not resolved.exists():
+                self.store.remove_workspace_by_id(int(record["id"]))
 
     def _sleep_with_cancel(self, delay: float, cancel: CancelToken) -> None:
         deadline = time.monotonic() + delay
@@ -325,7 +425,7 @@ class JobManager:
             out = input_path.parent / f"{input_path.stem}.{ext}"
         out = out.resolve()
         input_resolved = input_path.expanduser().resolve()
-        if out == input_resolved:
+        if _norm_path(out) == _norm_path(input_resolved):
             raise SecurityError(
                 "Output path equals the input path; refusing to overwrite the input."
             )
@@ -440,10 +540,38 @@ class JobManager:
             workspace = Path(
                 tempfile.mkdtemp(prefix=".omnifile-", dir=str(workspace_parent))
             )
+            owner_pid, owner_host, owner_started = _owner_identity()
+            workspace_path = str(workspace.resolve())
+            marker = workspace / ".omnifile-workspace.json"
+            marker.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "job_id": job_id,
+                        "seq": seq,
+                        "path": workspace_path,
+                        "owner_pid": owner_pid,
+                        "owner_host": owner_host,
+                        "owner_started": owner_started,
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            self.store.add_workspace(
+                job_id,
+                workspace_path,
+                seq=seq,
+                owner_pid=owner_pid,
+                owner_host=owner_host,
+                owner_started=owner_started,
+            )
         except OSError as exc:
             translated = _translate_fs_error(exc, workspace_parent)
             if translated is not None:
                 raise translated from exc
+            raise
+        except Exception:
             raise
         warnings: list[WarningInfo] = list(detection_warnings)
         engine_metadata: dict[str, Any] = {}
@@ -612,7 +740,7 @@ class JobManager:
                             details={"path": str(dest)},
                         )
                 try:
-                    os.replace(current, dest)
+                    _publish_file(current, dest)
                 except OSError as exc:
                     translated = _translate_fs_error(exc, dest)
                     if translated is not None:
@@ -653,7 +781,7 @@ class JobManager:
                                 details={"path": str(aux_dest)},
                             )
                     try:
-                        os.replace(resolved, aux_dest)
+                        _publish_file(resolved, aux_dest)
                     except OSError as exc:
                         translated = _translate_fs_error(exc, aux_dest)
                         if translated is not None:
@@ -749,7 +877,11 @@ class JobManager:
             return result
         finally:
             if not self.settings.conversion.keep_temp:
-                shutil.rmtree(workspace, ignore_errors=True)
+                _rmtree_quiet(workspace)
+                if not workspace.exists():
+                    self.store.remove_workspace(workspace_path)
+            else:
+                self.store.remove_workspace(workspace_path)
 
     @staticmethod
     def _error_result(
@@ -836,6 +968,7 @@ class JobManager:
             ),
             owner_pid=os.getpid(),
             owner_host=socket.gethostname(),
+            owner_started=process_start_token(os.getpid()),
         )
         self.store.add_item(
             job_id,
@@ -1033,7 +1166,7 @@ class JobManager:
             raise UsageError(f"Input directory not found: {in_dir}")
         _check_allowed_roots(in_dir, self.settings.security.allowed_roots)
         _check_allowed_roots(out_dir, self.settings.security.allowed_roots)
-        if in_dir == out_dir:
+        if _norm_path(in_dir) == _norm_path(out_dir):
             raise SecurityError(
                 "Output directory must be different from the input directory."
             )
@@ -1061,6 +1194,7 @@ class JobManager:
             config_hash=self._config_hash(target, options, allow_lossy),
             owner_pid=os.getpid(),
             owner_host=socket.gethostname(),
+            owner_started=process_start_token(os.getpid()),
         )
         ext = extension_for(target)
         used_outputs: set[Path] = set()
@@ -1165,22 +1299,21 @@ class JobManager:
         job = self.store.get_job(job_id)
         if job is None:
             raise UsageError(f"Job not found: {job_id}")
-        if job.status in (JobStatus.RUNNING, JobStatus.VERIFYING) and job_owner_alive(
-            job.owner_pid, job.owner_host
-        ):
-            raise UsageError(
-                f"Job {job_id} is still running in another process. "
-                "Wait for it or cancel it first.",
-                details={"job_id": job_id, "owner_pid": job.owner_pid},
-            )
         self._check_resume_compatibility(job)
         base = ConversionRequest.model_validate(self.store.get_request_json(job_id))
         items = self.store.get_items(job_id)
         if not items:
             raise UsageError(f"Job has no items: {job_id}")
-        if job.kind == "single":
-            return self._resume_single(job, base, items[0])
-        return self._resume_batch(job, base, items)
+        owner_pid, owner_host, owner_started = _owner_identity()
+        claimed = self.store.claim_job(
+            job_id,
+            owner_pid=owner_pid,
+            owner_host=owner_host,
+            owner_started=owner_started,
+        )
+        if claimed.kind == "single":
+            return self._resume_single(claimed, base, items[0])
+        return self._resume_batch(claimed, base, items)
 
     def _resume_single(self, job, base, item) -> ConversionResult:
         job_id = job.id
@@ -1213,12 +1346,14 @@ class JobManager:
                     "current_sha256": current_sha,
                 },
             )
+        owner_pid, owner_host, owner_started = _owner_identity()
         self.store.update_job(
             job_id,
             status=JobStatus.RUNNING,
             cancel_requested=0,
-            owner_pid=os.getpid(),
-            owner_host=socket.gethostname(),
+            owner_pid=owner_pid,
+            owner_host=owner_host,
+            owner_started=owner_started,
         )
         self.store.update_item(job_id, item.seq, status=JobStatus.RUNNING)
         self.store.bump_attempts(job_id, item.seq)
@@ -1239,12 +1374,14 @@ class JobManager:
         job_id = job.id
         out_dir = Path(job.output_dir or Path(items[0].input_path).parent)
         results: list[ConversionResult] = []
+        owner_pid, owner_host, owner_started = _owner_identity()
         self.store.update_job(
             job_id,
             status=JobStatus.RUNNING,
             cancel_requested=0,
-            owner_pid=os.getpid(),
-            owner_host=socket.gethostname(),
+            owner_pid=owner_pid,
+            owner_host=owner_host,
+            owner_started=owner_started,
         )
         cancel = self._make_cancel_token(job_id)
         interrupted = False

@@ -310,6 +310,7 @@ class JobRecord(_Model):
     error: str | None = None
     owner_pid: int | None = None
     owner_host: str | None = None
+    owner_started: str | None = None
 
 
 class JobItemRecord(_Model):

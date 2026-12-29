@@ -106,6 +106,7 @@ def verify_file(path: str | Path) -> VerifyResult:
         return result
     family = get_spec(fmt).family
     result.family = family
+    seven_tool = None
     try:
         if family == FormatFamily.IMAGE:
             from PIL import Image
@@ -140,17 +141,42 @@ def verify_file(path: str | Path) -> VerifyResult:
                     if bad is not None:
                         raise ValueError(f"corrupt ZIP member: {bad}")
             elif fmt == FormatId.SEVEN_ZIP:
-                head = p.open("rb").read(6)
+                with p.open("rb") as handle:
+                    head = handle.read(6)
                 if not head.startswith(b"7z\xbc\xaf\x27\x1c"):
                     raise ValueError("missing 7z signature")
-                result.details["note"] = "7z magic only (7z binary not used)"
+                from omnifile.adapters.base import resolve_executable, run_tool
+
+                seven_tool = resolve_executable(None, ("7z", "7za", "7zz"))
+                if seven_tool is None:
+                    result.level = ValidationLevel.MAGIC
+                    result.passed = True
+                    result.details["note"] = (
+                        "7z magic only (7z binary is not installed)"
+                    )
+                else:
+                    run_tool(
+                        [
+                            str(seven_tool),
+                            "t",
+                            "-bd",
+                            "-mmt=1",
+                            "--",
+                            str(p.resolve()),
+                        ],
+                        timeout=120.0,
+                    )
+                    result.level = ValidationLevel.REOPEN
+                    result.passed = True
+                    result.details["note"] = "7z test passed"
             else:
                 import tarfile
 
                 with tarfile.open(p, mode="r:*") as archive:
                     result.details["members"] = len(archive.getnames())
-            result.level = ValidationLevel.REOPEN
-            result.passed = True
+            if fmt != FormatId.SEVEN_ZIP or seven_tool is not None:
+                result.level = ValidationLevel.REOPEN
+                result.passed = True
         elif family in (FormatFamily.AUDIO, FormatFamily.VIDEO):
             result.level = ValidationLevel.MAGIC
             result.passed = True

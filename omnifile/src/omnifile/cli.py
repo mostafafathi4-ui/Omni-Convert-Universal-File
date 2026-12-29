@@ -11,6 +11,7 @@ import json
 import platform
 import shutil
 import sys
+from contextlib import suppress
 from importlib import metadata
 from pathlib import Path
 from typing import Any
@@ -717,7 +718,18 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _use_utf8_console() -> None:
+    """Make redirected stdout/stderr UTF-8 on Windows and other consoles."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        with suppress(ValueError, OSError):
+            reconfigure(encoding="utf-8", errors="backslashreplace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _use_utf8_console()
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

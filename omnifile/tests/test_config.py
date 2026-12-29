@@ -96,11 +96,31 @@ def test_default_paths_are_under_user_dirs(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
-    monkeypatch.setattr("omnifile.config.sys.platform", "linux")
-    paths = default_paths()
+    paths = default_paths(platform_name="posix")
     assert paths.config_file == tmp_path / "cfg" / "omnifile" / "config.toml"
     assert paths.cache_dir == tmp_path / "cache" / "omnifile"
     assert paths.data_dir == tmp_path / "data" / "omnifile"
+
+
+def test_windows_default_paths_use_appdata_and_localappdata(
+    tmp_path: Path, monkeypatch
+) -> None:
+    roaming = tmp_path / "Roaming"
+    local = tmp_path / "Local"
+    monkeypatch.setenv("APPDATA", str(roaming))
+    monkeypatch.setenv("LOCALAPPDATA", str(local))
+    paths = default_paths(platform_name="nt")
+    assert paths.config_file == roaming / "omnifile" / "config.toml"
+    assert paths.cache_dir == local / "omnifile" / "cache"
+    assert paths.data_dir == local / "omnifile"
+    assert paths.artifacts_dir == local / "omnifile" / "artifacts"
+
+
+def test_macos_default_paths(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("omnifile.config.Path.home", lambda: tmp_path)
+    paths = default_paths(platform_name="darwin")
+    assert paths.config_dir == tmp_path / "Library" / "Application Support" / "omnifile"
+    assert paths.cache_dir == tmp_path / "Library" / "Caches" / "omnifile"
 
 
 def test_settings_to_dict_is_json_serializable() -> None:
