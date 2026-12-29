@@ -573,6 +573,21 @@ add("H17-T03", "PASSED",
     "", "README documents offline wheelhouse commands; no lock change",
     "pip download -r <uv export> --dest /tmp/omni-wheelhouse; pip install --no-index --find-links ... ")
 
+CI_RUN4 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52630202220 (edf0c74e, all 6 jobs success)"
+EV_CI4 = "artifacts/test-reports/ci/edf0c74e/"
+add("H18-T01", "IN_PROGRESS",
+    "CI run 52630202220 (edf0c74e): all 6 jobs success — base ubuntu 259 tests, 0 failed, 21 skipped; base windows 259 tests, 0 failed, 33 skipped; tools-linux and tools-windows success; build ubuntu; wheel-windows clean-venv lifecycle. Optional OCR/model lane is not in CI (about 500 MB model download); OCR lane is reproducible via scripts/provision_ocr.sh.",
+    ".github/workflows/omnifile-ci.yml; " + CI_RUN4 + "; " + EV_CI4,
+    "Optional OCR/model lane not added to CI.")
+add("H19-T01", "IN_PROGRESS",
+    "Candidate edf0c74e: Ubuntu and Windows Server CI 259 tests, 0 failed (21/33 skipped); Linux host full lane 257+2 tests on 30bf1e81 with FFmpeg/7z/Pandoc; OCR real-tools lane 5 passed/3 skipped on Linux; offline wheelhouse install passed on Linux x86_64; full route matrix 434/434. Windows 10/11 desktop, LibreOffice/Calibre/ImageMagick, coverage target and Pillow advisory remain open.",
+    EV_CI4 + "; " + EV_LANE3 + "; " + EV_OCR + "; " + EV_OFFLINE + "; " + CI_RUN4,
+    "Required native Win10/11 lanes, coverage target and remaining optional tools are not available.")
+add("H19-T05", "PASSED",
+    "Code/tests commit edf0c74e pushed to chat branch and main; CI run 52630202220 6/6 jobs success; docs/ledger follow-up commit pushed and synced with main; git diff --check clean; secret scan on product paths zero findings; no secrets/VM images/large artifacts committed; no tag/release created.",
+    "docs/reports/readiness/RESUME.md; git log; " + CI_RUN4,
+    "", "", "git diff --check; git status --short; detect-secrets scan")
+
 
 def parse_plan() -> list[dict]:
     text = PLAN.read_text(encoding="utf-8")

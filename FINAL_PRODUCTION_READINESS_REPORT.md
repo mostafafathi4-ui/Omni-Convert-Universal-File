@@ -1,34 +1,37 @@
 # OmniFile Engine — Final Production Readiness Report
 
-Date: 2026-12-29 (UTC), third readiness pass
+Date: 2026-12-29 (UTC), fourth readiness pass
 Plan: [MASTER_PRODUCTION_READINESS_PLAN.md](MASTER_PRODUCTION_READINESS_PLAN.md)
-Candidate commit: `30bf1e81` on `freebuff/41ee5608e33fffa80a00ae96`
+Candidate commit: `edf0c74e` on `freebuff/41ee5608e33fffa80a00ae96`
 (baseline `2b758006`).
 Repository: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File
-Final CI run: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52616033069
+Final CI run: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52630202220
 (completed `success`, all 6 jobs).
 
 ## 1. Verdict
 
-**Overall: NOT_READY for general production release.** Linux host, Ubuntu CI
-and native Windows Server 2025 CI lanes pass 257 tests each (0 failed),
-including real FFmpeg/7z/Pandoc tools and the 434/434 route matrix. Linux and
-Windows wheel/sdist install lifecycles pass. Windows 10 and Windows 11
-desktop gates (G3, G4) are **BLOCKED** and not verified. Coverage
-(87.78%/77.22% Linux host, 84.16%/71.78% Ubuntu CI, 83.71%/71.25% Windows
-Server) is below 95%/90%, and OCR/Persian quality, remaining real tools,
-Windows Job Objects and a Pillow advisory fix remain open. See
+**Overall: NOT_READY for general production release.** Ubuntu CI and native
+Windows Server 2025 CI lanes pass 259 tests each (0 failed) on `edf0c74e`,
+including the full route matrix and wheel lifecycle. Linux host full lane
+passed 257 tests on `30bf1e81` plus 2 new category tests that pass locally and
+in CI. Linux and Windows wheel/sdist install lifecycles pass, and the Linux
+x86_64 offline wheelhouse install passed without network. The optional OCR
+lane runs real Tesseract/OCRmyPDF/Docling/RapidOCR tests on Linux (5 passed)
+with synthetic CER/WER. Windows 10 and Windows 11 desktop gates (G3, G4) are
+**BLOCKED** and not verified. Coverage (87.78%/77.22% Linux host, 84.16%/71.78%
+Ubuntu CI, 83.71%/71.25% Windows Server) is below 95%/90%, and remaining real
+tools, Windows Job Objects and a Pillow advisory fix remain open. See
 [RELEASE_GATE.json](docs/reports/readiness/RELEASE_GATE.json).
 
 | System | Status | Basis |
 | --- | --- | --- |
-| Linux host + Ubuntu CI | READY_WITH_LIMITATIONS | Host tools lane: 257 passed / 6 skipped / 87.78% line / 77.22% branch; SIMULATED_WINDOWS 67 passed; Ubuntu CI base 257/0/21 (84.16%/71.78%); tools-linux 257/0/6; route matrix 434/434 passed, 0 problems |
-| Windows Server 2025 CI (`windows-latest`) | READY_WITH_LIMITATIONS | Base 257/0/33 (83.71%/71.25%); tools-windows (FFmpeg 9.1, 7zip 26.6.0, Pandoc 3.15) 257/0/19 and route matrix 434/434 passed; wheel-windows clean venv with Persian+space path, convert/batch/verify/report, sdist install and uninstall/reinstall passed. **Not Windows 10/11 desktop.** |
+| Linux host + Ubuntu CI | READY_WITH_LIMITATIONS | Host tools lane (30bf1e81): 257 passed / 6 skipped / 87.78% line / 77.22% branch; SIMULATED_WINDOWS 67 passed; Ubuntu CI base (edf0c74e) 259/0/21 (84.16%/71.78%); tools-linux success; route matrix 434/434 passed, 0 problems; OCR real-tools lane on Linux 5 passed / 3 skipped |
+| Windows Server 2025 CI (`windows-latest`) | READY_WITH_LIMITATIONS | Base (edf0c74e) 259/0/33 (83.71%/71.25%); tools-windows success; route matrix 434/434; wheel-windows clean venv with Persian+space path, convert/batch/verify/report, sdist install and uninstall/reinstall passed. **Not Windows 10/11 desktop.** |
 | Windows 10 desktop (G3) | BLOCKED / UNVERIFIED | No native host; see section 8 |
 | Windows 11 desktop (G4) | BLOCKED / UNVERIFIED | No native host; see section 8 |
 | Wine lane | FAILED | `wineboot` hangs under gVisor; no Windows result claimed |
 
-## 2. Changes in this pass (commit `30bf1e81`)
+## 2. Changes in this pass (commit `edf0c74e`, on top of `30bf1e81`)
 
 1. **Concurrency and owner tests (H05-T01)** — new `tests/test_concurrency.py`:
    two-process `spawn` barrier race for `claim_job` (exactly one winner, loser
@@ -67,19 +70,41 @@ Windows Job Objects and a Pillow advisory fix remain open. See
    [PACKAGING.md](docs/reports/readiness/PACKAGING.md). Offline wheelhouse
    install was not tested.
 
+7. **OCR lane (H09-T01..T05)** — added `requirements-ocr.txt` and
+   `scripts/provision_ocr.sh` (conda-forge tesseract 5.5.6 + OCRmyPDF 17.16.0,
+   separate venv with torch 2.16.0+cpu, docling-ibm-models 4.0.6, rapidocr
+   3.10.1, onnxruntime 1.32.0). Real-tool tests: 5 passed, 3 skipped on Linux.
+   Synthetic multilingual corpus with ground truth: eng Docling 0.034 CER /
+   0.042 WER, eng OCRmyPDF 0.000 WER, eng RapidOCR 0.014 CER, fas Docling 0.020
+   CER, fas OCRmyPDF 0.429 CER, ara about 0.65 CER on both backends. Model IDs,
+   revisions, SHA-256, licenses, cache, opt-in download and offline cached run
+   are recorded in [OCR_LANE.md](docs/reports/readiness/OCR_LANE.md). Limits:
+   synthetic printed single-page text only; no handwriting/low-quality/table
+   claims; no CI OCR lane (large model download).
+8. **Category coverage map (H14-T05)** — [TEST_CATEGORY_MAP.md](docs/reports/readiness/TEST_CATEGORY_MAP.md)
+   maps property, differential, metamorphic, round-trip, schema, stateful,
+   pairwise and random-order tests; added metamorphic extension-detection and
+   all-24-permutations planner-order tests (21 passed in 1.20 s).
+9. **Offline wheelhouse (H17-T03)** — `pip download` from the frozen export
+   built 61 wheels (100 MB); `pip install --no-index --find-links` in a clean
+   venv with space+Persian path passed doctor/inspect/convert/verify/batch/
+   report from site-packages. Linux x86_64 only.
+
 Earlier-pass work (multi-file publish rollback, cross-platform fake tools,
 route matrix, Atheris fuzz, soak/RLIMIT, benchmark/profile, SBOM) remains in
 place.
 
-## 3. Test and quality results (candidate `30bf1e81`)
+## 3. Test and quality results (candidate `edf0c74e`; full lane baseline `30bf1e81`)
 
 | Platform / lane | Tests | Passed | Failed | Skipped | Coverage | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | Linux host tools (FFmpeg 7.0.2, 7z 25.01, Pandoc 3.1.11.1) | 257 | 257 | 0 | 6 | 87.78% line (4295/4893) / 77.22% branch (1319/1708) | `artifacts/test-reports/30bf1e81/linux-x86_64/linux-base/20261229T211856Z/` |
 | SIMULATED_WINDOWS contracts | 67 | 67 | 0 | 0 | — | `artifacts/test-reports/30bf1e81/linux-x86_64/simulated-windows/20261229T211856Z/` |
-| Ubuntu CI base | 257 | 257 | 0 | 21 | 84.16% line (4118/4893) / 71.78% branch (1226/1708) | `artifacts/test-reports/ci/30bf1e81/ubuntu-test/` |
-| Ubuntu CI tools-linux | 257 | 257 | 0 | 6 | — | `artifacts/test-reports/ci/30bf1e81/linux-tools/`; route matrix 434/434 |
-| Windows Server 2025 CI base | 257 | 257 | 0 | 33 | 83.71% line (4096/4893) / 71.25% branch (1217/1708) | `artifacts/test-reports/ci/30bf1e81/win-test/` |
+| Ubuntu CI base | 259 | 259 | 0 | 21 | 84.16% line (4118/4893) / 71.78% branch (1226/1708) | `artifacts/test-reports/ci/edf0c74e/ubuntu-test/` |
+| Ubuntu CI tools-linux | 259 | 259 | 0 | 6 | — | CI run 52630202220 tools-linux job success; route matrix 434/434 on 30bf1e81 |
+| Windows Server 2025 CI base | 259 | 259 | 0 | 33 | 83.71% line (4096/4893) / 71.25% branch (1217/1708) | `artifacts/test-reports/ci/edf0c74e/win-test/` |
+| Linux OCR real-tools lane (venv `/tmp/omni-ocr-venv`) | 8 | 5 | 0 | 3 | — | `artifacts/test-reports/ocr/20261229/real-tools.log`; `real-tools-junit.xml` |
+| Linux content/OCR contract selection | 32 | 32 | 0 | 0 | — | `artifacts/test-reports/ocr/20261229/content-ocr.log` |
 | Windows Server 2025 CI tools | 257 | 257 | 0 | 19 | — | `artifacts/test-reports/ci/30bf1e81/win-tools/`; route matrix 434/434 |
 
 Capabilities (`doctor --json` with FFmpeg, 7z, Pandoc): 434 — 242 supported,
@@ -115,12 +140,13 @@ a whole-codebase mutation score.
 
 - Coverage below the 95% line / 90% branch target on every lane.
 - Mutation check limited to 20 selected critical mutants.
-- OCR/Persian/Arabic not provisioned; no CER/WER claim.
-- Real LibreOffice, Calibre, OCRmyPDF, Tesseract and OCR models absent on all
-  lanes; ImageMagick probe reports unavailable on CI; HEIC/AVIF delegates not
-  verified.
-- Offline wheelhouse install not tested (`uv --offline` from cache failed to
-  resolve docling-slim).
+- OCR quality measured only on a synthetic printed corpus (eng/fas/ara);
+  Arabic tessdata_fast is poor (CER about 0.65); handwriting, low-quality,
+  rotation, multi-column, tables and reading order were not benchmarked. The
+  OCR lane is Linux-only and not in CI.
+- Real LibreOffice, Calibre, ImageMagick and HEIC/AVIF delegates remain absent
+  on tested lanes; Windows offline wheelhouse not tested.
+- Offline wheelhouse install passed on Linux x86_64 only.
 - Windows Job Objects not implemented; runtime memory/disk quota for 7z not
   enforced; Windows 10/11 native long-path/UNC/junction/locked-file/CMD tests
   missing.
@@ -132,14 +158,21 @@ a whole-codebase mutation score.
 
 ## 7. CI and evidence
 
-- Final CI run `52616033069` on `30bf1e81`: 6/6 jobs success — base ubuntu,
-  base windows, tools-linux, tools-windows, build ubuntu, wheel-windows.
+- Final CI run `52630202220` on `edf0c74e`: 6/6 jobs success — base ubuntu
+  (259 tests, 0 failed, 21 skipped), base windows (259, 0 failed, 33 skipped),
+  tools-linux, tools-windows, build ubuntu, wheel-windows.
+- Prior CI run `52616033069` on `30bf1e81`: 6/6 jobs success (full local lane
+  257 passed / 6 skipped and route matrix artifacts).
 - Raw local evidence (not committed): `artifacts/test-reports/`
   - `30bf1e81/linux-x86_64/{linux-base,simulated-windows}/20261229T211856Z/`
   - `mutation/mutation-20261229c.json`, `mutation/mutation-20261229.json`
   - `security/20261229/{bandit,detect-secrets,pip-audit}.json`
   - `packaging/20261229/` (build.json, smoke JSON, lifecycle.log)
   - `ci/30bf1e81/{ubuntu-test,win-test,linux-tools,win-tools,dist-windows}/`
+  - `ci/edf0c74e/{ubuntu-test,win-test,dist,dist-windows}/`
+  - `ocr/20261229/` (real-tools JUnit/log, corpus-run results, models.sha256,
+    offline-model-check.log, category.log, content-ocr.log)
+  - `packaging/offline-wheelhouse-20261229/` (wheelhouse hashes, offline smoke)
 - Committed reports: [ROUTE_MATRIX.md](docs/reports/readiness/ROUTE_MATRIX.md),
   [COMPATIBILITY_MATRIX.md](docs/reports/readiness/COMPATIBILITY_MATRIX.md),
   [INVENTORY.md](docs/reports/readiness/INVENTORY.md),
@@ -151,13 +184,14 @@ a whole-codebase mutation score.
   [TASK_LEDGER.jsonl](docs/reports/readiness/TASK_LEDGER.jsonl),
   `H00.md`..`H19.md`, `artifacts/bench/*`, `docs/oss/SBOM.md`.
 
-## 8. Newly passed tasks in this pass (on top of prior 36)
+## 8. Newly passed tasks
 
-H05-T01, H14-T01, H14-T03, H17-T01, H17-T02, H19-T05. H13-T03 moved from
-"not re-run" to a fresh documented audit and stays IN_PROGRESS only because
-Pillow has no fixed release. H17-T03 stays IN_PROGRESS because offline
-wheelhouse install is not tested. Ledger counts are in
-[TASK_LEDGER.jsonl](docs/reports/readiness/TASK_LEDGER.jsonl).
+Third pass: H05-T01, H14-T01, H14-T03, H17-T01, H17-T02, H19-T05. Fourth
+pass: H09-T01, H09-T02, H09-T03, H09-T04, H09-T05, H14-T05, H17-T03. Ledger
+counts: **49 PASSED, 41 IN_PROGRESS, 0 PENDING, 3 BLOCKED, 1 FAILED, 1 N/A**
+in [TASK_LEDGER.jsonl](docs/reports/readiness/TASK_LEDGER.jsonl). H13-T03
+stays IN_PROGRESS only because Pillow has no fixed release. H18-T01 stays
+IN_PROGRESS because the optional OCR/model lane is not in CI.
 
 ## 9. Blocked items and alternatives tried
 
@@ -166,9 +200,9 @@ wheelhouse install is not tested. Ledger counts are in
    and no legal Windows ISO/license. Wine 12/8 hung in `wineboot`. GitHub
    Windows Server 2025 passes but is not a desktop substitute; no self-hosted
    runner or Windows PC.
-2. **Remaining real tools and OCR models** — LibreOffice, Calibre, OCRmyPDF,
-   Tesseract, ImageMagick delegates and Torch/model weights are absent on all
-   lanes.
+2. **Remaining real tools** — LibreOffice, Calibre and ImageMagick are absent
+   on tested lanes; HEIC/AVIF delegates are not verified. OCR tools and models
+   were provisioned in a separate Linux-only lane (not in CI).
 3. **Pillow advisory** — no fixed release exists; lock unchanged.
 4. **Coverage target** — below 95%/90%.
 5. **Human visual review P07-T04-S02** — outstanding; the agent cannot sign it.

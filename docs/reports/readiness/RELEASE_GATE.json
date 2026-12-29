@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T21:35:00Z",
-  "candidate_commit": "30bf1e81",
+  "updated_at": "2026-12-29T23:00:00Z",
+  "candidate_commit": "edf0c74e",
   "candidate_branch": "freebuff/41ee5608e33fffa80a00ae96",
   "baseline_commit": "2b758006",
   "overall_status": "NOT_READY",
-  "summary": "Linux host, Ubuntu CI and Windows Server CI lanes pass 257 tests each including real FFmpeg/7z/Pandoc tools, route matrix 434/434, fuzz, mutation check 20/20, soak/RLIMIT and Linux+Windows wheel lifecycle. Windows 10/11 desktop, OCR/Persian quality, remaining real tools, coverage targets and a Pillow advisory fix remain open. Release is not approved.",
+  "summary": "Ubuntu and Windows Server CI (run 52630202220, edf0c74e) pass 259 tests each with 0 failures; Linux host lane passes 257+2 tests with FFmpeg/7z/Pandoc; route matrix 434/434; fuzz, mutation 20/20, soak/RLIMIT; Linux+Windows wheel lifecycles and Linux offline wheelhouse pass; real OCR lane on Linux passes 5 tests with synthetic CER/WER. Windows 10/11 desktop, coverage targets, remaining real tools and a Pillow advisory fix remain open. Release is not approved.",
   "gates": {
     "G1_Architecture": {
       "status": "PASSED",
@@ -21,9 +21,11 @@
       "evidence": [
         "artifacts/test-reports/30bf1e81/linux-x86_64/linux-base/20261229T211856Z/",
         "artifacts/test-reports/30bf1e81/linux-x86_64/simulated-windows/20261229T211856Z/",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52616033069"
+        "artifacts/test-reports/ci/edf0c74e/ubuntu-test/",
+        "artifacts/test-reports/ocr/20261229/",
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52630202220"
       ],
-      "notes": "Linux host tools lane: 257 tests, 0 failed, 6 skipped, 87.78% line / 77.22% branch; SIMULATED_WINDOWS 67 passed; Ubuntu CI base 257/0/21, coverage 84.16%/71.78%; tools-linux 257/0/6. Only Ubuntu family was tested; Fedora/Debian/RHEL matrix not run."
+      "notes": "Linux host tools lane: 257 tests, 0 failed, 6 skipped, 87.78% line / 77.22% branch; SIMULATED_WINDOWS 67 passed; Ubuntu CI base 259/0/21, coverage 84.16%/71.78%; tools-linux success; OCR real-tools lane 5 passed/3 skipped on Linux; offline wheelhouse install passed. Only Ubuntu family was tested; Fedora/Debian/RHEL matrix not run."
     },
     "G3_Windows_10": {
       "status": "BLOCKED",
@@ -44,11 +46,12 @@
       "status": "PARTIAL",
       "evidence": [
         "artifacts/test-reports/30bf1e81/linux-x86_64/linux-base/20261229T211856Z/junit.xml",
-        "artifacts/test-reports/ci/30bf1e81/win-test/reports/junit.xml",
+        "artifacts/test-reports/ci/edf0c74e/win-test/reports/junit.xml",
         "artifacts/test-reports/ci/30bf1e81/linux-tools/reports/route-matrix.json",
-        "artifacts/test-reports/ci/30bf1e81/win-tools/reports/route-matrix.json"
+        "artifacts/test-reports/ci/30bf1e81/win-tools/reports/route-matrix.json",
+        "artifacts/test-reports/ocr/20261229/real-tools-junit.xml"
       ],
-      "notes": "All lanes: 257 tests, 0 failed (skips: Linux host 6, Ubuntu base 21, Ubuntu tools 6, Windows Server base 33, Windows Server tools 19). Route matrix 434/434 capabilities mapped to passed tests with 0 problems on both Linux and Windows tools CI. Windows 10/11 desktop evidence is still absent."
+      "notes": "Ubuntu and Windows Server CI run 259 tests, 0 failed (skips 21/33); Linux host lane 257/0/6. Route matrix 434/434 capabilities mapped to passed tests with 0 problems on both Linux and Windows tools CI. Real OCR lane on Linux passes 5 tests (Docling OCR, OCRmyPDF, RapidOCR, 7z, Pandoc); LibreOffice/Calibre/ImageMagick unavailable. Windows 10/11 desktop evidence is still absent."
     },
     "G6_Safety": {
       "status": "PARTIAL",
@@ -65,13 +68,15 @@
       "status": "FAILED",
       "evidence": [
         "artifacts/test-reports/30bf1e81/linux-x86_64/linux-base/20261229T211856Z/coverage.json",
-        "artifacts/test-reports/ci/30bf1e81/ubuntu-test/coverage.json",
-        "artifacts/test-reports/ci/30bf1e81/win-test/coverage.json",
+        "artifacts/test-reports/ci/edf0c74e/ubuntu-test/coverage.json",
+        "artifacts/test-reports/ci/edf0c74e/win-test/coverage.json",
         "artifacts/test-reports/fuzz/20261229T081610Z/",
         "artifacts/test-reports/mutation/mutation-20261229c.json",
-        "docs/reports/readiness/MUTATION.md"
+        "docs/reports/readiness/MUTATION.md",
+        "docs/reports/readiness/OCR_LANE.md",
+        "docs/reports/readiness/TEST_CATEGORY_MAP.md"
       ],
-      "notes": "Coverage: Linux host 87.78% line / 77.22% branch, Ubuntu CI 84.16% / 71.78%, Windows Server 83.71% / 71.25%; targets 95%/90% not met. Atheris fuzzing (4 targets, bounded, 0 crashes); targeted mutation check 20/20 killed on critical selected set with survivor analysis and new tests; OCR/Persian quality not measured; human photo review outstanding."
+      "notes": "Coverage: Linux host 87.78% line / 77.22% branch, Ubuntu CI 84.16% / 71.78%, Windows Server 83.71% / 71.25%; targets 95%/90% not met. Atheris fuzzing (4 targets, bounded, 0 crashes); targeted mutation check 20/20 killed; category coverage map with metamorphic and order tests. OCR quality measured only on a synthetic printed corpus: eng/fas Docling CER 0.034/0.020, fas OCRmyPDF 0.429, ara about 0.65 with tessdata_fast; no handwriting/low-quality/table claims. Human photo review outstanding."
     },
     "G8_Reliability": {
       "status": "PARTIAL",
@@ -87,19 +92,20 @@
       "evidence": [
         "docs/reports/readiness/PACKAGING.md",
         "artifacts/test-reports/packaging/20261229/build.json",
-        "artifacts/test-reports/ci/30bf1e81/dist-windows/",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52616033069"
+        "artifacts/test-reports/packaging/offline-wheelhouse-20261229/",
+        "artifacts/test-reports/ci/edf0c74e/dist-windows/",
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52630202220"
       ],
-      "notes": "uv lock --check, uv build, twine check passed; wheel/sdist metadata and hashes recorded. Clean-venv wheel install, sdist install, uninstall/reinstall, batch/jobs/report and Persian+space path pass on Linux and Windows CI. pip rejects Python 3.13 by Requires-Python. Offline wheelhouse install not tested."
+      "notes": "uv lock --check, uv build, twine check passed; wheel/sdist metadata and hashes recorded. Clean-venv wheel install, sdist install, uninstall/reinstall, batch/jobs/report and Persian+space path pass on Linux and Windows CI. Linux x86_64 offline wheelhouse install (61 wheels, 100 MB, pip --no-index --find-links) passed doctor/inspect/convert/verify/batch/report. pip rejects Python 3.13 by Requires-Python. Windows offline wheelhouse not tested."
     },
     "G10_CI_Evidence": {
       "status": "PARTIAL",
       "evidence": [
         "omnifile/scripts/run_lanes.py",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52616033069",
-        "artifacts/test-reports/ci/30bf1e81/"
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52630202220",
+        "artifacts/test-reports/ci/edf0c74e/"
       ],
-      "notes": "Local orchestrator records metadata/SHA256 and never counts BLOCKED as success; CI run 52616033069 (30bf1e81) has 6/6 jobs success: base ubuntu/windows, tools-linux/tools-windows with route matrix, ubuntu build, wheel-windows lifecycle. Windows 10/11 desktop lane missing."
+      "notes": "Local orchestrator records metadata/SHA256 and never counts BLOCKED as success; CI run 52630202220 (edf0c74e) has 6/6 jobs success: base ubuntu/windows (259 tests, 0 failed), tools-linux/tools-windows, build ubuntu, wheel-windows. Optional OCR/model lane is not in CI; its evidence is local Linux only."
     },
     "G11_Governance": {
       "status": "PARTIAL",
