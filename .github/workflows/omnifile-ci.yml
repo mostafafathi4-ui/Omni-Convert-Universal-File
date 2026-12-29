@@ -69,10 +69,9 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $env:PYTHONUTF8 = "1"
-          .\.venv\Scripts\omnifile.exe --version 2>$null
-          .\.venv\Scripts\omnifile.exe doctor --json | Out-File -Encoding utf8 smoke\doctor-ps51.json
+          & .\.venv\Scripts\omnifile.exe doctor --json | Out-File -Encoding utf8 smoke\doctor-ps51.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          .\.venv\Scripts\omnifile.exe convert smoke\in.png --to png -o smoke\ps51.png --overwrite-policy overwrite --json | Out-File -Encoding utf8 smoke\convert-ps51.json
+          & .\.venv\Scripts\omnifile.exe convert smoke\in.png --to png -o smoke\ps51.png --overwrite-policy overwrite --json | Out-File -Encoding utf8 smoke\convert-ps51.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Write-Output "PowerShell 5.1 smoke ok"
       - name: Upload test reports

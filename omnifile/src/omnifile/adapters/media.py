@@ -98,7 +98,8 @@ _CONTAINER_LIST_RE = re.compile(r"^\s*[D ]?E?\s+(\S+)\s+")
 # Real filter rows include the input->output signature (for example V->V).
 _FILTER_RE = re.compile(r"^\s*[T.][S.][C.]?\s+([A-Za-z0-9_]+)\s+\S*->")
 _CODEC_NAME_RE = re.compile(r"^[A-Za-z0-9_]+$")
-_LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11"
+# loudnorm emits 76800-sample frames; FLAC rejects blocks over 65535, so re-chunk.
+_LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11,asetnsamples=n=4096:p=0"
 
 
 def _audio_lossiness(source: FormatId, target: FormatId) -> Lossiness:

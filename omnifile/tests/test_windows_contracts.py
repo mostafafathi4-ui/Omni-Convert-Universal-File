@@ -549,6 +549,13 @@ def test_run_tool_kills_leftover_grandchild_after_parent_exit(tmp_path: Path) ->
     assert alive is False
 
 
+def test_loudnorm_chain_rechunks_frames_for_flac() -> None:
+    from omnifile.adapters.media import _LOUDNORM
+
+    # FFmpeg 9: loudnorm sends 76800-sample frames and FLAC rejects them.
+    assert "asetnsamples=n=4096" in _LOUDNORM
+
+
 def test_ffmpeg_filter_parser_accepts_two_and_three_flag_rows() -> None:
     from omnifile.adapters.media import _FILTER_RE
 
