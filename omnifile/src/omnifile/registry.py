@@ -8,7 +8,10 @@ present but the capability is not covered by automated tests on this machine.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+import sys
 import time
 from pathlib import Path
 
@@ -95,12 +98,30 @@ class CapabilityRegistry:
     def _cache_file(self) -> Path:
         return self.cache_dir / "probes.json"
 
+    def _cache_fingerprint(self) -> str:
+        """Hash the inputs that change tool detection.
+
+        A cache entry is only valid for the same configured tool paths, tool
+        resolution PATH, platform and Docling settings. A changed tool path
+        forces a fresh probe instead of reusing a stale result.
+        """
+        payload = {
+            "tools": self.settings.tools.model_dump(mode="json"),
+            "docling": self.settings.docling.model_dump(mode="json"),
+            "path": os.environ.get("PATH", ""),
+            "platform": sys.platform,
+        }
+        raw = json.dumps(payload, sort_keys=True, ensure_ascii=True)
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
     def _load_cache(self) -> dict[str, dict]:
         try:
             data = json.loads(self._cache_file().read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return {}
         if not isinstance(data, dict) or data.get("schema_version") != SCHEMA_VERSION:
+            return {}
+        if data.get("fingerprint") != self._cache_fingerprint():
             return {}
         adapters = data.get("adapters")
         return adapters if isinstance(adapters, dict) else {}
@@ -110,6 +131,7 @@ class CapabilityRegistry:
             self.cache_dir.mkdir(parents=True, exist_ok=True)
             payload = {
                 "schema_version": SCHEMA_VERSION,
+                "fingerprint": self._cache_fingerprint(),
                 "adapters": {
                     key: {"time": time.time(), "probe": probe.model_dump(mode="json")}
                     for key, probe in self._probes.items()

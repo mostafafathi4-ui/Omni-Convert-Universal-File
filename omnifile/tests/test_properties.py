@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import os
+import socket
 from pathlib import Path
 
+import pytest
 from hypothesis import HealthCheck, given
 from hypothesis import settings as hypothesis_settings
 from hypothesis import strategies as st
@@ -13,7 +16,7 @@ from omnifile.adapters.base import option_bool, option_float, option_int
 from omnifile.detection import detect_format
 from omnifile.errors import ConversionFailedError, SecurityError
 from omnifile.formats import FORMAT_SPECS, extension_for, format_from_name
-from omnifile.models import FormatId
+from omnifile.models import FormatId, JobStatus, WarningInfo
 
 
 @hypothesis_settings(
@@ -59,6 +62,111 @@ def test_every_format_spec_is_self_consistent(fmt: FormatId) -> None:
     assert spec.extensions
     assert extension_for(fmt) == spec.extensions[0]
     assert format_from_name(f"sample.{spec.extensions[0]}") == fmt
+
+
+@hypothesis_settings(max_examples=120, deadline=None)
+@given(
+    raw=st.text(max_size=20),
+    kind=st.sampled_from(["bool", "int", "float"]),
+    use_default=st.booleans(),
+)
+def test_option_parsers_only_raise_conversion_errors(
+    raw: str, kind: str, use_default: bool
+) -> None:
+    options: dict[str, object] = {} if use_default else {"v": raw}
+    try:
+        if kind == "bool":
+            value = option_bool(options, "v")
+            assert isinstance(value, bool)
+        elif kind == "int":
+            value = option_int(options, "v", minimum=-5, maximum=5)
+            assert value is None or (-5 <= value <= 5)
+        else:
+            value = option_float(options, "v", minimum=-1.5)
+            assert value is None or value >= -1.5
+    except ConversionFailedError as exc:
+        assert exc.details.get("option") == "v"
+
+
+@hypothesis_settings(
+    max_examples=60,
+    deadline=None,
+    suppress_health_check=[HealthCheck.function_scoped_fixture],
+)
+@given(
+    data=st.binary(max_size=128),
+    extension=st.sampled_from([".png", ".pdf", ".md", ".json", ".zip", ""]),
+)
+def test_detection_mismatch_warning_matches_content(
+    tmp_path: Path, data: bytes, extension: str
+) -> None:
+    from omnifile.detection import detect_format as detect
+
+    path = tmp_path / f"sample{extension}"
+    path.write_bytes(data)
+    result = detect(path)
+    mismatches = [w for w in result.warnings if w.code == "FORMAT_MISMATCH"]
+    assert not [w for w in result.warnings if not isinstance(w, WarningInfo)]
+    if mismatches:
+        assert result.format is not None
+        assert mismatches[0].details["content"] == result.format.value
+        assert mismatches[0].details["extension"] != result.format.value
+
+
+@hypothesis_settings(
+    max_examples=25,
+    deadline=None,
+    suppress_health_check=[HealthCheck.function_scoped_fixture],
+)
+@given(status=st.sampled_from(list(JobStatus)))
+def test_job_cancel_state_machine_contract(tmp_path: Path, status: JobStatus) -> None:
+    from uuid import uuid4
+
+    from omnifile.models import OverwritePolicy
+    from omnifile.store import JobStore
+
+    job_id = uuid4().hex
+    store = JobStore(tmp_path / f"{job_id}.sqlite")
+    try:
+        store.create_job(
+            job_id=job_id,
+            kind="single",
+            target=FormatId.PNG,
+            request_json="{}",
+            allow_lossy=False,
+            overwrite=OverwritePolicy.ERROR,
+            output_dir=None,
+            config_hash=None,
+        )
+        store.update_job(job_id, status=status)
+        granted = store.request_cancel(job_id)
+        cancellable = status in (
+            JobStatus.QUEUED,
+            JobStatus.RUNNING,
+            JobStatus.VERIFYING,
+        )
+        assert granted is cancellable
+        assert store.is_cancel_requested(job_id) is cancellable
+        claimed = store.claim_job(
+            job_id,
+            owner_pid=os.getpid(),
+            owner_host=socket.gethostname(),
+            owner_started=None,
+        )
+        assert claimed.status == JobStatus.RUNNING
+        assert claimed.cancel_requested is False
+    finally:
+        store.close()
+
+
+def test_bad_numeric_options_keep_the_parse_error_cause() -> None:
+    for call in (
+        lambda: option_int({"n": "abc"}, "n"),
+        lambda: option_float({"x": "fast"}, "x"),
+    ):
+        with pytest.raises(ConversionFailedError) as info:
+            call()
+        assert isinstance(info.value.__cause__, (TypeError, ValueError))
 
 
 def test_option_helpers_parse_text_and_reject_bad_values() -> None:

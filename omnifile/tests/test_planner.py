@@ -172,6 +172,49 @@ def test_tie_break_uses_priority_then_adapter_id() -> None:
     assert second is not None and second.steps[0].adapter_id == "a"
 
 
+def test_direct_lossy_route_needs_explicit_opt_in() -> None:
+    caps = [
+        cap(
+            FormatId.PNG,
+            FormatId.JPG,
+            adapter="direct",
+            lossiness=Lossiness.LOSSY,
+        )
+    ]
+    plan = plan_route(StubRegistry(caps), FormatId.PNG, FormatId.JPG)
+    assert plan is not None
+    assert plan.allowed is False
+    assert "--allow-lossy" in plan.explanation
+    allowed = plan_route(
+        StubRegistry(caps), FormatId.PNG, FormatId.JPG, allow_lossy=True
+    )
+    assert allowed is not None and allowed.allowed is True
+
+
+def test_supported_direct_route_works_without_multistep() -> None:
+    caps = [cap(FormatId.PNG, FormatId.JPG, adapter="direct")]
+    plan = plan_route(
+        StubRegistry(caps),
+        FormatId.PNG,
+        FormatId.JPG,
+        allow_multistep=False,
+    )
+    assert plan is not None
+    assert [step.adapter_id for step in plan.steps] == ["direct"]
+
+
+def test_multistep_route_never_revisits_a_node() -> None:
+    # A round trip back to the source would repeat PNG. No direct self route
+    # exists, so the planner must return None instead of a cyclic walk.
+    caps = [
+        cap(FormatId.PNG, FormatId.BMP, adapter="a"),
+        cap(FormatId.BMP, FormatId.PNG, adapter="b"),
+    ]
+    assert (
+        plan_route(StubRegistry(caps), FormatId.PNG, FormatId.PNG, max_hops=2) is None
+    )
+
+
 def test_lossiness_and_metadata_aggregation() -> None:
     assert aggregate_lossiness([]) == Lossiness.UNKNOWN
     assert aggregate_lossiness([Lossiness.LOSSLESS] * 3) == Lossiness.LOSSLESS

@@ -3,7 +3,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from omnifile.config import Settings
-from omnifile.models import CapabilityStatus, FormatId, Lossiness, OperationKind
+from omnifile.models import (
+    CapabilityStatus,
+    FormatId,
+    Lossiness,
+    MetadataPreservation,
+    OperationKind,
+    ValidationLevel,
+)
 from omnifile.registry import ADAPTER_CLASSES, CapabilityRegistry
 
 
@@ -120,6 +127,188 @@ def test_probe_cache_round_trip(tmp_path: Path) -> None:
     # Force ignores the cache and still produces the same adapter set.
     forced = second.probe_all(force=True)
     assert set(forced) == set(probes)
+
+
+def _counting_adapter(adapter, calls: list[str]):
+    original = adapter.probe
+
+    def counted(*, timeout=None):
+        calls.append(adapter.adapter_id)
+        return original(timeout=timeout)
+
+    adapter.probe = counted
+    return adapter
+
+
+def test_probe_cache_respects_ttl_and_corruption(tmp_path: Path) -> None:
+    import json
+    import time
+
+    from omnifile.adapters.pandoc import PandocAdapter
+
+    cache_dir = tmp_path / "cache"
+    settings = Settings(storage={"probe_cache_ttl_seconds": 3600})
+    calls: list[str] = []
+    adapter = _counting_adapter(PandocAdapter(settings), calls)
+    first = CapabilityRegistry(
+        settings, adapters=[adapter], use_cache=True, cache_dir=cache_dir
+    )
+    first.probe_all()
+    assert len(calls) == 1
+
+    # A fresh entry is reused without a new probe.
+    second_adapter = _counting_adapter(PandocAdapter(settings), calls)
+    second = CapabilityRegistry(
+        settings, adapters=[second_adapter], use_cache=True, cache_dir=cache_dir
+    )
+    second.probe_all()
+    assert len(calls) == 1
+
+    # An expired entry causes a fresh probe.
+    cache_file = cache_dir / "probes.json"
+    payload = json.loads(cache_file.read_text(encoding="utf-8"))
+    for entry in payload["adapters"].values():
+        entry["time"] = time.time() - 7200
+    cache_file.write_text(json.dumps(payload), encoding="utf-8")
+    third_adapter = _counting_adapter(PandocAdapter(settings), calls)
+    third = CapabilityRegistry(
+        settings, adapters=[third_adapter], use_cache=True, cache_dir=cache_dir
+    )
+    third.probe_all()
+    assert len(calls) == 2
+
+    # A corrupt entry is ignored and replaced.
+    payload = json.loads(cache_file.read_text(encoding="utf-8"))
+    payload["adapters"]["pandoc"]["probe"] = {"bad": True}
+    cache_file.write_text(json.dumps(payload), encoding="utf-8")
+    fourth_adapter = _counting_adapter(PandocAdapter(settings), calls)
+    fourth = CapabilityRegistry(
+        settings, adapters=[fourth_adapter], use_cache=True, cache_dir=cache_dir
+    )
+    fourth.probe_all()
+    assert len(calls) == 3
+    repaired = json.loads(cache_file.read_text(encoding="utf-8"))
+    assert "available" in repaired["adapters"]["pandoc"]["probe"]
+
+
+def test_probe_cache_is_invalidated_when_tool_path_changes(tmp_path: Path) -> None:
+    from omnifile.adapters.pandoc import PandocAdapter
+
+    cache_dir = tmp_path / "cache"
+    calls: list[str] = []
+    base = Settings(storage={"probe_cache_ttl_seconds": 3600})
+    adapter = _counting_adapter(PandocAdapter(base), calls)
+    first = CapabilityRegistry(
+        base, adapters=[adapter], use_cache=True, cache_dir=cache_dir
+    )
+    first.probe_all()
+    assert len(calls) == 1
+
+    changed = Settings(
+        tools={"pandoc": str(tmp_path / "missing-pandoc")},
+        storage={"probe_cache_ttl_seconds": 3600},
+    )
+    changed_adapter = _counting_adapter(PandocAdapter(changed), calls)
+    second = CapabilityRegistry(
+        changed, adapters=[changed_adapter], use_cache=True, cache_dir=cache_dir
+    )
+    probe = second.probe_all()["pandoc"]
+    assert len(calls) == 2
+    assert probe.available is False
+    assert probe.path is None or probe.path.endswith("missing-pandoc")
+
+
+def test_conflicting_capabilities_keep_supported_adapter(tmp_path: Path) -> None:
+    from omnifile.adapters.base import Adapter, make_probe
+    from omnifile.models import AdapterProbe, Capability
+
+    class FakeAdapter(Adapter):
+        adapter_id = "fake"
+        display_name = "Fake"
+
+        def probe(self, *, timeout=None) -> AdapterProbe:
+            return make_probe(self.adapter_id, available=True, version="1")
+
+        def capabilities(self, probe: AdapterProbe) -> list[Capability]:
+            return [
+                Capability(
+                    capability_id="fake:png:bmp:binary_conversion",
+                    source_format=FormatId.PNG,
+                    target_format=FormatId.BMP,
+                    adapter_id="fake",
+                    engine="Fake",
+                    operation_kind=OperationKind.BINARY_CONVERSION,
+                    lossiness=Lossiness.LOSSLESS,
+                    metadata_preservation=MetadataPreservation.PARTIAL,
+                    validation_level=ValidationLevel.NONE,
+                    verified=False,
+                    priority=1,
+                )
+            ]
+
+        def convert(self, request, step, ctx):  # pragma: no cover - not called
+            raise NotImplementedError
+
+        def validate(self, path, target, request):  # pragma: no cover - not called
+            raise NotImplementedError
+
+    from omnifile.adapters.image import ImageAdapter
+
+    settings = Settings()
+    registry = CapabilityRegistry(
+        settings, adapters=[FakeAdapter(settings), ImageAdapter(settings)]
+    )
+    caps = _all(registry, FormatId.PNG, FormatId.BMP)
+    assert len(caps) == 1
+    assert caps[0].adapter_id == "pillow"
+    assert caps[0].status == CapabilityStatus.SUPPORTED
+    assert registry.conflicts == [
+        {
+            "kept": "pillow:png:bmp:binary_conversion",
+            "dropped": "fake:png:bmp:binary_conversion",
+        }
+    ]
+
+
+def test_verified_capability_without_test_id_becomes_optional() -> None:
+    from omnifile.adapters.base import Adapter, make_probe
+    from omnifile.models import Capability
+
+    class NoEvidenceAdapter(Adapter):
+        adapter_id = "noevidence"
+        display_name = "No Evidence"
+
+        def probe(self, *, timeout=None):
+            return make_probe(self.adapter_id, available=True, version="1")
+
+        def capabilities(self, probe):
+            return [
+                Capability(
+                    capability_id="noevidence:png:jpg:binary_conversion",
+                    source_format=FormatId.PNG,
+                    target_format=FormatId.JPG,
+                    adapter_id="noevidence",
+                    engine="No Evidence",
+                    operation_kind=OperationKind.BINARY_CONVERSION,
+                    lossiness=Lossiness.LOSSLESS,
+                    metadata_preservation=MetadataPreservation.PARTIAL,
+                    validation_level=ValidationLevel.MAGIC,
+                    verified=True,
+                    test_id=None,
+                )
+            ]
+
+        def convert(self, request, step, ctx):  # pragma: no cover - not called
+            raise NotImplementedError
+
+        def validate(self, path, target, request):  # pragma: no cover - not called
+            raise NotImplementedError
+
+    settings = Settings()
+    registry = CapabilityRegistry(settings, adapters=[NoEvidenceAdapter(settings)])
+    capability = _all(registry, FormatId.PNG, FormatId.JPG)[0]
+    assert capability.status == CapabilityStatus.OPTIONAL
+    assert capability.verified is False
 
 
 def test_capability_filters(registry: CapabilityRegistry) -> None:

@@ -152,3 +152,18 @@ def test_valid_bmp_id3_and_bzip2_headers_are_detected(tmp_path: Path) -> None:
     # bzip2 stream header: magic BZh followed by block size 1-9.
     bz2 = write(tmp_path / "data.tar.bz2", b"BZh91AY&SY" + b"\x00" * 16)
     assert detect_format(bz2).format == FormatId.TAR_BZ2
+
+
+def test_truncated_id3_header_is_not_mp3(tmp_path: Path) -> None:
+    for index, data in enumerate(
+        (b"ID3", b"ID3\x03", b"ID3\x04\x00", b"ID3\x02\x00\x00\x00\x00")
+    ):
+        path = write(tmp_path / f"short{index}.bin", data)
+        result = detect_format(path)
+        assert result.format is None, (data, result.evidence)
+
+
+def test_text_with_id3_bytes_after_magic_is_not_mp3(tmp_path: Path) -> None:
+    path = write(tmp_path / "notes.txt", b"ID3 notes are plain text, not audio")
+    result = detect_format(path)
+    assert result.format == FormatId.TXT

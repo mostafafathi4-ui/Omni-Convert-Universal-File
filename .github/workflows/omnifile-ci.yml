@@ -217,3 +217,78 @@ jobs:
             dist
             smoke
           if-no-files-found: ignore
+
+  wheel-windows:
+    name: Build wheel and clean install (windows-latest, Python 3.12)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.14.0"
+          enable-cache: true
+      - name: Lock and build
+        run: |
+          uv lock --check
+          uv build --out-dir ../dist
+      - name: Clean venv install, Persian path, lifecycle and smoke
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:PYTHONUTF8 = "1"
+          $venvDir = "..\wheel venv تست"
+          uv venv $venvDir --python 3.12
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $py = Join-Path $venvDir "Scripts\python.exe"
+          $om = Join-Path $venvDir "Scripts\omnifile.exe"
+          $whl = (Get-ChildItem ../dist/omnifile_engine-*.whl | Select-Object -First 1).FullName
+          $sdist = (Get-ChildItem ../dist/omnifile_engine-*.tar.gz | Select-Object -First 1).FullName
+          uv pip install --python $py $whl
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path ../smoke | Out-Null
+          Set-Location ../smoke
+          $env:APPDATA = "$PWD\appdata"
+          $env:LOCALAPPDATA = "$PWD\localappdata"
+          & $om doctor --json > doctor.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $py -c "from PIL import Image; Image.new('RGB', (8, 8), '#1a5fb4').save('in.png'); Image.new('RGB', (8, 8), '#1a5fb4').save('دومین عکس.png')"
+          & $om inspect "دومین عکس.png" --json > inspect.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $om convert "دومین عکس.png" --to bmp -o out.bmp --json > convert.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $om verify out.bmp --json > verify.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $job = (Get-Content convert.json -Raw | ConvertFrom-Json).job_id
+          & $om report $job --json > report.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path batch-in | Out-Null
+          Copy-Item in.png batch-in
+          Copy-Item "دومین عکس.png" batch-in
+          & $om batch batch-in --to jpg --allow-lossy --output-dir batch-out --json > batch.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $py -c "import json; c=json.load(open('convert.json',encoding='utf-8')); v=json.load(open('verify.json',encoding='utf-8')); b=json.load(open('batch.json',encoding='utf-8')); assert c['status']=='succeeded' and v['passed'] is True and b['status']=='succeeded'; print('windows wheel smoke ok')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          uv pip uninstall --python $py omnifile-engine
+          if (Test-Path $om) { throw "console script remained after uninstall" }
+          uv pip install --python $py $sdist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $om inspect in.png --json > inspect-sdist.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          uv pip uninstall --python $py omnifile-engine
+          uv pip install --python $py $whl
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $om verify out.bmp --json > verify-reinstalled.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Output "windows wheel lifecycle ok"
+      - name: Upload build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omnifile-dist-windows
+          path: |
+            dist
+            smoke
+          if-no-files-found: ignore

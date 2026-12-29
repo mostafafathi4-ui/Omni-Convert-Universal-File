@@ -235,3 +235,17 @@ def test_encrypted_zip_is_unsupported(manager, tmp_path: Path) -> None:
     assert result.errors[0].code == "UNSUPPORTED_FORMAT"
     assert result.errors[0].message.startswith("Encrypted archives")
     assert not out.exists()
+
+
+def test_member_with_dotdot_component_is_rejected_even_when_inside(
+    tmp_path: Path,
+) -> None:
+    destination = tmp_path / "dest"
+    destination.mkdir()
+    for name in ("a/../b.txt", "../dest/b.txt", "dir/..", "a/./../b.txt"):
+        with pytest.raises(SecurityError) as info:
+            safe_member_path(name, destination)
+        assert (
+            "traversal" in info.value.message.lower()
+            or "outside" in info.value.message.lower()
+        )
