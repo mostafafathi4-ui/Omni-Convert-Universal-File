@@ -1,6 +1,6 @@
 # OmniFile Engine — Compatibility Matrix (readiness pass 2026-12-29)
 
-Commit in evidence: `7f557f1f` (CI) and local lanes on the same code
+Commit in evidence: `30bf1e81` (CI run 52616033069, all 6 jobs success) and local lanes on the same code
 (`ffbbb817` differs only in the CI workflow file). Overall gate: see
 [RELEASE_GATE.json](RELEASE_GATE.json).
 
@@ -8,11 +8,11 @@ Commit in evidence: `7f557f1f` (CI) and local lanes on the same code
 
 | Cell | Required? | Method | Version / build | Result | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| Linux container host (gVisor) | required for local work | local venv, Python 3.12.3, FFmpeg 7.0.2-static + 7zz 25.01 + Pandoc 3.1.11.1 | Ubuntu 24.04 container, gVisor, 4 vCPU / 8 GiB | PASSED: 232 passed, 6 skipped, 85% line, 77.02% branch; SIMULATED_WINDOWS 66 passed | `artifacts/test-reports/ffbbb817/linux-x86_64/linux-base/20261229T083301Z/`; `.../simulated-windows/20261229T083301Z/` |
-| Ubuntu CI (`ubuntu-latest`) base | required | GitHub Actions, uv 0.14.0 | Ubuntu 26.04, Python 3.12.16 | PASSED: 238 tests, 0 failed, 21 skipped, 81% line / 71.45% branch | run `52483981495`; `artifacts/test-reports/ci/7f557f1f/ubuntu-test/` |
-| Ubuntu CI `tools-linux` | required | apt FFmpeg, Pandoc, 7z, ImageMagick | FFmpeg 8.0.1, Pandoc 3.7, 7zip 26.0 | PASSED: 238 tests, 0 failed, 6 skipped; route matrix 434/434 passed | `artifacts/test-reports/ci/7f557f1f/linux-tools/` |
-| Windows Server 2025 CI (`windows-latest`) base | supplementary native Windows lane | PowerShell 7 + 5.1, uv 0.14.0 | Windows Server 2025 10.0.26100, Python 3.12.10 | PASSED: 238 tests, 0 failed, 33 skipped, 80% line / 70.93% branch; pwsh and PS 5.1 smoke pass | `artifacts/test-reports/ci/7f557f1f/win-test/` |
-| Windows Server 2025 CI `tools-windows` | supplementary native Windows lane | Chocolatey FFmpeg 9.1, 7zip 26.6.0, Pandoc 3.15 | Python 3.12.10 | PASSED: 238 tests, 0 failed, 19 skipped; route matrix 434/434 passed | `artifacts/test-reports/ci/7f557f1f/win-tools/` |
+| Linux container host (gVisor) | required for local work | local venv, Python 3.12.3, FFmpeg 7.0.2-static + 7zz 25.01 + Pandoc 3.1.11.1 | Ubuntu 24.04 container, gVisor, 4 vCPU / 8 GiB | PASSED: 257 passed, 6 skipped, 87.78% line (4295/4893), 77.22% branch (1319/1708); SIMULATED_WINDOWS 67 passed | `artifacts/test-reports/30bf1e81/linux-x86_64/linux-base/20261229T211856Z/`; `.../simulated-windows/20261229T211856Z/` |
+| Ubuntu CI (`ubuntu-latest`) base | required | GitHub Actions, uv 0.14.0 | Ubuntu 26.04, Python 3.12.16 | PASSED: 257 tests, 0 failed, 21 skipped, 84.16% line / 71.78% branch | run `52616033069`; `artifacts/test-reports/ci/30bf1e81/ubuntu-test/` |
+| Ubuntu CI `tools-linux` | required | apt FFmpeg, Pandoc, 7z, ImageMagick | FFmpeg 8.0.1, Pandoc 3.7, 7zip 26.0 | PASSED: 257 tests, 0 failed, 6 skipped; route matrix 434/434 passed | `artifacts/test-reports/ci/30bf1e81/linux-tools/` |
+| Windows Server 2025 CI (`windows-latest`) base | supplementary native Windows lane | PowerShell 7 + 5.1, uv 0.14.0 | Windows Server 2025 10.0.26100, Python 3.12.10 | PASSED: 257 tests, 0 failed, 33 skipped, 83.71% line / 71.25% branch; pwsh and PS 5.1 smoke pass | `artifacts/test-reports/ci/30bf1e81/win-test/` |
+| Windows Server 2025 CI `tools-windows` | supplementary native Windows lane | Chocolatey FFmpeg 9.1, 7zip 26.6.0, Pandoc 3.15 | Python 3.12.10 | PASSED: 257 tests, 0 failed, 19 skipped; route matrix 434/434 passed; clean wheel/sdist/Persian-path lifecycle job passed | `artifacts/test-reports/ci/30bf1e81/win-tools/`; `.../dist-windows/` |
 | Windows 10 x64 desktop | required (G3) | native VM/PC, PowerShell 5.1/7 + CMD | not available | BLOCKED / UNVERIFIED | no KVM/QEMU/ISO/license/PC; Wine hung in `wineboot` under gVisor |
 | Windows 11 x64 desktop | required (G4) | native VM/PC with UEFI/TPM | not available | BLOCKED / UNVERIFIED | same blocker as Windows 10 |
 | Wine on Linux | optional fallback | isolated prefix with Windows Python 3.12 | Wine 12/8 under gVisor | FAILED | `wineboot` hung in `rundll32 setupapi InstallHinfSection Wow64Install`; cleaned up; no Windows evidence |
@@ -24,11 +24,11 @@ Commit in evidence: `7f557f1f` (CI) and local lanes on the same code
 | Lane | Tests | Passed | Failed | Skipped | Coverage / notes |
 | --- | --- | --- | --- | --- | --- |
 | Linux host baseline `2b758006` | 207 | 199 | 0 | 8 | 85% line, before readiness fixes |
-| Linux host full `ffbbb817`/`7f557f1f` tools | 238 | 232 | 0 | 6 | 85% line (4277/4884), 77.02% branch (1314/1706); SIMULATED_WINDOWS 66 passed |
-| Ubuntu CI base `7f557f1f` | 238 | 238 | 0 | 21 | 81% line (4099/4884), 71.45% branch (1219/1706) |
-| Ubuntu CI tools `7f557f1f` | 238 | 238 | 0 | 6 | route matrix 434 capabilities, 434 passed, 0 problems |
-| Windows Server CI base `7f557f1f` | 238 | 238 | 0 | 33 | 80% line (4077/4884), 70.93% branch (1210/1706); 33 skips are FFmpeg/Pandoc absent + POSIX-simulation tests |
-| Windows Server CI tools `7f557f1f` | 238 | 238 | 0 | 19 | route matrix 434/434 passed; 19 skips = 13 POSIX-simulation + 4 missing real tools + 2 OCR models |
+| Linux host full `30bf1e81` tools | 257 | 257 | 0 | 6 | 87.78% line (4295/4893), 77.22% branch (1319/1708); SIMULATED_WINDOWS 67 passed |
+| Ubuntu CI base `30bf1e81` | 257 | 257 | 0 | 21 | 84.16% line (4118/4893), 71.78% branch (1226/1708) |
+| Ubuntu CI tools `30bf1e81` | 257 | 257 | 0 | 6 | route matrix 434 capabilities, 434 passed, 0 problems |
+| Windows Server CI base `30bf1e81` | 257 | 257 | 0 | 33 | 83.71% line (4096/4893), 71.25% branch (1217/1708); 33 skips are FFmpeg/Pandoc absent + POSIX-simulation tests |
+| Windows Server CI tools `30bf1e81` | 257 | 257 | 0 | 19 | route matrix 434/434 passed; 19 skips = 13 POSIX-simulation + 4 missing real tools + 2 OCR models |
 | Quality tools (local) | — | pass | 0 | — | Atheris fuzz 4 targets, ~2.12M runs, 0 crashes; soak 32 conversions + 3 batches, RSS +5.2 MB, RLIMIT_NOFILE=64 and RLIMIT_AS=1GiB children pass |
 
 Prior-pass runs remain recorded in `artifacts/test-reports/` (`faf04012`,

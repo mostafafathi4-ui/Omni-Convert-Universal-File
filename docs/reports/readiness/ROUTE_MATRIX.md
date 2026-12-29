@@ -1,7 +1,7 @@
 # Route Matrix (H10-T05)
 
-- Capabilities: 434
-- Declared test IDs: 434 valid / 434 total
+- Capabilities: 424
+- Declared test IDs: 424 valid / 424 total
 - Supported capabilities without a passing executed test: 0
 - Problems: 0
 
@@ -9,26 +9,21 @@
 
 | Status | Count |
 | --- | --- |
-| optional | 150 |
+| optional | 128 |
 | supported | 242 |
-| unavailable | 42 |
+| unavailable | 54 |
 
 ## Executed test result counts
 
 | Result | Count |
 | --- | --- |
-| passed | 434 |
+| passed | 424 |
 
 Full machine-readable data: `route-matrix.json` next to the JUnit
 evidence of this run. The table below lists every capability.
 
 | Capability | Adapter | Status | Declared test | Result | Matches |
 | --- | --- | --- | --- | --- | --- |
-| `archive:7z:tar:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
-| `archive:7z:tar.bz2:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
-| `archive:7z:tar.gz:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
-| `archive:7z:tar.xz:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
-| `archive:7z:zip:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
 | `ffmpeg:aac:flac:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `ffmpeg:aac:m4a:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `ffmpeg:aac:mp3:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
@@ -94,11 +89,11 @@ evidence of this run. The table below lists every capability.
 | `libreoffice:docx:doc:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:docx:doclang:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:docx:doctags:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:docx:epub:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
-| `pandoc:docx:html:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:docx:epub:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:docx:html:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:docx:html:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:docx:json:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:docx:md:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:docx:md:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:docx:md:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `libreoffice:docx:odt:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `libreoffice:docx:pdf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
@@ -115,11 +110,11 @@ evidence of this run. The table below lists every capability.
 | `calibre:epub:azw3:binary_conversion` | calibre | unavailable | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
 | `docling:epub:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:epub:doctags:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:epub:docx:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
-| `pandoc:epub:html:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:epub:docx:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:epub:html:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:epub:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:epub:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:epub:md:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:epub:md:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:epub:md:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `calibre:epub:mobi:binary_conversion` | calibre | unavailable | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
 | `docling:epub:txt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
@@ -145,11 +140,11 @@ evidence of this run. The table below lists every capability.
 | `pillow:gif:webp:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `docling:html:doclang:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:html:doctags:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:html:docx:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
-| `pandoc:html:epub:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:html:docx:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:html:epub:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:html:html:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:html:json:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:html:md:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:html:md:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:html:md:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:html:txt:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:html:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
@@ -176,9 +171,9 @@ evidence of this run. The table below lists every capability.
 | `ffmpeg:m4a:wav:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `docling:md:doclang:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:md:doctags:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:md:docx:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
-| `pandoc:md:epub:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
-| `pandoc:md:html:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:md:docx:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:md:epub:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:md:html:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:md:html:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:md:json:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:md:md:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
@@ -348,26 +343,22 @@ evidence of this run. The table below lists every capability.
 | `pysubs2:ssa:ass:binary_conversion` | pysubs2 | supported | `tests/test_subtitle_adapter.py` | passed | 4 |
 | `pysubs2:ssa:srt:binary_conversion` | pysubs2 | supported | `tests/test_subtitle_adapter.py` | passed | 4 |
 | `pysubs2:ssa:vtt:binary_conversion` | pysubs2 | supported | `tests/test_subtitle_adapter.py` | passed | 4 |
-| `archive:tar:7z:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
-| `archive:tar:tar.bz2:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar:tar.gz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar:tar.xz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar:zip:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar.bz2:7z:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
-| `archive:tar.bz2:tar:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar.bz2:tar.gz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar.bz2:tar.xz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar.bz2:zip:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar.gz:7z:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
-| `archive:tar.gz:tar:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar.gz:tar.bz2:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar.gz:tar.xz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar.gz:zip:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar.xz:7z:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
-| `archive:tar.xz:tar:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar.xz:tar.bz2:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar.xz:tar.gz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:tar.xz:zip:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
+| `archive:tar:tar.bz2:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar:tar.gz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar:tar.xz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar:zip:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.bz2:tar:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.bz2:tar.gz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.bz2:tar.xz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.bz2:zip:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.gz:tar:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.gz:tar.bz2:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.gz:tar.xz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.gz:zip:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.xz:tar:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.xz:tar.bz2:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.xz:tar.gz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.xz:zip:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `pillow:tiff:avif:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `pillow:tiff:bmp:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `docling:tiff:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
@@ -453,8 +444,7 @@ evidence of this run. The table below lists every capability.
 | `docling:xlsx:txt:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:xlsx:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `libreoffice:xlsx:xls:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `archive:zip:7z:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
-| `archive:zip:tar:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:zip:tar.bz2:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:zip:tar.gz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
-| `archive:zip:tar.xz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 13 |
+| `archive:zip:tar:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:zip:tar.bz2:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:zip:tar.gz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:zip:tar.xz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |

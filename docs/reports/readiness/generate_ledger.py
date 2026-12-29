@@ -49,6 +49,13 @@ EV_SOAK = "artifacts/test-reports/soak/20261229T082537Z/soak.json"
 EV_BENCH = "artifacts/bench/after-2026-12-29b.json; artifacts/bench/profile.txt"
 EV_CI = "artifacts/test-reports/ci/7f557f1f/"
 CI_NEW = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52483981495 (7f557f1f, all 5 jobs success)"
+EV_LANE3 = "artifacts/test-reports/30bf1e81/linux-x86_64/linux-base/20261229T211856Z/"
+EV_SIM3 = "artifacts/test-reports/30bf1e81/linux-x86_64/simulated-windows/"
+EV_MUT = "artifacts/test-reports/mutation/mutation-20261229c.json; docs/reports/readiness/MUTATION.md"
+EV_SEC = "artifacts/test-reports/security/20261229/"
+EV_PKG = "artifacts/test-reports/packaging/20261229/; docs/reports/readiness/PACKAGING.md"
+CI_RUN3 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52616033069 (30bf1e81, all 6 jobs success)"
+EV_CI3 = "artifacts/test-reports/ci/30bf1e81/"
 
 # id: (status, result, blocker, evidence, changes, test_commands)
 O: dict[str, tuple[str, str, str, str, str, str]] = {}
@@ -436,8 +443,8 @@ add("H14-T02", "PASSED",
     "", "fuzz_targets.py with Atheris 3.1.0 (host-only, not in lock)",
     "OMNIFILE_FUZZ_TARGET=<name> python scripts/fuzz_targets.py -max_total_time=20 -max_len=4096 corpus")
 add("H14-T04", "IN_PROGRESS",
-    "Coverage improved: Linux host 85% line (4277/4884) / 77.02% branch (1314/1706); Ubuntu CI 81% (4099/4884) / 71.45% branch (1219/1706); Windows Server CI 80% (4077/4884) / 70.93% branch (1210/1706). Targets line>=95% and branch>=90% are NOT met; no exclusions added.",
-    EV_LANE + "coverage.json; " + EV_CI + "ubuntu-test/coverage.json; " + EV_CI + "win-test/coverage.json",
+    "Coverage on 30bf1e81: Linux host lane 87.78% line (4295/4893) / 77.22% branch (1319/1708); Ubuntu CI 84.16% (4118/4893) / 71.78% branch (1226/1708); Windows Server CI 83.71% (4096/4893) / 71.25% branch (1217/1708). Targets line>=95% and branch>=90% are NOT met; no exclusions added.",
+    EV_LANE3 + "coverage.json; " + EV_CI3 + "ubuntu-test/coverage.json; " + EV_CI3 + "win-test/coverage.json",
     "Coverage gate fails; release limitation recorded.")
 add("H15-T02", "PASSED",
     "Bounded resource-limit children in soak.py: 30 conversions under RLIMIT_NOFILE=64 and 10 conversions under RLIMIT_AS=1GiB both exit 0 with valid outputs; no descriptor leak or runaway allocation in these bounds. No cgroup/disk quota on host.",
@@ -481,10 +488,53 @@ add("H19-T04", "IN_PROGRESS",
     "FINAL_PRODUCTION_READINESS_REPORT.md, COMPATIBILITY_MATRIX.md and RELEASE_GATE.json updated with the second-pass evidence and honest BLOCKED/FAIL gates.",
     "FINAL_PRODUCTION_READINESS_REPORT.md; docs/reports/readiness/RELEASE_GATE.json; docs/reports/readiness/COMPATIBILITY_MATRIX.md",
     "", "", "")
-add("H19-T05", "IN_PROGRESS",
-    "Commits pushed to chat branch; final git diff --check, secret scan and status verification run at the end of this pass.",
-    "docs/reports/readiness/RESUME.md; git log",
-    "", "", "git diff --check; git status --short")
+add("H19-T05", "PASSED",
+    "Code commit 30bf1e81 and docs commit pushed to chat branch and main; git diff --check clean; working tree clean; secret scan on product paths zero findings; no secrets/VM images/large artifacts committed; no tag/release created.",
+    "docs/reports/readiness/RESUME.md; docs/reports/readiness/SECURITY_AUDIT.md; git log",
+    "", "", "git diff --check; git status --short; detect-secrets scan")
+
+
+add("H05-T01", "PASSED",
+    "Two-process spawn barrier claim race returns exactly one winner; loser gets owner_state=alive refusal. Dead-owner recovery marks interrupted, second recover returns 0 and SQLite integrity_check=ok. PID reuse (start-token mismatch) counts dead and is claimable; foreign host is unknown (recover leaves RUNNING, claim refused); missing/0 PID dead. No defect reproduced in current code; each hypothesis is covered by a deterministic test.",
+    "omnifile/tests/test_concurrency.py; " + EV_LANE3 + "junit.xml",
+    "", "tests/test_concurrency.py (5 tests); CLAIM/RECOVER run in Linux host and CI",
+    "pytest -q tests/test_concurrency.py")
+add("H13-T03", "IN_PROGRESS",
+    "Fresh audit on 30bf1e81: Bandit 1.9.4 over src = 0 high, 5 medium (4x B608 placeholders-only SQL, 1x B314 stdlib ElementTree with XXE test), 6 low; all documented as reviewed false positives in SECURITY_AUDIT.md. detect-secrets 1.5.0 over all tracked files = 0 findings in omnifile/** and workflow (53 other flags are upstream Docling/test data or generated ledger hashes). pip-audit 2.10.1 over 93 dists = only pillow CVE-2026-137940 with no fixed release. Ruff S passes.",
+    EV_SEC + "bandit.json; " + EV_SEC + "detect-secrets.json; " + EV_SEC + "pip-audit.json; docs/reports/readiness/SECURITY_AUDIT.md; docs/oss/SBOM.md",
+    "Pillow CVE-2026-137940 has no fixed PyPI release on 2026-12-29 (13.1.0 scheduled 2027-01-02); OSV-Scanner/Gitleaks/Semgrep not installed.",
+    "Security audit report added; no product code suppression added",
+    "bandit -r src -f json -o ...; pip-audit --format json; detect-secrets scan; ruff check src tests scripts")
+add("H14-T01", "PASSED",
+    "Property suite now covers: detection on arbitrary bytes and extension-mismatch warning invariant, safe_member_path arbitrary names and inside-destination '..', typed option parsers (bool/int/float never raise unexpected errors; parse cause preserved), planner graph invariants in test_planner, and Job cancel/claim state contract over all JobStatus values. 8 property tests pass in 1.94 s.",
+    "omnifile/tests/test_properties.py; omnifile/tests/test_planner.py; " + EV_LANE3 + "junit.xml",
+    "", "expanded test_properties.py and test_planner.py",
+    "pytest -q tests/test_properties.py tests/test_planner.py")
+add("H14-T03", "PASSED",
+    "Targeted mutation check (20 hand-picked mutants in detection, archive path policy, option parsers, planner, store claim/recovery, publish rollback, PDF verify, probe cache): baseline 13/20 killed; all 7 survivors analyzed and given new tests; final run 20/20 killed (100%, 0 survived, 0 error) in isolated pytest subprocess per mutant with file restore. Bounded selected set, not whole-codebase mutation score.",
+    EV_MUT + "; omnifile/scripts/mutation_check.py; " + EV_LANE3 + "junit.xml",
+    "", "scripts/mutation_check.py; new tests for 7 survivors",
+    "python scripts/mutation_check.py --out ../artifacts/test-reports/mutation/mutation.json")
+add("H14-T05", "IN_PROGRESS",
+    "Property/state-machine/detection-invariant tests expanded and pass; existing round-trip, E2E, golden-style and fault-injection tests pass in the new lane. A full category-coverage map (differential/metamorphic/pairwise/random order) is still not written.",
+    "omnifile/tests/test_properties.py; omnifile/tests/test_e2e.py; omnifile/tests/test_simulation.py; " + EV_LANE3 + "junit.xml")
+add("H17-T01", "PASSED",
+    "uv lock --check resolved 91 packages; uv build produced omnifile_engine-0.1.0-py3-none-any.whl (104306 bytes, sha256 19df7add...45a40, 32 entries) and .tar.gz (213971 bytes, sha256 7f972969...bd398, 70 entries); twine check PASSED for both; METADATA Requires-Python <3.13,>=3.12, docling-slim==2.159.2 and pysubs2>=1.9.0,<2.0.0.",
+    EV_PKG + "; artifacts/test-reports/packaging/20261229/build.json; " + CI_RUN3 + " (build job)",
+    "", "", "uv lock --check; uv build --out-dir /tmp/omni-dist; twine check /tmp/omni-dist/*")
+add("H17-T02", "PASSED",
+    "Linux clean venv outside repo (path with space + Persian chars) installed wheel, resolved module from site-packages, and passed doctor/inspect/convert/verify/batch/jobs show/report; sdist installed and doctor passed; uninstall/reinstall passed. Windows CI wheel-windows job passed in 33 s: clean venv at '..\\wheel venv تست', convert succeeded (pillow), batch 2/2 succeeded, sdist install and wheel reinstall verified. Isolated config/artifacts used; no admin rights needed.",
+    EV_PKG + "; " + EV_CI3 + "dist-windows/; " + CI_RUN3,
+    "", "wheel-windows CI job",
+    "uv venv; uv pip install wheel/sdist; omnifile doctor/inspect/convert/verify/batch/jobs/report")
+add("H17-T03", "IN_PROGRESS",
+    "Linux and Windows: install/uninstall/reinstall and sdist install pass; Persian+space install path works on both; lossy batch requires --allow-lossy (blocked exit 4 without it); pip on Python 3.13.18 rejects wheel by Requires-Python (<3.13,>=3.12); uv pip installed anyway on 3.13 (documented caveat). Offline wheelhouse install not tested (uv --offline from cache failed to resolve docling-slim).",
+    EV_PKG + "lifecycle.log; " + CI_RUN3 + " (wheel-windows job)",
+    "Offline wheelhouse install not tested.")
+add("H18-T01", "IN_PROGRESS",
+    "CI run 52616033069 (30bf1e81): all 6 jobs success — base ubuntu/windows (257 tests, 0 fail; skips 21/33), tools-linux/tools-windows (257 tests, 0 fail; skips 6/19; route matrix regenerated), build ubuntu, and wheel-windows (clean venv, Persian+space path, doctor/inspect/convert/verify/report/batch, sdist install, uninstall/reinstall). Optional OCR/model lane not added.",
+    ".github/workflows/omnifile-ci.yml; " + CI_RUN3 + "; " + EV_CI3,
+    "Optional OCR/model lane not added.")
 
 
 def parse_plan() -> list[dict]:

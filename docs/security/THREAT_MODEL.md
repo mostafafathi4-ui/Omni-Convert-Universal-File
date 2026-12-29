@@ -38,13 +38,22 @@ by default, and must stop runaway tools.
 | Plain text mistaken for a binary format (short magic prefixes) | BMP, MP3/ID3 and bzip2 headers need full structural checks, not only a short prefix | `test_magic_prefixes_in_plain_text_are_not_binary_formats`, `test_valid_bmp_id3_and_bzip2_headers_are_detected` |
 | Adapter option text parsed with Python truthiness (`"false"` is True) | Shared option parsers accept text booleans and validated numbers; bad values fail clearly | option helper tests; image/media option tests |
 | External tool treats a relative input path as an option | Input paths are resolved to absolute paths before tool arguments | office, pandoc, calibre, 7z, ImageMagick adapters |
+| Two processes claim or recover the same job (check-then-act race) | One `BEGIN IMMEDIATE` transaction in `claim_job`; a live, unknown or foreign owner is never overwritten; `recover` only marks jobs with a dead owner | `tests/test_concurrency.py::test_two_process_claim_race_has_one_winner`, `test_recover_marks_dead_owner_interrupted`, `test_foreign_host_owner_is_unknown_and_not_stolen` |
+| PID reuse makes a dead owner look alive (or a live one dead) | Owner records process start token (POSIX `/proc/<pid>/stat` start time, Windows creation time); mismatch counts as dead; unreadable token counts as unknown | `tests/test_concurrency.py::test_pid_reuse_is_not_treated_as_live_owner`; `store.py::process_info` |
+| Stale or invented probe cache hides a missing/changed tool | Cache stores schema version and SHA-256 fingerprint of tool paths, PATH, platform and Docling settings; mismatch/TTL expiry/corrupt entry forces a fresh probe | `tests/test_registry.py::test_probe_cache_is_invalidated_when_tool_path_changes`, `test_probe_cache_respects_ttl_and_corruption` |
+| Verified capability without test evidence is advertised as supported | `_finalize` downgrades verified capabilities missing `test_id` or validation level to optional; conflicting adapters keep the supported one | `tests/test_registry.py::test_verified_capability_without_test_id_becomes_optional`, `test_conflicting_capabilities_keep_supported_adapter` |
+| Partial publish leaves a mixed or corrupt output set | `_publish_batch` moves existing outputs to backup and restores/removes them if any file fails; temp names are `.omnifile-backup-*`/`.omnifile-publish-*` | `tests/test_windows_contracts.py::test_publish_batch_restores_existing_files_on_later_failure`, `test_publish_batch_removes_new_files_on_failure`, `test_auxiliary_publish_failure_rolls_back_primary_output` |
+| Archive member with `..` that resolves inside destination | Any `..` component is rejected before resolving, even when the result stays inside | `tests/test_archive_adapter.py::test_member_with_dotdot_component_is_rejected_even_when_inside` |
+| Plain-text or truncated magic prefix parsed as a binary container | Structural checks for BMP/MP3/bzip2/ID3; truncated header returns no format | `tests/test_detection.py::test_truncated_id3_header_is_not_mp3`, `test_magic_prefixes_in_plain_text_are_not_binary_formats` |
 
 ## Limits of the evidence
 
 - Process-tree termination and cancel were tested on Linux only. The Windows
-  branch (`taskkill /T /F`) is not executed here.
-- External-tool adapters (LibreOffice, Pandoc, Calibre, OCRmyPDF, 7z) were
-  tested with fake scripts, not with real binaries.
+  branch (`taskkill /T /F`) is not executed here; Windows Job Objects and 7z
+  memory/disk quotas are not implemented.
+- LibreOffice, Calibre, OCRmyPDF and Tesseract were tested with fake scripts
+  only. Real FFmpeg, 7z (7-Zip 25.01) and Pandoc 3.1.11.1 run on the Linux host
+  evidence and in Ubuntu/Windows Server CI lanes.
 - `pip-audit` reports Pillow 13.0.0 advisory **CVE-2026-137940**. No fixed
   PyPI release exists on 2026-12-28; Pillow 13.1.0 is scheduled for
   2027-01-02. The upstream fix commit was built as `13.1.0.dev0` and passed the

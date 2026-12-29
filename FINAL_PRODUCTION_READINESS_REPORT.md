@@ -1,151 +1,179 @@
 # OmniFile Engine — Final Production Readiness Report
 
-Date: 2026-12-29 (UTC), second readiness pass
+Date: 2026-12-29 (UTC), third readiness pass
 Plan: [MASTER_PRODUCTION_READINESS_PLAN.md](MASTER_PRODUCTION_READINESS_PLAN.md)
-Candidate commit: `7f557f1f` on `freebuff/41ee5608e33fffa80a00ae96`
+Candidate commit: `30bf1e81` on `freebuff/41ee5608e33fffa80a00ae96`
 (baseline `2b758006`).
 Repository: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File
-Final CI run: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52483981495
-(completed `success`, all 5 jobs).
+Final CI run: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52616033069
+(completed `success`, all 6 jobs).
 
 ## 1. Verdict
 
 **Overall: NOT_READY for general production release.** Linux host, Ubuntu CI
-and native Windows Server 2025 CI lanes pass their full automated suites,
-including real FFmpeg/7z/Pandoc tools and the route matrix. Windows 10 and
-Windows 11 desktop gates (G3, G4) are **BLOCKED** and not verified. Coverage
-(85%/77% on Linux host, 80%/71% on Windows Server), mutation testing, OCR and
-Persian/Arabic quality, remaining real tools (LibreOffice, Calibre, OCRmyPDF,
-Tesseract), Windows Job Objects and a Pillow advisory fix remain open. See
+and native Windows Server 2025 CI lanes pass 257 tests each (0 failed),
+including real FFmpeg/7z/Pandoc tools and the 434/434 route matrix. Linux and
+Windows wheel/sdist install lifecycles pass. Windows 10 and Windows 11
+desktop gates (G3, G4) are **BLOCKED** and not verified. Coverage
+(87.78%/77.22% Linux host, 84.16%/71.78% Ubuntu CI, 83.71%/71.25% Windows
+Server) is below 95%/90%, and OCR/Persian quality, remaining real tools,
+Windows Job Objects and a Pillow advisory fix remain open. See
 [RELEASE_GATE.json](docs/reports/readiness/RELEASE_GATE.json).
 
 | System | Status | Basis |
 | --- | --- | --- |
-| Linux host + Ubuntu CI | READY_WITH_LIMITATIONS | Host tools lane: 232 passed / 6 skipped / 85% line / 77.02% branch; SIMULATED_WINDOWS 66 passed; Ubuntu CI base 238 tests / 0 failed / 21 skipped / 81% line; tools-linux 238 / 0 / 6 skipped; route matrix 434/434 passed |
-| Windows Server 2025 CI (`windows-latest`) | READY_WITH_LIMITATIONS | Base 238 tests / 0 failed / 33 skipped / 80% line; tools-windows (FFmpeg 9.1, 7zip 26.6.0, Pandoc 3.15) 238 tests / 0 failed / 19 skipped and route matrix 434/434 passed; pwsh + PowerShell 5.1 smoke pass. **Not Windows 10/11 desktop.** |
-| Windows 10 desktop (G3) | BLOCKED / UNVERIFIED | No native host; see section 7 |
-| Windows 11 desktop (G4) | BLOCKED / UNVERIFIED | No native host; see section 7 |
+| Linux host + Ubuntu CI | READY_WITH_LIMITATIONS | Host tools lane: 257 passed / 6 skipped / 87.78% line / 77.22% branch; SIMULATED_WINDOWS 67 passed; Ubuntu CI base 257/0/21 (84.16%/71.78%); tools-linux 257/0/6; route matrix 434/434 passed, 0 problems |
+| Windows Server 2025 CI (`windows-latest`) | READY_WITH_LIMITATIONS | Base 257/0/33 (83.71%/71.25%); tools-windows (FFmpeg 9.1, 7zip 26.6.0, Pandoc 3.15) 257/0/19 and route matrix 434/434 passed; wheel-windows clean venv with Persian+space path, convert/batch/verify/report, sdist install and uninstall/reinstall passed. **Not Windows 10/11 desktop.** |
+| Windows 10 desktop (G3) | BLOCKED / UNVERIFIED | No native host; see section 8 |
+| Windows 11 desktop (G4) | BLOCKED / UNVERIFIED | No native host; see section 8 |
 | Wine lane | FAILED | `wineboot` hangs under gVisor; no Windows result claimed |
 
-## 2. Changes in this pass (commit `ffbbb817` + `7f557f1f`)
+## 2. Changes in this pass (commit `30bf1e81`)
 
-1. **Multi-file publish rollback** — `runner.py::_publish_batch` publishes the
-   primary output and all auxiliary files as one batch. Existing files are
-   moved to a temp backup and restored on error; new files are removed. Tests
-   cover existing files, new files, cross-volume fallback and an auxiliary
-   failure after the primary output succeeded.
-2. **Cross-platform fake tools** — `tests/fake_tools.py` writes a Python fake
-   tool plus a POSIX `sh` launcher or a Windows `.cmd` launcher. The
-   `test_optional_adapters.py` module skip and the fake-7z Windows skips are
-   removed; these contract tests now pass on native Windows Server CI.
-3. **Capability test evidence** — five stale `test_id` values pointed to test
-   files that do not exist; they now point to real tests.
-   `test_capability_test_ids_reference_real_tests` enforces this.
-4. **Route matrix** — `scripts/generate_route_matrix.py` joins every
-   capability with its declared test file/function and JUnit outcome. Linux
-   and Windows tools CI each report 434 capabilities, 434 valid test IDs,
-   434 passed, 0 problems ([ROUTE_MATRIX.md](docs/reports/readiness/ROUTE_MATRIX.md)).
-5. **Fuzz, soak and resource checks** — `scripts/fuzz_targets.py` (Atheris,
-   4 targets, 20 s each, ~2.12M runs, 0 crashes) and `scripts/soak.py`
-   (32 conversions + 3 batch rounds + same-output collisions; RSS growth
-   5.2 MB; RLIMIT_NOFILE=64 and RLIMIT_AS=1GiB children pass).
-6. **CI tools lanes** — Linux installs FFmpeg, Pandoc, 7z (7zip 26.0) and
-   ImageMagick; Windows installs FFmpeg 9.1, 7zip 26.6.0 and Pandoc 3.15.
-   Both run the full suite and generate the route matrix. `tools-windows` is
-   no longer `continue-on-error`.
-7. **Docs and inventory** — SBOM refreshed (90 distributions: 89 locked +
-   host-only `atheris` 3.1.0); `INVENTORY.md`, `PROVISION_MANIFEST.md`,
-   `ROUTE_MATRIX.md` added; benchmark baseline re-run
-   (`artifacts/bench/after-2026-12-29b.json`) and hotspot profile refreshed.
+1. **Concurrency and owner tests (H05-T01)** — new `tests/test_concurrency.py`:
+   two-process `spawn` barrier race for `claim_job` (exactly one winner, loser
+   sees `owner_state=alive`), dead-owner recovery, idempotent second recovery,
+   SQLite `integrity_check`, PID reuse via start-token mismatch, foreign-host
+   owner left running and claim refused, missing/zero PID. No defect was
+   reproduced; each hypothesis has a deterministic test.
+2. **Probe cache invalidation (H10-T02)** — `registry.py` writes a SHA-256
+   fingerprint of configured tool paths, `PATH`, platform and Docling settings
+   into `probes.json`; a mismatch, TTL expiry or corrupt entry forces a fresh
+   probe. Tests cover stale TTL, corrupt cache repair, changed tool path and
+   conflicting adapters; a verified capability without `test_id` is downgraded
+   to optional.
+3. **Planner, detection and archive regressions** — tests for direct lossy
+   opt-in, supported direct route with `allow_multistep=False`, cycle-free
+   round trip returning None, truncated ID3 header, and `..` traversal rejected
+   even inside destination. Property tests extended: arbitrary-text option
+   parsers, detection mismatch invariant, parse-cause preservation and Job
+   cancel/claim state contract.
+4. **Mutation testing (H14-T03)** — `scripts/mutation_check.py` runs 20
+   selected critical mutants in isolated pytest subprocesses and restores
+   sources in `finally`. Baseline 13/20; all 7 survivors analyzed and given
+   tests; final **20/20 killed** (100%, bounded selected set). Report:
+   [MUTATION.md](docs/reports/readiness/MUTATION.md).
+5. **Security audit (H13-T03)** — fresh Bandit (0 high, 5 medium reviewed false
+   positives, 6 low), pip-audit (only Pillow CVE-2026-137940, no fixed
+   release), detect-secrets (0 findings in product paths) and Ruff S. Report:
+   [SECURITY_AUDIT.md](docs/reports/readiness/SECURITY_AUDIT.md).
+   Threat model refreshed for owner claim, PID reuse, cache fingerprint,
+   publish rollback and traversal boundaries.
+6. **Packaging (H17-T01..T03)** — wheel and sdist built, SHA-256 recorded,
+   `twine check` passed; clean venv outside repo at a space+Persian path ran
+   doctor/inspect/convert/verify/batch/jobs/report, sdist install and
+   uninstall/reinstall; pip rejects Python 3.13 by `Requires-Python`. New CI
+   job `wheel-windows` repeats the lifecycle on Windows. Report:
+   [PACKAGING.md](docs/reports/readiness/PACKAGING.md). Offline wheelhouse
+   install was not tested.
 
-Earlier-pass fixes (7z preflight/verify, atomic job claim, orphan workspaces,
-cross-volume fsync, FFmpeg 9 filter/loudnorm, POSIX process-group cleanup,
-Windows console/WinAPI/taskkill/winerror) remain in place.
+Earlier-pass work (multi-file publish rollback, cross-platform fake tools,
+route matrix, Atheris fuzz, soak/RLIMIT, benchmark/profile, SBOM) remains in
+place.
 
-## 3. Test and quality results
+## 3. Test and quality results (candidate `30bf1e81`)
 
-| Platform / lane | Commit | Tests | Passed | Failed | Skipped | Coverage | Evidence |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Linux host baseline (no tools) | `2b758006` | 207 | 199 | 0 | 8 | 85% line | `artifacts/test-reports/2b758006/linux/base/20261228T235032Z/` |
-| Linux host tools (FFmpeg, 7z, Pandoc) | `ffbbb817` code / `7f557f1f` HEAD | 238 | 232 | 0 | 6 | 85% line (4277/4884) / 77.02% branch (1314/1706) | `artifacts/test-reports/ffbbb817/linux-x86_64/linux-base/20261229T083301Z/` |
-| SIMULATED_WINDOWS contracts | same | 66 | 66 | 0 | 0 | — | `artifacts/test-reports/ffbbb817/linux-x86_64/simulated-windows/20261229T083301Z/` |
-| Ubuntu CI base | `7f557f1f` | 238 | 238 | 0 | 21 | 81% line (4099/4884) / 71.45% branch (1219/1706) | `artifacts/test-reports/ci/7f557f1f/ubuntu-test/` |
-| Ubuntu CI tools-linux | `7f557f1f` | 238 | 238 | 0 | 6 | — | `artifacts/test-reports/ci/7f557f1f/linux-tools/`; route matrix 434/434 |
-| Windows Server 2025 CI base | `7f557f1f` | 238 | 238 | 0 | 33 | 80% line (4077/4884) / 70.93% branch (1210/1706) | `artifacts/test-reports/ci/7f557f1f/win-test/` |
-| Windows Server 2025 CI tools | `7f557f1f` | 238 | 238 | 0 | 19 | — | `artifacts/test-reports/ci/7f557f1f/win-tools/`; route matrix 434/434 |
+| Platform / lane | Tests | Passed | Failed | Skipped | Coverage | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| Linux host tools (FFmpeg 7.0.2, 7z 25.01, Pandoc 3.1.11.1) | 257 | 257 | 0 | 6 | 87.78% line (4295/4893) / 77.22% branch (1319/1708) | `artifacts/test-reports/30bf1e81/linux-x86_64/linux-base/20261229T211856Z/` |
+| SIMULATED_WINDOWS contracts | 67 | 67 | 0 | 0 | — | `artifacts/test-reports/30bf1e81/linux-x86_64/simulated-windows/20261229T211856Z/` |
+| Ubuntu CI base | 257 | 257 | 0 | 21 | 84.16% line (4118/4893) / 71.78% branch (1226/1708) | `artifacts/test-reports/ci/30bf1e81/ubuntu-test/` |
+| Ubuntu CI tools-linux | 257 | 257 | 0 | 6 | — | `artifacts/test-reports/ci/30bf1e81/linux-tools/`; route matrix 434/434 |
+| Windows Server 2025 CI base | 257 | 257 | 0 | 33 | 83.71% line (4096/4893) / 71.25% branch (1217/1708) | `artifacts/test-reports/ci/30bf1e81/win-test/` |
+| Windows Server 2025 CI tools | 257 | 257 | 0 | 19 | — | `artifacts/test-reports/ci/30bf1e81/win-tools/`; route matrix 434/434 |
 
 Capabilities (`doctor --json` with FFmpeg, 7z, Pandoc): 434 — 242 supported,
-150 optional, 42 unavailable. Without 7z and Pandoc: 242 / 128 / 54.
-Skip reasons are listed in
-[COMPATIBILITY_MATRIX.md](docs/reports/readiness/COMPATIBILITY_MATRIX.md):
-Linux host 6 (4 missing tools + 2 OCR model), Windows tools 19 (13
-POSIX-simulation tests + 4 missing tools + 2 OCR model), Ubuntu tools 6.
+150 optional, 42 unavailable. Route matrix: 434/434 valid test IDs and passed
+tests, 0 problems on both tools lanes. Skip reasons are listed in
+[COMPATIBILITY_MATRIX.md](docs/reports/readiness/COMPATIBILITY_MATRIX.md).
 
-## 4. Open quality, security and performance items
+## 4. Mutation check
 
-- **Coverage**: below the 95% line / 90% branch target on every lane
-  (Linux host 85%/77.02%, Ubuntu CI 81%/71.45%, Windows Server 80%/70.93%).
-  No exclusions or pragmas were added.
-- **Fuzz / mutation**: bounded Atheris fuzzing done (4 targets, 0 crashes);
-  mutation testing not run.
-- **OCR / Persian / Arabic**: not provisioned; no CER/WER claim.
-- **Real optional tools**: FFmpeg, 7z and Pandoc executed on Linux host,
-  Ubuntu CI and Windows Server CI. LibreOffice, Calibre, OCRmyPDF, Tesseract
-  and OCR models are absent everywhere; ImageMagick probe reports unavailable
-  on CI; HEIC/AVIF delegates are not verified.
-- **Dependency audit**: `pip-audit` over 89 packages reports pillow 13.0.0,
-  CVE-2026-137940, no fixed release (13.1.0 scheduled 2027-01-02). Lock and
-  Docling pin unchanged.
-- **Security**: publish rollback and cross-platform tool fixtures add tests;
-  runtime memory/disk quotas for 7z are not enforced; Windows Job Objects are
-  not implemented. Bandit/Semgrep/OSV/Gitleaks sweeps were not re-run.
-- **Benchmark**: re-run on this host shows `wav_to_mp3` 0.097→0.991 s,
-  `mp4_to_mkv` 0.189→1.08 s and `pdf_text_to_md` 0.249→3.54 s against the
-  Dec 26 baseline. Direct FFmpeg startup on this host is 0.45 s; the profile
-  shows 4.75 s of the 5.04 s `pdf_text_to_md` time is the one-time Docling
-  import. No speedup is claimed.
-- **Human visual review (P07-T04-S02)**: outstanding.
+20 selected critical mutants (detection, archive path policy, typed option
+parsers, planner, store claim/recovery, publish rollback, PDF verify, probe
+cache). Baseline 13/20; after survivor analysis and 8 new tests, final run
+20/20 killed. Evidence: `artifacts/test-reports/mutation/mutation-20261229c.json`,
+[MUTATION.md](docs/reports/readiness/MUTATION.md). Scope is bounded; it is not
+a whole-codebase mutation score.
 
-## 5. CI and evidence
+## 5. Security audit
 
-- Final CI run `52483981495` on `7f557f1f`: 5/5 jobs success (base ubuntu,
-  base windows, tools-linux, tools-windows, wheel build + clean install).
+- Bandit 1.9.4 over `omnifile/src` (9,422 LOC): 0 high, 5 medium (4 B608
+  placeholders-only SQL in `store.py`, 1 B314 stdlib ElementTree in
+  `verify.py` with XXE regression test), 6 low (subprocess boundary, best-effort
+  cleanup/cache ignore). All reviewed false positives.
+- pip-audit 2.10.1 over 93 installed distributions: only `pillow 13.0.0`
+  CVE-2026-137940, no fixed release (13.1.0 scheduled 2027-01-02); lock
+  unchanged.
+- detect-secrets 1.5.0 over tracked files: 0 findings in `omnifile/**` and
+  workflow; 53 other flags are upstream Docling/test data and generated
+  readiness hashes.
+- SBOM: [docs/oss/SBOM.md](docs/oss/SBOM.md), `artifacts/sbom/packages.json`.
+- Full report: [SECURITY_AUDIT.md](docs/reports/readiness/SECURITY_AUDIT.md).
+
+## 6. Open quality, security and performance items
+
+- Coverage below the 95% line / 90% branch target on every lane.
+- Mutation check limited to 20 selected critical mutants.
+- OCR/Persian/Arabic not provisioned; no CER/WER claim.
+- Real LibreOffice, Calibre, OCRmyPDF, Tesseract and OCR models absent on all
+  lanes; ImageMagick probe reports unavailable on CI; HEIC/AVIF delegates not
+  verified.
+- Offline wheelhouse install not tested (`uv --offline` from cache failed to
+  resolve docling-slim).
+- Windows Job Objects not implemented; runtime memory/disk quota for 7z not
+  enforced; Windows 10/11 native long-path/UNC/junction/locked-file/CMD tests
+  missing.
+- Benchmark re-run (prior pass): `wav_to_mp3` 0.097→0.991 s, `mp4_to_mkv`
+  0.189→1.08 s, `pdf_text_to_md` 0.249→3.54 s vs Dec 26 baseline; host FFmpeg
+  startup 0.45 s and Docling first import 4.75 s explain most of it. No
+  speedup is claimed.
+- Human visual review (P07-T04-S02) outstanding.
+
+## 7. CI and evidence
+
+- Final CI run `52616033069` on `30bf1e81`: 6/6 jobs success — base ubuntu,
+  base windows, tools-linux, tools-windows, build ubuntu, wheel-windows.
 - Raw local evidence (not committed): `artifacts/test-reports/`
-  - `ffbbb817/linux-x86_64/{linux-base,simulated-windows}/20261229T083301Z/`
-  - `local-tools/20261229T082731Z/` — doctor JSON with FFmpeg/7z/Pandoc
-  - `fuzz/20261229T081610Z/` — four target logs and corpora
-  - `soak/20261229T082537Z/soak.json`
-  - `ci/7f557f1f/{ubuntu-test,win-test,linux-tools,win-tools}/`
-- Committed evidence: `docs/reports/readiness/ROUTE_MATRIX.md`,
-  `INVENTORY.md`, `PROVISION_MANIFEST.md`, `COMPATIBILITY_MATRIX.md`,
-  `RELEASE_GATE.json`, `TASK_LEDGER.jsonl`, `H00.md`..`H19.md`,
-  `artifacts/bench/after-2026-12-29*.json`, `artifacts/bench/profile.txt`,
-  `artifacts/sbom/packages.json`, `docs/oss/SBOM.md`.
+  - `30bf1e81/linux-x86_64/{linux-base,simulated-windows}/20261229T211856Z/`
+  - `mutation/mutation-20261229c.json`, `mutation/mutation-20261229.json`
+  - `security/20261229/{bandit,detect-secrets,pip-audit}.json`
+  - `packaging/20261229/` (build.json, smoke JSON, lifecycle.log)
+  - `ci/30bf1e81/{ubuntu-test,win-test,linux-tools,win-tools,dist-windows}/`
+- Committed reports: [ROUTE_MATRIX.md](docs/reports/readiness/ROUTE_MATRIX.md),
+  [COMPATIBILITY_MATRIX.md](docs/reports/readiness/COMPATIBILITY_MATRIX.md),
+  [INVENTORY.md](docs/reports/readiness/INVENTORY.md),
+  [PROVISION_MANIFEST.md](docs/reports/readiness/PROVISION_MANIFEST.md),
+  [SECURITY_AUDIT.md](docs/reports/readiness/SECURITY_AUDIT.md),
+  [MUTATION.md](docs/reports/readiness/MUTATION.md),
+  [PACKAGING.md](docs/reports/readiness/PACKAGING.md),
+  [RELEASE_GATE.json](docs/reports/readiness/RELEASE_GATE.json),
+  [TASK_LEDGER.jsonl](docs/reports/readiness/TASK_LEDGER.jsonl),
+  `H00.md`..`H19.md`, `artifacts/bench/*`, `docs/oss/SBOM.md`.
 
-## 6. Task ledger summary
+## 8. Newly passed tasks in this pass (on top of prior 36)
 
-95 tasks tracked in [TASK_LEDGER.jsonl](docs/reports/readiness/TASK_LEDGER.jsonl):
-**36 PASSED, 48 IN_PROGRESS, 3 BLOCKED, 6 PENDING, 1 FAILED, 1 NOT_APPLICABLE**.
-Plan checkboxes match. PASSED is set only with evidence. Newly PASSED in this
-pass: H00-T03, H01-T05, H04-T06, H06-T03, H07-T03, H08-T01, H10-T05, H14-T02,
-H15-T02, H15-T03, H16-T01, H16-T02, H16-T03.
+H05-T01, H14-T01, H14-T03, H17-T01, H17-T02, H19-T05. H13-T03 moved from
+"not re-run" to a fresh documented audit and stays IN_PROGRESS only because
+Pillow has no fixed release. H17-T03 stays IN_PROGRESS because offline
+wheelhouse install is not tested. Ledger counts are in
+[TASK_LEDGER.jsonl](docs/reports/readiness/TASK_LEDGER.jsonl).
 
-## 7. Blocked items and alternatives tried
+## 9. Blocked items and alternatives tried
 
 1. **Windows 10/11 desktop (G3/G4)** — no `/dev/kvm`, no nested
    virtualization, no qemu/libvirt/docker, no root, 8 GiB RAM / 17 GiB disk
-   and no legal Windows ISO/license in this gVisor container. KVM unavailable;
-   QEMU TCG not installable and capacity/installer do not fit; Wine 12/8 hung
-   in `wineboot`; GitHub-hosted Windows Server 2025 works but is not a
-   desktop substitute; no self-hosted runner or Windows PC.
+   and no legal Windows ISO/license. Wine 12/8 hung in `wineboot`. GitHub
+   Windows Server 2025 passes but is not a desktop substitute; no self-hosted
+   runner or Windows PC.
 2. **Remaining real tools and OCR models** — LibreOffice, Calibre, OCRmyPDF,
-   Tesseract, ImageMagick delegates and Torch/model weights were not
-   provisioned on any lane. Optional routes stay optional/unavailable.
+   Tesseract, ImageMagick delegates and Torch/model weights are absent on all
+   lanes.
 3. **Pillow advisory** — no fixed release exists; lock unchanged.
-4. **Mutation testing and coverage targets** — not completed.
+4. **Coverage target** — below 95%/90%.
 5. **Human visual review P07-T04-S02** — outstanding; the agent cannot sign it.
 
-## 8. Reproduction
+## 10. Reproduction
 
 ```bash
 cd omnifile
@@ -154,6 +182,7 @@ uv sync --frozen
 .venv/bin/ruff check src tests scripts
 .venv/bin/ty check src
 .venv/bin/python scripts/run_lanes.py --lane linux-base --lane simulated-windows
+.venv/bin/python scripts/mutation_check.py --out /tmp/mutation.json
 .venv/bin/python scripts/soak.py --iterations 30 --out /tmp/soak.json
 cd ..
 python docs/reports/readiness/generate_ledger.py

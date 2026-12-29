@@ -101,7 +101,7 @@ supported 242, optional 128, unavailable 54.
 ## Important limits
 
 - **Windows 10/11 desktop is not verified.** GitHub `windows-latest`
-  (Windows Server 2025) runs the full suite (238 tests in the tools lane, 19
+  (Windows Server 2025) runs the full suite (257 tests in the tools lane, 19
   skipped: 13 POSIX signal-simulation tests, 4 missing real tools, 2 OCR
   model tests), FFmpeg/7z/Pandoc real tool tests, route matrix and PowerShell
   5.1/pwsh smoke in `omnifile-ci.yml`; that is not Windows 10/11 desktop
@@ -221,13 +221,13 @@ uv run --no-sync pip-audit
 uv run --no-sync python ../artifacts/bench/run_benchmark.py
 ```
 
-Snapshot result (2026-12-29, commit `7f557f1f`): Linux full suite with FFmpeg,
-7z and Pandoc on `PATH` 232 passed, 6 skipped (LibreOffice, Calibre, OCRmyPDF,
+Snapshot result (2026-12-29, commit `30bf1e81`): Linux full suite with FFmpeg,
+7z and Pandoc on `PATH` 257 passed, 6 skipped (LibreOffice, Calibre, OCRmyPDF,
 ImageMagick, 2 OCR model/env), 85% line (4277/4884) / 77.02% branch
-(1314/1706), Ruff format/lint and ty clean. Ubuntu CI `base`: 238 tests,
-0 failed, 21 skipped, 81% line. Ubuntu CI `tools-linux`: 238 tests, 0 failed,
-6 skipped and route matrix 434/434 passed. Windows Server 2025 CI `base`: 238
-tests, 0 failed, 33 skipped, 80% line; `tools-windows`: 238 tests, 0 failed,
+(1319/1708), 87.78% line, Ruff format/lint and ty clean. Ubuntu CI `base`: 257 tests,
+0 failed, 21 skipped, 84.16% line. Ubuntu CI `tools-linux`: 257 tests, 0 failed,
+6 skipped and route matrix 434/434 passed. Windows Server 2025 CI `base`: 257
+tests, 0 failed, 33 skipped, 83.71% line; `tools-windows`: 257 tests, 0 failed,
 19 skipped and route matrix 434/434 passed. All five CI jobs pass. Baseline
 `2b758006` was 199 passed, 8 skipped, 85% line. The readiness ledger and
 limitations are in `../FINAL_PRODUCTION_READINESS_REPORT.md` and
