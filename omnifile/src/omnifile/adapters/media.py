@@ -94,9 +94,9 @@ _CONTAINER_TOKEN = {
 _RELEVANT_FILTERS = ("scale", "fps", "loudnorm", "select", "aresample")
 _ENCODER_RE = re.compile(r"^\s*[A-Z.]{6}\s+(\S+)")
 _CONTAINER_LIST_RE = re.compile(r"^\s*[D ]?E?\s+(\S+)\s+")
-_FILTER_RE = re.compile(
-    r"^\s*(?:\.\.\.|\.\.C|\.S\.|\.SC|T\.\.|T\.C|TS\.|TSC)\s+(\S+)\s+"
-)
+# FFmpeg <= 8 prints three flag columns (TSC), FFmpeg 9 prints two (TS).
+# Real filter rows include the input->output signature (for example V->V).
+_FILTER_RE = re.compile(r"^\s*[T.][S.][C.]?\s+([A-Za-z0-9_]+)\s+\S*->")
 _CODEC_NAME_RE = re.compile(r"^[A-Za-z0-9_]+$")
 _LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11"
 
@@ -445,6 +445,9 @@ class MediaAdapter(Adapter):
             args += ["-ac", str(channels)]
         if option_bool(options, "normalize"):
             args += ["-af", _LOUDNORM]
+            if target in LOSSLESS_AUDIO:
+                # FFmpeg 9 keeps loudnorm output in fltp; FLAC and PCM need s16.
+                args += ["-sample_fmt", "s16"]
         args += [str(out)]
         return args
 

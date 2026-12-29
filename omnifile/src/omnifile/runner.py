@@ -178,7 +178,8 @@ def _publish_file(src: Path, dst: Path) -> None:
     tmp = dst.with_name(f".omnifile-publish-{uuid.uuid4().hex[:10]}.tmp")
     try:
         shutil.copyfile(src, tmp)
-        with tmp.open("rb") as handle:
+        # Windows fsync needs a writable handle; the file is ours and closed.
+        with tmp.open("r+b") as handle:
             os.fsync(handle.fileno())
         os.replace(tmp, dst)
     finally:

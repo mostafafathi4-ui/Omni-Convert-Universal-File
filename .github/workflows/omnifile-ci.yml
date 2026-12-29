@@ -107,13 +107,21 @@ jobs:
       - name: Sync locked environment
         run: uv sync --frozen
       - name: Tool tests
+        id: tooltests
+        continue-on-error: true
         shell: bash
         run: |
-          set -o pipefail
           mkdir -p reports
-          uv run --no-sync pytest -ra -m "requires_tool"
-            tests/test_media_adapter.py tests/test_optional_adapters.py
-            --junitxml=reports/tools-junit.xml 2>&1 | tee reports/tools.log
+          {
+            uv run --no-sync pytest -ra -m "requires_tool" \
+              tests/test_media_adapter.py tests/test_optional_adapters.py \
+              --junitxml=reports/tools-junit.xml
+            echo "PYTEST_EXIT=$?"
+          } > reports/tools.log 2>&1
+          grep -q "PYTEST_EXIT=0" reports/tools.log
+      - name: Fail on tool test failure
+        if: steps.tooltests.outcome == 'failure'
+        run: exit 1
       - name: Probe report
         if: always()
         run: uv run --no-sync python -m omnifile doctor --json > doctor.json

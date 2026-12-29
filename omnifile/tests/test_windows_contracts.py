@@ -549,6 +549,19 @@ def test_run_tool_kills_leftover_grandchild_after_parent_exit(tmp_path: Path) ->
     assert alive is False
 
 
+def test_ffmpeg_filter_parser_accepts_two_and_three_flag_rows() -> None:
+    from omnifile.adapters.media import _FILTER_RE
+
+    old = " TSC aap               AA->A      Apply Affine Projection"
+    new = " TS scale             V->V       Scale the input video"
+    audio = " .. loudnorm          A->A       EBU R128 loudness"
+    header = "  T.. = Timeline support"
+    assert _FILTER_RE.match(old).group(1) == "aap"
+    assert _FILTER_RE.match(new).group(1) == "scale"
+    assert _FILTER_RE.match(audio).group(1) == "loudnorm"
+    assert _FILTER_RE.match(header) is None
+
+
 def test_windows_console_error_uses_utf8_without_traceback(tmp_path: Path) -> None:
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "cp1252"
