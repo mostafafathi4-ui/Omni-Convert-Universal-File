@@ -1,0 +1,13 @@
+# Optional OCR lane pins (Linux x86_64, Python 3.12). Not part of the base
+# install and not in uv.lock. Versions below are the ones exercised on
+# 2026-12-29 for H09 evidence.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+torchvision==0.29.2+cpu
+docling-ibm-models==4.0.6
+rapidocr==3.10.1
+onnxruntime==1.23.2
+transformers==5.27.1
+opencv-python-headless==5.1.0.95
+# External binaries are installed with conda-forge (see scripts/provision_ocr.sh):
+# tesseract 5.5.6 with tessdata_fast eng/fas/ara, ocrmypdf 17.16.0, ghostscript 10.08.0.

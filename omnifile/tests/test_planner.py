@@ -311,3 +311,20 @@ def test_plan_properties(edges, source, target, allow_lossy, max_hops) -> None:
     assert plan.lossiness == aggregate_lossiness(step.lossiness for step in plan.steps)
     if not allow_lossy and plan.lossiness in (Lossiness.LOSSY, Lossiness.UNKNOWN):
         assert plan.allowed is False
+
+
+def test_plan_route_is_deterministic_under_edge_order() -> None:
+    from itertools import permutations
+
+    caps = [
+        cap(FormatId.PNG, FormatId.BMP, adapter="b"),
+        cap(FormatId.BMP, FormatId.JPG, adapter="c"),
+        cap(FormatId.PNG, FormatId.JPG, adapter="d"),
+        cap(FormatId.PNG, FormatId.JPG, adapter="e"),
+    ]
+    plans = []
+    for order in permutations(caps):
+        plan = plan_route(StubRegistry(list(order)), FormatId.PNG, FormatId.JPG)
+        assert plan is not None
+        plans.append(tuple(step.adapter_id for step in plan.steps))
+    assert len(set(plans)) == 1

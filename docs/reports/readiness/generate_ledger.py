@@ -56,6 +56,9 @@ EV_SEC = "artifacts/test-reports/security/20261229/"
 EV_PKG = "artifacts/test-reports/packaging/20261229/; docs/reports/readiness/PACKAGING.md"
 CI_RUN3 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52616033069 (30bf1e81, all 6 jobs success)"
 EV_CI3 = "artifacts/test-reports/ci/30bf1e81/"
+EV_OCR = "artifacts/test-reports/ocr/20261229/; docs/reports/readiness/OCR_LANE.md"
+EV_OFFLINE = "artifacts/test-reports/packaging/offline-wheelhouse-20261229/; docs/reports/readiness/PACKAGING.md"
+EV_CAT = "artifacts/test-reports/ocr/20261229/category.log; artifacts/test-reports/ocr/20261229/category-junit.xml; docs/reports/readiness/TEST_CATEGORY_MAP.md"
 
 # id: (status, result, blocker, evidence, changes, test_commands)
 O: dict[str, tuple[str, str, str, str, str, str]] = {}
@@ -536,6 +539,40 @@ add("H18-T01", "IN_PROGRESS",
     ".github/workflows/omnifile-ci.yml; " + CI_RUN3 + "; " + EV_CI3,
     "Optional OCR/model lane not added.")
 
+add("H09-T01", "PASSED",
+    "Optional OCR lane defined outside the wheel and uv.lock: requirements-ocr.txt pins torch 2.16.0+cpu, torchvision 0.29.2+cpu, docling-ibm-models 4.0.6, rapidocr 3.10.1, onnxruntime 1.32.0, transformers 5.27.1, opencv-python-headless 5.1.0.95; provision_ocr.sh installs tesseract 5.5.6 + OCRmyPDF 17.16.0 + ghostscript 10.08.0 in a conda env and the wheel + OCR pins in a separate venv. Base install stays without Torch/models (offline base venv has no torch/OCR). Model IDs, revisions, sizes, SHA-256, licenses (Apache-2.0 layout, CDLA-Permissive-2.0 TableFormer), HF cache path (about 506 MB), opt-in first-use download and HF_HUB_OFFLINE cached run are recorded.",
+    EV_OCR,
+    "", "requirements-ocr.txt; scripts/provision_ocr.sh; OCR_LANE.md",
+    "bash scripts/provision_ocr.sh /tmp/omni-ocr")
+add("H09-T02", "PASSED",
+    "Real tests pass with OMNIFILE_REAL_OCR=1 and tesseract 5.5.6 + torch 2.16.0+cpu + docling-ibm-models 4.0.6 + rapidocr 3.10.1: test_real_docling_standard_ocr_scanned_pdf and test_real_docling_image_input (tesseract_cli, lang en). RapidOCR backend (ocr_engine=rapidocr, lang en) succeeded on the English scan (CER 0.014, WER 0.0). Docling tesseract_cli succeeded for language codes eng, fas and ara on the synthetic corpus. Missing onnxruntime fails with clear CONVERSION_FAILED 'onnxruntime is not installed.' no crash. RapidOCR default model has no Persian/Arabic rec model (not claimed). Base probes and non-OCR routes need no models; model download happens only on opt-in standard/OCR conversion. Cached models run offline with HF_HUB_OFFLINE=1.",
+    EV_OCR + "; artifacts/test-reports/ocr/20261229/real-tools-junit.xml; artifacts/test-reports/ocr/20261229/offline-model-check.log; artifacts/test-reports/ocr/20261229/rapidocr-eng.md",
+    "", "scripts/ocr_quality.py; real OCR runs",
+    "OMNIFILE_REAL_OCR=1 pytest tests/test_real_tools.py -k 'ocr or image_input'")
+add("H09-T03", "PASSED",
+    "Synthetic raster-only corpus (one page, three printed lines per language; fonts Vazirmatn OFL and Noto Sans OFL, hashes recorded) with UTF-8 ground truth and CER/WER after NFKC + diacritic removal: eng Docling 0.034/0.042, eng OCRmyPDF 0.034/0.000, eng RapidOCR 0.014/0.000, fas Docling 0.020/0.038, fas OCRmyPDF 0.429/0.538, ara both about 0.65/0.70 (tessdata_fast ara recognizes only the first line; page image confirms all lines are visible). Input unchanged in every run. Limits: synthetic printed single-page text only; handwriting, low-quality/noisy scans, rotation, multi-column, tables and reading order were not benchmarked and no OCR completeness is claimed for them.",
+    EV_OCR + "; artifacts/test-reports/ocr/20261229/corpus-run/results.json; artifacts/test-reports/ocr/20261229/corpus-run/results.md; artifacts/test-reports/ocr/20261229/models.sha256; artifacts/test-reports/ocr/20261229/fonts.sha256",
+    "", "scripts/ocr_quality.py",
+    "PYTHONPATH=src python scripts/ocr_quality.py --out ... --fonts ...")
+add("H09-T04", "PASSED",
+    "Real OCRmyPDF 17.16.0 + tesseract 5.5.6: test_real_ocrmypdf_makes_searchable_pdf passed (separate output PDF, original bytes unchanged, pypdfium2 text layer contains expected sentence). OCR option validation and probe availability tests pass (test_ocr_options_are_built_for_cpu_backends, test_probe_reports_ocr_backend_availability). Encrypted PDF without bypass returns PROTECTED_FILE (test_pdfinfo::test_encrypted_pdf_is_reported_without_bypass) and fake-tool OCRmyPDF contract tests pass. Loss warnings/quality limits are recorded in OCR_LANE.md.",
+    EV_OCR + "; artifacts/test-reports/ocr/20261229/real-tools-junit.xml; artifacts/test-reports/ocr/20261229/content-ocr-junit.xml",
+    "", "", "pytest tests/test_real_tools.py::test_real_ocrmypdf_makes_searchable_pdf tests/test_pdfinfo.py tests/test_optional_adapters.py -k ocr")
+add("H09-T05", "PASSED",
+    "Real Docling content-adapter tests pass: DOCX->md/html/json/text, native PDF->md, PDF->doctags/doclang, HTML/MD/CSV/TXT->md, XLSX/PPTX->md, multi-column reading order and table structure, SRT->MD via pysubs2+docling, image asset dedup/relative links, page limit and partial-failure handling. 32 passed in 22.49 s for the selected content/pdfinfo/OCR contract tests. Docling video/ASR is not exposed as a supported product route.",
+    EV_OCR + "; artifacts/test-reports/ocr/20261229/content-ocr.log; artifacts/test-reports/ocr/20261229/content-ocr-junit.xml",
+    "", "", "pytest tests/test_content_adapter.py tests/test_pdfinfo.py tests/test_optional_adapters.py -k content")
+add("H14-T05", "PASSED",
+    "Category coverage map written: property-based, differential/invariant reference model, metamorphic (content-vs-extension detection, planner edge-order permutation), round-trip (7z real ZIP->7z->ZIP, fake/real image and multistep routes), golden-style stable schema assertions, stateful (claim race, recovery, cancel state machine, simulation resume), pairwise route matrix 434 rows, random order (all 24 edge permutations). Two new tests added and pass (21 passed in 1.20 s). N/A with reasons: volatile timestamp snapshots, parallel random-order batch (batch is sequential by contract).",
+    EV_CAT + "; artifacts/test-reports/ci/30bf1e81/linux-tools/reports/route-matrix.json",
+    "", "tests/test_properties.py::test_detection_is_metamorphic_over_extension; tests/test_planner.py::test_plan_route_is_deterministic_under_edge_order",
+    "pytest -q tests/test_properties.py tests/test_planner.py")
+add("H17-T03", "PASSED",
+    "Linux and Windows: install/uninstall/reinstall and sdist install pass; Persian+space install path works on both; lossy batch requires --allow-lossy (blocked exit 4 without it); pip on Python 3.13.18 rejects wheel by Requires-Python (<3.13,>=3.12); uv pip installed anyway on 3.13 (documented caveat). Linux x86_64 offline wheelhouse built with pip download from uv export (61 wheels, 100 MB) and installed with --no-index --find-links into a clean Persian+space venv; doctor/inspect/convert/verify/batch(2 files incl Persian name)/report all exit 0, module from site-packages. Windows offline wheelhouse not built or tested.",
+    EV_OFFLINE + "; " + CI_RUN3 + " (wheel-windows job)",
+    "", "README documents offline wheelhouse commands; no lock change",
+    "pip download -r <uv export> --dest /tmp/omni-wheelhouse; pip install --no-index --find-links ... ")
+
 
 def parse_plan() -> list[dict]:
     text = PLAN.read_text(encoding="utf-8")
@@ -720,14 +757,18 @@ python docs/reports/readiness/generate_ledger.py
 - Fuzz evidence: `{EV_FUZZ}`
 - Soak evidence: `{EV_SOAK}`
 - Benchmark/profile: `{EV_BENCH}`
-- CI runs: {CI_188}; {CI_207}; {CI_NEW}
+- OCR lane and quality corpus: `{EV_OCR}`
+- Offline wheelhouse: `{EV_OFFLINE}`
+- CI runs: {CI_188}; {CI_207}; {CI_NEW}; {CI_RUN3}
 
 ## Open blockers
 
 1. Native Windows 10/11 desktop (G3/G4): no KVM/QEMU/ISO, Wine hangs under gVisor, no Windows PC. windows-latest is Windows Server and is not a substitute.
 2. Pillow CVE-2026-137940 has no fixed release (13.1.0 scheduled 2027-01-02).
-3. Coverage 85% line / 77.02% branch on Linux host and 80% / 70.93% on Windows Server is below the 95%/90% target; mutation, OCR, LibreOffice/Calibre/OCRMypdf, real-tool Windows ImageMagick, packaged Windows install and Windows 10/11 desktop are not verified here.
-4. Human visual review of the real photo (P07-T04-S02) is still outstanding.
+3. Coverage 87.78% line / 77.22% branch on Linux host, 84.16% / 71.78% on Ubuntu CI and 83.71% / 71.25% on Windows Server CI is below the 95%/90% target; no exclusions were added.
+4. Real LibreOffice, Calibre, ImageMagick/HEIF and Windows offline wheelhouse are not verified here; OCR lane is Linux-only and its corpus is synthetic.
+5. Windows Job Objects, 7z runtime RAM/disk quotas, native long-path/UNC/junction/locked-file/CMD tests are not implemented or verified.
+6. Human visual review of the real photo (P07-T04-S02) is still outstanding.
 """
     (OUT / "RESUME.md").write_text(resume, encoding="utf-8")
     counts: dict[str, int] = {}

@@ -35,6 +35,21 @@ package manager or their official installer, then run `omnifile doctor` again.
 You can also point to a tool with a setting such as
 `OMNIFILE__TOOLS__SOFFICE=C:\Program Files\LibreOffice\program\soffice.exe`.
 
+Offline install (Linux x86_64, tested; no network during install):
+
+```bash
+uv export --frozen --no-dev --no-hashes | grep -v '^-e ' > /tmp/req-prod.txt
+python3.12 -m pip download -r /tmp/req-prod.txt --dest /tmp/omni-wheelhouse
+python3.12 -m venv /tmp/omnifile-venv
+/tmp/omnifile-venv/bin/python -m pip install --no-index \
+  --find-links /tmp/omni-wheelhouse omnifile_engine-0.1.0-py3-none-any.whl
+```
+
+The OCR lane is optional and separate: `pip install -r requirements-ocr.txt`
+with a conda-forge `tesseract` + `ocrmypdf` binary environment, or run
+`scripts/provision_ocr.sh`. Details and limits: `docs/reports/readiness/OCR_LANE.md`.
+A Windows offline wheelhouse was not tested.
+
 ## Commands
 
 ```text
@@ -86,7 +101,7 @@ machine and its automated test exists and passes. A snapshot is in
 | Archive | Python stdlib | ZIP, TAR, TAR.GZ, TAR.BZ2, TAR.XZ to each other |
 | Text data | Python stdlib | CSV, TSV, JSON records; TXT/CSV/TSV to text |
 | Office / Markup / Ebook | LibreOffice, Pandoc, Calibre | Optional. Adapter and tests with fake tools exist; real-tool verification needs the binaries. Office warns about macros, external links, formulas and fonts; Pandoc and Calibre emit loss-risk warnings |
-| OCR | OCRmyPDF + Tesseract | Optional. Adapter and tests with fake tools exist; options: language, force_ocr, deskew, rotate_pages, rotate_pages_threshold, clean, clean_final, output_type. No OCR quality result is claimed |
+| OCR | OCRmyPDF + Tesseract; Docling standard/OCR (optional lane) | Optional. OCRmyPDF adapter: options language, force_ocr, deskew, rotate_pages, rotate_pages_threshold, clean, clean_final, output_type. The separate OCR lane (`requirements-ocr.txt`, `scripts/provision_ocr.sh`) adds tesseract, OCRmyPDF, Torch, docling-ibm-models and rapidocr; see `docs/reports/readiness/OCR_LANE.md` for measured synthetic CER/WER and its limits |
 | Image fallback | ImageMagick | Optional fallback for pairs listed by the installed `magick` binary; tests use a fake tool only |
 
 Multi-step route: `SRT -> VTT -> MD` is verified (pysubs2 then Docling).
@@ -108,10 +123,13 @@ supported 242, optional 128, unavailable 54.
   evidence. Long paths above 260 characters still need Windows policy or a
   `\\?\` prefix. Optional-adapter contract tests and fake 7z tests now run
   on Windows.
-- **Scanned PDF / OCR** is not verified. The native PDF profile reads the text
-  layer only. Docling standard PDF pipeline and OCR models need Torch and model
-  files and are not installed in the base environment.
-- **Docling image input** needs models and is not verified; images use Pillow.
+- **Scanned PDF / OCR** needs the optional OCR lane. The native PDF profile
+  reads the text layer only. Docling standard PDF pipeline and OCR models need
+  Torch and about 500 MB of model files; they are not installed in the base
+  environment. The separate OCR lane is verified on Linux only
+  (`docs/reports/readiness/OCR_LANE.md`).
+- **Docling image input** needs the OCR lane models; the base environment uses
+  Pillow for images.
 - **Lossy routes need `--allow-lossy`.** Without it, lossy or unknown-loss
   routes return exit code 3 and explain the risk. `--allow-lossy` never applies
   automatically.
@@ -124,9 +142,12 @@ supported 242, optional 128, unavailable 54.
   scanned / mixed / encrypted), image-only page ratio, text density and a bad
   OCR hint. Encrypted PDFs are reported as `PROTECTED_FILE` and are not
   bypassed. Conversion by Docling raises the same error for protected PDFs.
-- **OCR quality** is not measured: no OCR engine, Tesseract language data or
-  ground-truth sample was available. CER/WER and Docling OCR backend runs are
-  open items.
+- **OCR quality** is measured only on a synthetic printed corpus (one page,
+  three lines, eng/fas/ara): English and Persian are good with Docling +
+  tesseract_cli (CER 0.034 / 0.020); OCRmyPDF Persian CER is 0.429; Arabic with
+  tessdata_fast is poor (CER about 0.65). Handwriting, low-quality scans,
+  rotation, multi-column, tables and reading order were not benchmarked. No
+  general OCR quality is claimed.
 - **HEIC** is enabled only when `pillow-heif` is installed; it is absent in
   the base environment. ImageMagick is a fallback that stays optional until a
   real binary is tested.
@@ -221,16 +242,18 @@ uv run --no-sync pip-audit
 uv run --no-sync python ../artifacts/bench/run_benchmark.py
 ```
 
-Snapshot result (2026-12-29, commit `30bf1e81`): Linux full suite with FFmpeg,
-7z and Pandoc on `PATH` 257 passed, 6 skipped (LibreOffice, Calibre, OCRmyPDF,
-ImageMagick, 2 OCR model/env), 85% line (4277/4884) / 77.02% branch
-(1319/1708), 87.78% line, Ruff format/lint and ty clean. Ubuntu CI `base`: 257 tests,
-0 failed, 21 skipped, 84.16% line. Ubuntu CI `tools-linux`: 257 tests, 0 failed,
-6 skipped and route matrix 434/434 passed. Windows Server 2025 CI `base`: 257
-tests, 0 failed, 33 skipped, 83.71% line; `tools-windows`: 257 tests, 0 failed,
-19 skipped and route matrix 434/434 passed. All five CI jobs pass. Baseline
-`2b758006` was 199 passed, 8 skipped, 85% line. The readiness ledger and
-limitations are in `../FINAL_PRODUCTION_READINESS_REPORT.md` and
+Snapshot result (2026-12-29, commit `30bf1e81`, plus two category tests added
+later): Linux full suite with FFmpeg, 7z and Pandoc on `PATH` 257 passed, 6
+skipped (LibreOffice, Calibre, OCRmyPDF, ImageMagick, 2 OCR model/env),
+87.78% line (4295/4893) / 77.22% branch (1319/1708), Ruff format/lint and ty
+clean. Ubuntu CI `base`: 257 tests, 0 failed, 21 skipped, 84.16% line. Ubuntu
+CI `tools-linux`: 257 tests, 0 failed, 6 skipped and route matrix 434/434
+passed. Windows Server 2025 CI `base`: 257 tests, 0 failed, 33 skipped, 83.71%
+line; `tools-windows`: 257 tests, 0 failed, 19 skipped and route matrix 434/434
+passed. All six CI jobs (including build and `wheel-windows`) pass. The OCR
+lane adds 5 passed real-tool tests on Linux (`tests/test_real_tools.py`).
+Baseline `2b758006` was 199 passed, 8 skipped, 85% line. The readiness ledger
+and limitations are in `../FINAL_PRODUCTION_READINESS_REPORT.md` and
 `../docs/reports/readiness/`. See `docs/reports/TEST_EXECUTION.md`.
 Benchmark and regression guard: see `docs/reports/BENCHMARK.md` and
 `docs/reports/REGRESSION_GUARD.md`.

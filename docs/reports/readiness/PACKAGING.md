@@ -51,13 +51,32 @@ installs the sdist, then reinstalls the wheel. CI run
 `artifacts/test-reports/ci/30bf1e81/dist-windows/` — convert `succeeded`
 (pillow), batch `succeeded` 2/2, `verify-reinstalled.json` present.
 
-## Offline install
+## Offline install from a standalone wheelhouse
 
-A fully offline install from a standalone wheelhouse was **not** tested.
-`uv pip install --offline` from the local uv cache failed to resolve
-`docling-slim[convert-core]==2.159.2` on the fresh sandbox, so offline support
-is not claimed. This keeps H17-T03 IN_PROGRESS until a real wheelhouse test
-is added.
+Tested on 2026-12-29 on Linux, Python 3.12.3, pip 26.3.1:
+
+1. `uv export --frozen --no-dev --no-hashes` listed the product runtime
+   requirements. `pip download -r <requirements> --dest /tmp/omni-wheelhouse`
+   downloaded 61 wheels (100 MB total), including `docling-slim==2.159.2` and
+   all transitive dependencies. Hashes: `wheelhouse.sha256`; file list:
+   `wheelhouse-files.txt`.
+2. Fresh venv at `/tmp/آفلاین venv تست` (space + Persian path).
+3. `pip install --no-index --find-links /tmp/omni-wheelhouse
+   /tmp/omni-dist-offline/omnifile_engine-0.1.0-py3-none-any.whl` (network
+   disabled by `--no-index`). Exit 0; 63 distributions installed (no torch,
+   no OCR packages). Wheel used for this run: SHA-256
+   `83bdab0b…830842` (fresh `uv build` from the same commit).
+4. Smoke from `/tmp/offline-work` with isolated `OMNIFILE_CONFIG_DIR`:
+   `doctor` exit 0; `inspect` exit 0 (PNG); `convert --to bmp` exit 0;
+   `verify` exit 0 (`passed=true`); `batch` on a folder with `a.png` and
+   `فایل تست.png` exit 0 (2/2 outputs, Persian name preserved); `report
+   <job_id>` exit 0; module resolved from `site-packages`.
+
+Evidence: `artifacts/test-reports/packaging/offline-wheelhouse-20261229/`
+(`offline-install.log`, `offline-smoke.log`, `wheelhouse.sha256`,
+`wheelhouse-files.txt`, `build-offline.sha256`, `packages.txt`). This is a
+Linux x86_64 wheelhouse test only; no Windows offline wheelhouse was built
+or tested.
 
 ## Reproduce
 
@@ -66,5 +85,15 @@ cd omnifile
 uv lock --check && uv build --out-dir /tmp/omni-dist
 uv venv "/tmp/omni تست نصب/venv" --python 3.12
 uv pip install --python "/tmp/omni تست نصب/venv/bin/python" /tmp/omni-dist/omnifile_engine-0.1.0-py3-none-any.whl
-# run commands from a folder outside the repository with isolated HOME/XDG/OMNIFILE__STORAGE__* 
+# run commands from a folder outside the repository with isolated HOME/XDG/OMNIFILE__STORAGE__*
+
+# Offline install from a wheelhouse (Linux x86_64)
+uv export --frozen --no-dev --no-hashes | grep -v '^-e ' > /tmp/req-prod.txt
+python3.12 -m pip download -r /tmp/req-prod.txt --dest /tmp/omni-wheelhouse
+python3.12 -m venv "/tmp/آفلاین venv تست"
+"/tmp/آفلاین venv تست/bin/python" -m pip install --no-index \
+  --find-links /tmp/omni-wheelhouse /tmp/omni-dist-offline/omnifile_engine-0.1.0-py3-none-any.whl
 ```
+
+See also `docs/reports/readiness/OCR_LANE.md` for the optional OCR lane
+environment and models.

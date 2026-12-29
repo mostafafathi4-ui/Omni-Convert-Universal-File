@@ -194,3 +194,24 @@ def test_option_helpers_parse_text_and_reject_bad_values() -> None:
             assert exc.details.get("option")
         else:  # pragma: no cover - the loop must raise for every bad value
             raise AssertionError("bad option value was accepted")
+
+
+def test_detection_is_metamorphic_over_extension(tmp_path: Path) -> None:
+    """Same bytes under different names give the same content format."""
+    from PIL import Image
+
+    from omnifile.detection import detect_format as detect
+
+    image = tmp_path / "source.png"
+    Image.new("RGB", (8, 8), "white").save(image)
+    data = image.read_bytes()
+    results = {}
+    for name in ("a.png", "a.jpg", "a.dat", "a"):
+        path = tmp_path / name
+        path.write_bytes(data)
+        results[name] = detect(path)
+    assert {r.format for r in results.values()} == {FormatId.PNG}
+    assert not results["a.png"].warnings
+    assert not results["a.dat"].warnings
+    assert not results["a"].warnings
+    assert [w.code for w in results["a.jpg"].warnings] == ["FORMAT_MISMATCH"]
