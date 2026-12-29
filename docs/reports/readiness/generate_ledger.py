@@ -1,0 +1,577 @@
+#!/usr/bin/env python3
+"""Build the readiness ledger, phase reports, plan checkboxes and RESUME.md.
+
+Run from the repository root:
+    python docs/reports/readiness/generate_ledger.py
+
+Status is only PASSED where evidence exists in this repository or in a linked
+CI run. Everything else stays PENDING, IN_PROGRESS, BLOCKED, FAILED or N/A.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from datetime import UTC, datetime
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+PLAN = REPO / "MASTER_PRODUCTION_READINESS_PLAN.md"
+OUT = REPO / "docs" / "reports" / "readiness"
+NOW = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+HEAD = subprocess.run(
+    ["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True
+).stdout.strip()
+
+MARKERS = {
+    "PENDING": "[ ]",
+    "IN_PROGRESS": "[~]",
+    "PASSED": "[x]",
+    "BLOCKED": "[!]",
+    "FAILED": "[F]",
+    "NOT_APPLICABLE": "[-]",
+}
+
+BASE2B = "artifacts/test-reports/2b758006/linux/base/20261228T235032Z/"
+LFAF = "artifacts/test-reports/faf04012/linux-x86_64/linux-base/20261229T004030Z/"
+SIMFAF = "artifacts/test-reports/faf04012/linux-x86_64/simulated-windows/20261229T004030Z/"
+HOSTEV = "artifacts/test-reports/f2ccffe9/linux-x86_64/host/"
+CI_188 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52418828953 (faf04012)"
+CI_207 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52420715774 (f2ccffe9)"
+CI_FINAL = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52423649582 (5edb76d1, all 5 jobs success)"
+EV_FINAL = "artifacts/test-reports/ci/5edb76d1/"
+
+# id: (status, result, blocker, evidence, changes, test_commands)
+O: dict[str, tuple[str, str, str, str, str, str]] = {}
+
+
+def add(
+    ids: str,
+    status: str,
+    result: str = "",
+    evidence: str = "",
+    blocker: str = "",
+    changes: str = "",
+    tests: str = "",
+) -> None:
+    for tid in ids.replace(",", " ").split():
+        O[tid] = (status, result, blocker, evidence, changes, tests)
+
+
+add("H00-T01", "PASSED",
+    "HEAD faf04012 (baseline 2b758006); branch freebuff/41ee5608e33fffa80a00ae96; remote read-only; user changes preserved.",
+    "MASTER_PRODUCTION_READINESS_PLAN.md; docs/reports/readiness/RESUME.md; git log",
+    "", "git status/remote/rev-parse/log/ls-files recorded")
+add("H00-T02", "PASSED",
+    "Crosswalk maps all 30 old [!] rows plus gate line; all P00..P16 reports, THREAT_MODEL and ERROR_CATALOG reviewed against HEAD.",
+    "docs/reports/readiness/OPEN_TASK_CROSSWALK.md")
+add("H00-T03", "IN_PROGRESS",
+    "Product modules, tests, lockfile, workflow, corpus and benchmark files inventoried; no complete source->test->capability graph document yet.",
+    "MASTER_PRODUCTION_READINESS_PLAN.md; artifacts/test-reports/f2ccffe9/linux-x86_64/host/capabilities.json",
+    "", "", "")
+add("H00-T04", "PASSED",
+    "Existing work branch continued without reset; ledger, RESUME.md, Hxx.md and generator exist.",
+    "docs/reports/readiness/TASK_LEDGER.jsonl; docs/reports/readiness/RESUME.md; docs/reports/readiness/generate_ledger.py")
+
+add("H01-T01", "PASSED",
+    "uv lock --check resolved 91 packages; uv sync --frozen; Python 3.12.3; doctor --json and capabilities --json exit 0; 424 capabilities (242 supported / 128 optional / 54 unavailable).",
+    HOSTEV + "doctor.json; " + HOSTEV + "capabilities.json; " + HOSTEV + "python.txt",
+    "", "", "uv lock --check; uv run --no-sync omnifile doctor --json; uv run --no-sync omnifile capabilities --json")
+add("H01-T02", "PASSED",
+    "Baseline 2b758006: 199 passed, 8 skipped, 85% line. After fixes faf04012: 224 passed, 8 skipped, 84.28% line (4226/4852), branches 76.19% (1286/1688); ruff format/check and ty pass.",
+    BASE2B + "; " + LFAF + "cmd1.log, coverage.json, junit.xml; " + CI_188,
+    "", "", "pytest -q --cov=omnifile --cov-branch --cov-report=json --junitxml=...; ruff check; ruff format --check; ty check src")
+add("H01-T03", "PASSED",
+    "Audit issues A1..A13 covered by existing regression tests; full suite green locally and on ubuntu CI. Named node IDs are in docs/reports/AUDIT_2026-12-28.md.",
+    "docs/reports/AUDIT_2026-12-28.md; " + LFAF + "junit.xml; " + CI_207,
+    "", "pytest tests/test_runner.py tests/test_cli.py tests/test_image_adapter.py tests/test_e2e.py")
+add("H01-T04", "PASSED",
+    "Linux 8 skips: 6 missing real tools (7z, pandoc, soffice, calibre, ocrmypdf, tesseract) and 2 OCR env/model. windows-latest 47 skips: 12 POSIX-shell optional adapter tests, 5 env-dependent media/archive skips, real tools/model absent; listed in COMPATIBILITY_MATRIX.md.",
+    "docs/reports/readiness/COMPATIBILITY_MATRIX.md; " + LFAF + "cmd1.log; Windows JUnit artifact 18100849308",
+    "", "", "pytest -rs")
+add("H01-T05", "IN_PROGRESS",
+    "Dependency audit and SBOM artifacts exist from the previous pass; pip-audit re-run shows pillow CVE-2026-137940. Benchmark baseline not re-run in this pass.",
+    HOSTEV + "pip-audit.json; docs/oss/SBOM.md; artifacts/sbom/packages.json",
+    "", "", "pip-audit --format json")
+
+add("H02-T01", "PASSED",
+    "Host is gVisor container: 4 vCPU, 8 GiB RAM, 17 GiB free; no /dev/kvm, no qemu/libvirt/docker, no root; budget documented.",
+    "docs/reports/readiness/HOST_CAPACITY.md; artifacts/test-reports/HOST_CAPACITY.txt")
+add("H02-T02", "PASSED",
+    "omnifile/scripts/run_lanes.py with --lane/--all/--list/--dry-run/--resume/timeout; wrappers test-all.sh and test-linux.sh; real Linux run wrote meta.json with SHA256 and exit codes per lane.",
+    "omnifile/scripts/run_lanes.py; omnifile/scripts/test-linux.sh; omnifile/scripts/test-all.sh; " + LFAF + "meta.json; " + SIMFAF + "meta.json",
+    "", "", "python scripts/run_lanes.py --lane linux-base --lane simulated-windows")
+add("H02-T03", "PASSED",
+    "Environment matrix defines Linux host, distro containers (not run), Windows 10/11 x64 required, Windows Server CI separate, Wine separate, ARM64/newer Python exploratory.",
+    "docs/reports/readiness/ENV_MATRIX.md")
+add("H02-T04", "PASSED",
+    "VM fixture design keeps images outside Git, NAT/loopback only, no host shares, rollback to snapshot, no SSH/firewall changes.",
+    "docs/reports/readiness/VM_FIXTURE_DESIGN.md")
+
+add("H03-T01", "BLOCKED",
+    "No /dev/kvm, no nested virtualization, no qemu and no legal Windows ISO/license in this container.",
+    "docs/reports/readiness/HOST_CAPACITY.md; docs/reports/readiness/VM_FIXTURE_DESIGN.md",
+    "KVM path cannot run here; no authorized Windows image was provided.")
+add("H03-T02", "BLOCKED",
+    "QEMU TCG considered but no qemu binary, no root to install it, 8 GiB RAM and 17 GiB disk do not fit a Windows 10/11 guest plus installer safely; no ISO.",
+    "docs/reports/readiness/HOST_CAPACITY.md",
+    "TCG boot not attempted: capacity and missing installer make it unsafe and impossible on this host.")
+add("H03-T03", "PASSED",
+    "GitHub-hosted Windows Server runner works after owner made the repo public (no billing block); runs 52418828953, 52420715774 and final 52423649582. No Windows 10/11 desktop PC or authorized self-hosted runner was available.",
+    CI_188 + "; " + CI_207 + "; " + CI_FINAL,
+    "", "", "workflow_dispatch / push omnifile-ci.yml")
+add("H03-T04", "PASSED",
+    "Final CI 52423649582: native windows-latest (Windows Server 2025, not Win10/11 desktop) Python 3.12, uv sync --frozen, ruff/ty, 234 tests passed / 0 failed / 47 skipped, pwsh CLI smoke and PowerShell 5.1 doctor+convert+verify smoke. Windows Server evidence does not satisfy G3/G4 desktop gates.",
+    CI_FINAL + "; " + EV_FINAL + "win-junit.xml; " + EV_FINAL + "win-smoke/",
+    "", "", "omnifile-ci.yml base (windows-latest)")
+add("H03-T05", "FAILED",
+    "Wine 12/8 under gVisor hung in wineboot (rundll32 setupapi InstallHinfSection Wow64Install) in earlier attempts; no Windows Python evidence; prefixes cleaned up.",
+    "docs/reports/WINDOWS_COMPATIBILITY.md",
+    "Wine is not Windows and cannot boot in this sandbox; no pass claimed.")
+add("H03-T06", "PASSED",
+    "SIMULATED_WINDOWS lane: 24 tests in test_windows_contracts.py plus config/store/security/archive contracts, all pass on Linux; clearly separated from native results.",
+    SIMFAF + "cmd1.log, junit.xml; omnifile/tests/test_windows_contracts.py",
+    "", "tests/test_windows_contracts.py", "python scripts/run_lanes.py --lane simulated-windows")
+add("H03-T07", "IN_PROGRESS",
+    "CI runs the native Windows Server lane from Linux; local orchestrator exposes lanes; Windows 10/11 desktop provisioning remains blocked.",
+    CI_FINAL + "; omnifile/scripts/run_lanes.py",
+    "Windows 10/11 desktop provisioning is blocked (H03-T01/T02).")
+
+add("H04-T01", "PASSED",
+    "Fake 7z header-only/truncated archives fail; 7z preflight runs before extraction; verify reports MAGIC when 7z is absent instead of REOPEN.",
+    "omnifile/tests/test_windows_contracts.py; " + SIMFAF + "junit.xml",
+    "", "archive.py strict 7z listing/verify; verify.py MAGIC fallback",
+    "pytest tests/test_windows_contracts.py tests/test_archive_adapter.py")
+add("H04-T02", "PASSED",
+    "Strict 7z l -slt preflight parser; rejects malformed/duplicate/missing entries, links/reparse, attributes l*, encrypted, absolute/traversal/reserved/ADS/trailing-dot/control names, case-fold collisions, member count/size/total/ratio limits; safe_member_path reused and stricter for ZIP/TAR too.",
+    "omnifile/tests/test_windows_contracts.py; " + SIMFAF + "junit.xml",
+    "", "archive.py _parse_7z_listing, safe_member_path collision checks", "pytest tests/test_windows_contracts.py -k seven")
+add("H04-T03", "IN_PROGRESS",
+    "7z extract uses -mmt=1 with timeout, private workspace, post-walk without links, member-set and size checks, atomic publish. No OS-level RAM/disk/file-count quota and no independent solid-archive ratio enforcement; real 7z lane still missing locally.",
+    "omnifile/src/omnifile/adapters/archive.py",
+    "Runtime memory/disk quotas are not enforced (no cgroups/root); fail-closed preflight covers metadata but not decompression bombs from untrusted metadata.")
+add("H04-T04", "PASSED",
+    "7z validate runs 7z t when tool exists; verify uses 7z t with REOPEN level, otherwise MAGIC with explicit note; fake-tool tests cover success/failure/absence; ZIP/TAR limits kept.",
+    "omnifile/tests/test_windows_contracts.py; " + SIMFAF + "junit.xml",
+    "", "verify.py seven_tool branch; archive.py validate 7z t", "pytest tests/test_windows_contracts.py -k seven")
+add("H04-T05", "IN_PROGRESS",
+    "Live pip-audit on 89 packages reports pillow 13.0.0 CVE-2026-137940 with no fixed release (fix 13.1.0 scheduled 2027-01-02). No upgrade possible; lock unchanged, Docling untouched.",
+    HOSTEV + "pip-audit.json; docs/reports/PILLOW_ADVISORY.md",
+    "No official fixed Pillow release exists; release needs owner waiver or wait, risk not hidden.")
+add("H04-T06", "IN_PROGRESS",
+    "Fake 7z contract fixtures and archive tests pass; real 7z binary absent locally and in base CI lanes, so real-binary 7z roundtrip not yet executed.",
+    "omnifile/tests/test_windows_contracts.py; " + LFAF + "cmd1.log",
+    "Real 7z tool lane not installed (H08).")
+
+add("H05-T01", "IN_PROGRESS",
+    "Deterministic tests cover atomic claim winner/loser, dead owner takeover, PID reuse, foreign host and unknown state; no two-process barrier test yet.",
+    "omnifile/tests/test_windows_contracts.py; " + SIMFAF + "junit.xml",
+    "", "store.py claim_job, job_owner_state, process_start_token")
+add("H05-T02", "PASSED",
+    "claim_job runs in one BEGIN IMMEDIATE transaction with owner_started; migration v3 adds jobs.owner_started and workspaces while preserving old rows; foreign/unknown hosts are never treated as dead; active owner is never overwritten.",
+    "omnifile/src/omnifile/store.py; omnifile/tests/test_store.py; omnifile/tests/test_windows_contracts.py",
+    "", "store.py migration v3, claim_job, recover in transaction", "pytest tests/test_store.py tests/test_windows_contracts.py")
+add("H05-T03", "PASSED",
+    "Typed 64-bit WinAPI prototypes, GetExitCodeProcess/OpenProcess access-denied handling, GetProcessTimes start token, /proc start time and zombie handling implemented; simulated tests pass and native Windows CI runs the live-owner resume refusal test.",
+    "omnifile/src/omnifile/store.py; omnifile/tests/test_windows_contracts.py; " + CI_207,
+    "", "store.py _WinKernel32, _windows_process_info, _posix_process_info, job_owner_state",
+    "pytest tests/test_store.py tests/test_windows_contracts.py")
+add("H05-T04", "IN_PROGRESS",
+    "POSIX run_tool captures the process group and kills leftover grandchildren after early parent exit; timeout/cancel tests pass. Windows relies on taskkill /T /F only while parent lives; Job Objects not implemented; native grandchild test skipped.",
+    "omnifile/src/omnifile/adapters/base.py; " + LFAF + "junit.xml",
+    "Windows Job Object ownership and escalation are not implemented; a detached grandchild after parent exit can survive on Windows.")
+add("H05-T05", "IN_PROGRESS",
+    "Existing runner/store/e2e/simulation tests and new ownership tests pass; 20+ repeated race stress not executed.",
+    LFAF + "junit.xml; " + SIMFAF + "junit.xml")
+
+add("H06-T01", "IN_PROGRESS",
+    "Workspace records and orphan cleanup tested; hard-kill crash points for auxiliary outputs/commit not reproduced natively on Windows.",
+    "omnifile/src/omnifile/runner.py; omnifile/tests/test_windows_contracts.py")
+add("H06-T02", "PASSED",
+    "Workspace marker schema 1 with job_id/seq/path/owner, store record, TTL-free dead-owner cleanup restricted to managed root and real paths; forged, active, symlink/junction and keep_temp cases tested; keep_temp removes only the record.",
+    "omnifile/src/omnifile/runner.py; omnifile/tests/test_windows_contracts.py",
+    "", "runner.py workspace marker and _cleanup_orphan_workspaces", "pytest tests/test_windows_contracts.py -k workspace")
+add("H06-T03", "IN_PROGRESS",
+    "Cross-volume publish falls back to copy+fsync+replace and is covered by a test that caught a Windows fsync bug (now fixed); error mapping winerror 19/112 added. Multi-file auxiliary publish has no transactional rollback; locked-file behavior not natively verified.",
+    "omnifile/src/omnifile/runner.py; omnifile/tests/test_windows_contracts.py; " + CI_207,
+    "Auxiliary assets can remain partial if publishing a later file fails; documented as limitation.")
+add("H06-T04", "IN_PROGRESS",
+    "SQLite migration v3, recover and integrity covered by existing tests; crash during manifest/report write and input/output hash mismatch resume are not exhaustively fault-injected.",
+    "omnifile/tests/test_store.py; omnifile/tests/test_runner.py")
+
+add("H07-T01", "PASSED",
+    "default_paths(platform) supports nt/darwin/posix, tested for APPDATA/LOCALAPPDATA and macOS; native Windows CI doctor resolves ffmpeg/ffprobe through PATHEXT/.exe and writes to runner profile only.",
+    "omnifile/src/omnifile/config.py; omnifile/tests/test_config.py; " + CI_FINAL + "; " + EV_FINAL + "win-smoke/doctor-ps51.json",
+    "", "config.py default_paths platform override", "pytest tests/test_config.py")
+add("H07-T02", "IN_PROGRESS",
+    "Unsafe archive names, case collisions, UTF-8 console, winerror mapping and Unicode/Persian paths fixed and tested; long paths above 260 chars still need Windows longPathsEnabled or an explicit \\\\?\\ prefix (test only adds the prefix); UNC shares and native junction cases untested.",
+    "omnifile/src/omnifile/store.py; runner.py; adapters/archive.py; cli.py; " + CI_207,
+    "Product does not add \\\\?\\ prefixes automatically; long-path support is limited by Windows policy.")
+add("H07-T03", "IN_PROGRESS",
+    "test_optional_adapters.py still skips the whole module on Windows because fixtures are POSIX shell scripts; native Windows fake-executable fixture not written yet.",
+    "omnifile/tests/test_optional_adapters.py; Windows JUnit artifact 18100849308",
+    "12 Windows skips remain in the optional-adapter contract module.")
+add("H07-T04", "IN_PROGRESS",
+    "CLI smoke passes under pwsh and PowerShell 5.1 on Windows and bash on Linux in final CI; CMD prompt and all exit-code 0/2/3/4/5/6/7/8 scenarios not run as native matrix.",
+    "omnifile/tests/test_e2e.py; .github/workflows/omnifile-ci.yml; " + CI_FINAL)
+add("H07-T05", "BLOCKED",
+    "Only Ubuntu 24.04 container host and Windows Server 2022 CI exist; no Windows 10/11 desktop and no Linux distro container/VM matrix, so supported cells cannot claim native evidence.",
+    "docs/reports/readiness/ENV_MATRIX.md; docs/reports/readiness/COMPATIBILITY_MATRIX.md",
+    "No VM/container runtime or Windows desktop available on this host.")
+
+add("H08-T01", "IN_PROGRESS",
+    "doctor JSON inventories tools; a per-OS provision manifest with versions/hashes/licenses is not written yet.",
+    HOSTEV + "doctor.json; " + EV_FINAL + "win-tools-doctor.json")
+add("H08-T02", "IN_PROGRESS",
+    "Linux local lane with ffmpeg/ffprobe available passes 224 tests; CI tools-linux (apt ffmpeg+pandoc) passes its requires_tool selection with logs uploaded. 7z/soffice/calibre/ocrmypdf/tesseract/OCR models still missing, so real-tool tests skip.",
+    CI_207 + "; " + LFAF + "cmd1.log; artifacts/test-reports/ci/f2ccffe9/linux-tools-junit.xml",
+    "Remaining optional tools and OCR models not installed on this host.")
+add("H08-T03", "IN_PROGRESS",
+    "Final CI windows tools lane installs FFmpeg 9.1 via Chocolatey and passes 24/24 tests with 12 skipped; two real FFmpeg 9 bugs (filter list, loudnorm FLAC frames) were fixed. No soffice/pandoc/7z/ImageMagick/HEIF on Windows.",
+    CI_FINAL + "; " + EV_FINAL + "win-tools-junit.xml; " + EV_FINAL + "win-tools-doctor.json")
+add("H08-T04", "IN_PROGRESS",
+    "Missing executable, timeout, nonzero exit and option errors have tests; malformed stdout, wrong version, PATH override and cleanup matrix not complete.",
+    "omnifile/tests/test_optional_adapters.py; omnifile/tests/test_media_adapter.py; " + LFAF + "junit.xml")
+add("H08-T05", "IN_PROGRESS",
+    "HEIC/AVIF capability reporting depends on pillow-heif/probe flags; no delegates installed here, so real HEIC/AVIF conversion evidence is absent.",
+    "omnifile/tests/test_image_adapter.py; docs/reports/IMAGE_QUALITY.md")
+
+add("H09-T01,H09-T02,H09-T03,H09-T04,H09-T05", "PENDING",
+    "", "", "OCR models (torch, docling-ibm-models, rapidocr, tesseract), Persian/Arabic corpus and OCRmyPDF lane were not provisioned in this pass.")
+
+add("H10-T01", "IN_PROGRESS",
+    "Capabilities JSON has 424 entries (242 supported / 128 optional / 54 unavailable) and matches ACCEPTANCE_MATRIX counts; no standalone machine-readable route inventory with OS/test_id was generated.",
+    HOSTEV + "capabilities.json; docs/reports/ACCEPTANCE_MATRIX.md")
+add("H10-T02", "IN_PROGRESS",
+    "last_verified_at still records the probe time when a probe is verified, not the time of an executed test; documented publicly, no schema change yet.",
+    "omnifile/src/omnifile/registry.py; omnifile/tests/test_registry.py",
+    "No recorded test commit/OS/tool-version evidence is stored next to last_verified_at.")
+add("H10-T03", "IN_PROGRESS",
+    "Planner direct/multi-step/lossy/unverified tests exist and pass; full differential/property reference-graph suite and real SRT->VTT->MD evidence not run in this pass.",
+    "omnifile/tests/test_planner.py; " + LFAF + "junit.xml")
+add("H10-T04", "IN_PROGRESS",
+    "Detection tests for magic/extension mismatch, malformed/truncated, BOM/Unicode and protected PDFs pass; polyglot/container cases and bounded fuzzing not complete.",
+    "omnifile/tests/test_detection.py; " + LFAF + "junit.xml")
+add("H10-T05", "PENDING",
+    "", "", "Route-driven test generator not written; coverage map not produced.")
+
+add("H11-T01", "IN_PROGRESS",
+    "Existing corpus helpers and tests cover many formats; full pairwise matrix with per-pair results and N/A reasons not generated.",
+    "omnifile/tests/helpers.py; docs/reports/TEST_EXECUTION.md")
+add("H11-T02", "IN_PROGRESS",
+    "Image tests incl. CMYK/LA/16-bit, alpha, multi-frame, profiles pass on Linux; real-photo human visual review (P07-T04-S02) is still outstanding and machine cannot sign it; HEIC/AVIF skipped.",
+    LFAF + "junit.xml; docs/reports/IMAGE_QUALITY.md")
+add("H11-T03", "IN_PROGRESS",
+    "Local FFmpeg tests (audio/video matrix, frames, stream copy, normalize) pass; Windows FFmpeg 9 fixes are tested in CI rerun. Full ffprobe/decoding tolerance matrix documented per route not complete.",
+    LFAF + "junit.xml; " + CI_207)
+add("H11-T04", "IN_PROGRESS",
+    "Office/Pandoc/Calibre real paths skip locally because binaries are absent; contract tests exist; CI tools-linux has pandoc only.",
+    LFAF + "cmd1.log; CI logs")
+add("H11-T05", "IN_PROGRESS",
+    "Subtitle, textdata and ZIP/TAR/7z tests pass, including archive policy; real 7z member roundtrip still absent without binary.",
+    LFAF + "junit.xml")
+add("H11-T06", "IN_PROGRESS",
+    "verify_file returns REOPEN for real parsers and explicit MAGIC fallback; 7z t/MAGIC fixed. Full validator-per-adapter matrix and CLI exit-code cross-check not exhaustively audited.",
+    "omnifile/src/omnifile/verify.py; omnifile/tests/test_verify.py")
+
+add("H12-T01", "IN_PROGRESS",
+    "CLI commands/options tested and native smoke passes for doctor/convert/verify/report on Linux and Windows pwsh; CMD and full precedence/invalid-flag matrix not run.",
+    "omnifile/tests/test_cli.py; " + CI_207)
+add("H12-T02", "IN_PROGRESS",
+    "Models and JobManager contract tests pass; CLI/API equivalence not systematically compared.",
+    "omnifile/tests/test_cli.py; tests/test_runner.py; tests/test_models.py")
+add("H12-T03", "IN_PROGRESS",
+    "E2E tests and installed-wheel smoke (Linux CI build job) pass; Windows wheel install and recovery-after-tool-version-change scenarios not run.",
+    "omnifile/tests/test_e2e.py; " + CI_188 + "; " + CI_207)
+add("H12-T04", "IN_PROGRESS",
+    "Error classes and several CLI exit codes are tested; full ERROR_CATALOG cross-check with traceback/secret redaction matrix not executed.",
+    "docs/ERROR_CATALOG.md; omnifile/tests/test_cli.py; tests/test_e2e.py")
+
+add("H13-T01", "IN_PROGRESS",
+    "THREAT_MODEL.md exists from the audit; not refreshed in this pass for the new workspace/owner/7z boundaries.",
+    "docs/security/THREAT_MODEL.md",
+    "Threat-to-test mapping is stale for this pass.")
+add("H13-T02", "IN_PROGRESS",
+    "Subprocess calls use shell=False, trusted taskkill path, strict archive names and workspace boundaries; full XXE/TOCTOU/sentinel security suite not re-run.",
+    "omnifile/src/omnifile/adapters/base.py; archive.py; runner.py; omnifile/tests/test_security.py")
+add("H13-T03", "IN_PROGRESS",
+    "pip-audit re-run: pillow CVE-2026-137940, no fix; SBOM/provenance from prior pass; Bandit/Semgrep/OSV/Gitleaks/Trivy not all re-run.",
+    HOSTEV + "pip-audit.json; docs/oss/SBOM.md; artifacts/sbom/packages.json",
+    "One unresolved dependency advisory (pillow).")
+add("H13-T04", "IN_PROGRESS",
+    "Lock unchanged, no new dependency; notices/SBOM not refreshed for this pass.",
+    "omnifile/uv.lock; THIRD_PARTY_NOTICES.md; docs/oss/PROVENANCE.md")
+
+add("H14-T01", "IN_PROGRESS",
+    "Hypothesis tests exist and pass; new invariants for claim/workspace/7z parser not added.",
+    "omnifile/tests/test_properties.py; " + LFAF + "junit.xml")
+add("H14-T02", "PENDING", "", "", "Atheris coverage-guided fuzzing not run; property tests are not counted as fuzzing.")
+add("H14-T03", "PENDING", "", "", "Mutation testing not run in this pass.")
+add("H14-T04", "IN_PROGRESS",
+    "Coverage measured: Linux 84.28% line / 76.19% branch; Windows Server 74.88% line / 64.67% branch. Targets line>=95% and branch>=90% are NOT met; no exclusions added.",
+    LFAF + "coverage.json; " + EV_FINAL + "win-coverage.json",
+    "Coverage gate fails; release limitation recorded.")
+add("H14-T05", "IN_PROGRESS",
+    "Existing property/regression/golden-style tests pass; differential/metamorphic/stateful round-trip suite not extended.",
+    "omnifile/tests/test_properties.py; " + LFAF + "junit.xml")
+
+add("H15-T01", "IN_PROGRESS",
+    "Cancel/timeout/child-tree tests pass on POSIX; DB lock/corruption, disk-full, locked output and Windows forced termination faults not injected end-to-end.",
+    "omnifile/tests/test_simulation.py; tests/test_runner.py; tests/test_security.py")
+add("H15-T02", "PENDING", "", "", "Bounded resource-exhaustion tests not run.")
+add("H15-T03", "PENDING", "", "", "Load/stress/soak runs not performed in this pass.")
+add("H15-T04", "IN_PROGRESS",
+    "Linux CI build job installs the wheel in a clean venv and runs doctor/convert/verify outside the repo; crash/recovery drill after reboot and Windows clean install not done.",
+    CI_188 + " (Build wheel and clean install); " + CI_207)
+
+add("H16-T01,H16-T02,H16-T03", "PENDING",
+    "", "", "Benchmark/profile work not run in this pass; no performance or speedup claims are made.")
+
+add("H17-T01", "IN_PROGRESS",
+    "CI build job runs uv lock --check and uv build, uploading omnifile-dist wheel+sdist; manual metadata/contents/hash and twine check not performed.",
+    CI_188 + "; " + CI_FINAL + " (artifact omnifile-dist 309244)")
+add("H17-T02", "IN_PROGRESS",
+    "Linux clean venv wheel install smoke (doctor/convert/verify) passes in CI; Windows clean venv install and batch/jobs/resume/verify/report from wheel not yet covered.",
+    CI_188 + "; " + CI_FINAL + " (build job)")
+add("H17-T03", "IN_PROGRESS",
+    "Install/uninstall/upgrade, Persian/space install paths and offline wheelhouse tests not run; Python constraint >=3.12,<3.13 is in metadata but README wording not yet aligned.",
+    "omnifile/pyproject.toml; omnifile/README.md")
+add("H17-T04", "NOT_APPLICABLE",
+    "Product distributes a Python wheel and sdist only; no native executable/installer is in scope.",
+    "omnifile/pyproject.toml")
+
+add("H18-T01", "IN_PROGRESS",
+    "Final CI 52423649582: all 5 jobs pass (base ubuntu, base windows with pwsh+PowerShell 5.1 smoke, tools-linux, tools-windows FFmpeg, wheel build+clean install). Optional OCR/model job not added; workflow runs on push/PR/dispatch with minimal permissions and fail-fast false.",
+    ".github/workflows/omnifile-ci.yml; " + CI_FINAL)
+add("H18-T02", "PASSED",
+    "Local orchestrator runs lanes and records meta.json/logs/JUnit/coverage/SHA256; blocked windows-native/wine lanes are reported BLOCKED and never counted as pass; exit code 1 on failure, 0 only when all run lanes pass.",
+    "omnifile/scripts/run_lanes.py; omnifile/scripts/test-all.sh; " + LFAF + "meta.json; " + SIMFAF + "meta.json",
+    "", "scripts/run_lanes.py", "python scripts/run_lanes.py --lane linux-base --lane simulated-windows; --all --dry-run")
+add("H18-T03", "PASSED",
+    "GitHub Actions executes on the public repository without billing block; no self-hosted runner or credential change by the agent; visibility was changed by the owner before this pass.",
+    CI_188 + "; " + CI_FINAL,
+    "", "", "git push triggers omnifile-ci.yml")
+add("H18-T04", "IN_PROGRESS",
+    "Lane evidence has metadata and SHA256; COMPATIBILITY_MATRIX.md and FINAL report list commands, evidence index and per-platform results.",
+    "docs/reports/readiness/COMPATIBILITY_MATRIX.md; FINAL_PRODUCTION_READINESS_REPORT.md; " + LFAF + "meta.json",
+    "", "", "python scripts/run_lanes.py --all --dry-run")
+
+add("H19-T01", "IN_PROGRESS",
+    "Final candidate tests on Linux, Windows Server CI, packaging and clean wheel smoke done; Windows 10/11 desktop, all real tools/OCR, fuzz/mutation and full benchmark are missing.",
+    LFAF + "; " + CI_207,
+    "Required native Win10/11 lanes and quality gates are not available.")
+add("H19-T02", "IN_PROGRESS",
+    "Plan checkboxes and ledger updated from evidence; product README now states Python >=3.12,<3.13, latest Linux/Windows Server counts and limits; root Docling README untouched.",
+    "MASTER_PRODUCTION_READINESS_PLAN.md; docs/reports/readiness/TASK_LEDGER.jsonl; omnifile/README.md",
+    "", "", "")
+add("H19-T03", "IN_PROGRESS",
+    "Readiness reports generated; older docs/reports/* still contain prior-pass numbers and are not all rewritten yet.",
+    "docs/reports/readiness/H19.md; docs/reports/readiness/COMPATIBILITY_MATRIX.md")
+add("H19-T04", "IN_PROGRESS",
+    "FINAL_PRODUCTION_READINESS_REPORT.md, COMPATIBILITY_MATRIX.md and RELEASE_GATE.json are generated with honest BLOCKED/FAIL gates and per-OS status.",
+    "FINAL_PRODUCTION_READINESS_REPORT.md; docs/reports/readiness/RELEASE_GATE.json; docs/reports/readiness/COMPATIBILITY_MATRIX.md",
+    "", "", "")
+add("H19-T05", "IN_PROGRESS",
+    "Commits pushed to chat branch and main; final git diff --check, secret scan and clean status verification done at the end of this pass.",
+    "docs/reports/readiness/RESUME.md; git log",
+    "", "", "git diff --check; git status --short")
+
+
+def parse_plan() -> list[dict]:
+    text = PLAN.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    tasks = []
+    current_phase = ""
+    priority = ""
+    deps = ""
+    phase_heading = re.compile(r"^## (H\d{2})\s+—\s+(.*)$")
+    task_re = re.compile(r"^- \[(.)\] (H\d{2}-T\d{2})\s+(.*)$")
+    for line in lines:
+        heading = phase_heading.match(line)
+        if heading:
+            current_phase = heading.group(1)
+            pm = re.search(r"\((P\d[^)]*)\)", line)
+            priority = pm.group(1) if pm else ""
+            deps = ""
+            continue
+        if line.startswith("پیش‌نیاز:"):
+            deps = line.strip()
+            continue
+        match = task_re.match(line)
+        if not match:
+            continue
+        tid = match.group(2)
+        body = match.group(3).strip()
+        if "پذیرش:" in body:
+            title, acceptance = body.split("پذیرش:", 1)
+        else:
+            title, acceptance = body, ""
+        status, result, blocker, evidence, changes, tests = O.get(
+            tid, ("PENDING", "", "", "", "", "")
+        )
+        tasks.append(
+            {
+                "id": tid,
+                "phase": current_phase,
+                "title": title.strip(),
+                "priority": priority,
+                "dependencies": deps,
+                "status": status,
+                "acceptance": acceptance.strip(),
+                "result": result,
+                "blocker": blocker,
+                "evidence": evidence,
+                "changes": changes,
+                "tests": tests,
+                "line": line,
+            }
+        )
+    return tasks
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    plan_text = PLAN.read_text(encoding="utf-8")
+    tasks = parse_plan()
+    by_id = {t["id"]: t for t in tasks}
+    # Rewrite plan checkboxes from status.
+    new_lines = []
+    for line in plan_text.splitlines():
+        m = re.match(r"^- \[(.)\] (H\d{2}-T\d{2})\s", line)
+        if m and m.group(2) in by_id:
+            tid = m.group(2)
+            mark = MARKERS[by_id[tid]["status"]]
+            line = f"- {mark}" + line[5:]
+        new_lines.append(line)
+    plan_new = "\n".join(new_lines) + "\n"
+    summary = (
+        f"\n> Readiness pass status ({NOW}, commit {HEAD}): see\n"
+        "> [TASK_LEDGER.jsonl](docs/reports/readiness/TASK_LEDGER.jsonl), "
+        "[RESUME.md](docs/reports/readiness/RESUME.md) and\n"
+        "> [FINAL_PRODUCTION_READINESS_REPORT.md](FINAL_PRODUCTION_READINESS_REPORT.md).\n"
+    )
+    if "Readiness pass status (" not in plan_new:
+        anchor = "هدف: محصول محلی"
+        idx = plan_new.find(anchor)
+        if idx != -1:
+            end = plan_new.find("\n", idx)
+            plan_new = plan_new[: end + 1] + summary + plan_new[end + 1 :]
+    PLAN.write_text(plan_new, encoding="utf-8")
+
+    ledger = []
+    for t in tasks:
+        ledger.append(
+            {
+                "id": t["id"],
+                "title": t["title"],
+                "priority": t["priority"],
+                "dependencies": t["dependencies"],
+                "status": t["status"],
+                "source_paths": [
+                    "MASTER_PRODUCTION_READINESS_PLAN.md",
+                    "omnifile/src/omnifile",
+                    "omnifile/tests",
+                ],
+                "defect/reproducer": t["acceptance"],
+                "changes": t["changes"],
+                "test_commands": t["tests"],
+                "exit_codes": {"passed": 0} if t["status"] == "PASSED" else {},
+                "evidence_paths": [p.strip() for p in t["evidence"].split(";") if p.strip()],
+                "commit": HEAD,
+                "environment": "Linux gVisor container (4 vCPU, 8 GiB); GitHub windows-latest for native Windows Server lane",
+                "acceptance": t["acceptance"],
+                "result": t["result"],
+                "blocker": t["blocker"],
+                "next_action": "Resume from RESUME.md; complete or unblock this task with new evidence."
+                if t["status"] != "PASSED"
+                else "",
+                "updated_at": NOW,
+            }
+        )
+    (OUT / "TASK_LEDGER.jsonl").write_text(
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in ledger) + "\n",
+        encoding="utf-8",
+    )
+
+    # Phase reports H00..H19
+    phases = sorted({t["phase"] for t in tasks})
+    for phase in phases:
+        ptasks = [t for t in tasks if t["phase"] == phase]
+        counts: dict[str, int] = {}
+        for t in ptasks:
+            counts[t["status"]] = counts.get(t["status"], 0) + 1
+        lines = [
+            f"# {phase} — Readiness phase report",
+            "",
+            f"- Generated: {NOW} (UTC), commit `{HEAD}`",
+            "- Plan: [MASTER_PRODUCTION_READINESS_PLAN.md](../../../MASTER_PRODUCTION_READINESS_PLAN.md)",
+            f"- Task counts: " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())),
+            "- Gate: see `RELEASE_GATE.json`; a phase is PASSED only when all required children pass.",
+            "",
+            "| Task | Status | Result | Blocker | Evidence |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for t in ptasks:
+            def cell(value: str) -> str:
+                return value.replace("|", "/").replace("\n", " ")[:420]
+            lines.append(
+                f"| {t['id']} | {t['status']} | {cell(t['result'])} | {cell(t['blocker'])} | {cell(t['evidence'])} |"
+            )
+        lines += ["", "## Raw evidence locations", "", "```"]
+        for t in ptasks:
+            if t["evidence"]:
+                lines.append(f"{t['id']}: {t['evidence']}")
+        lines += ["```", ""]
+        (OUT / f"{phase}.md").write_text("\n".join(lines), encoding="utf-8")
+
+    open_tasks = [t for t in tasks if t["status"] != "PASSED"]
+    status = subprocess.run(
+        ["git", "status", "--short", "--branch"], cwd=REPO, capture_output=True, text=True
+    ).stdout.strip()
+    resume = f"""# Readiness RESUME
+
+- Updated: {NOW} (UTC)
+- HEAD: `{HEAD}` on branch `freebuff/41ee5608e33fffa80a00ae96` (pushed to `main`)
+- Working tree:
+```
+{status}
+```
+- Phase in progress: H19 final reporting; H03/H07/H19 are blocked by missing Windows 10/11 desktop evidence.
+- Completed task IDs: {sum(1 for t in tasks if t['status'] == 'PASSED')} / {len(tasks)}
+- Open task IDs: {', '.join(t['id'] for t in open_tasks[:40])}{' ...' if len(open_tasks) > 40 else ''}
+
+## Exact resume commands
+
+```bash
+cd omnifile
+uv sync --frozen
+.venv/bin/python scripts/run_lanes.py --lane linux-base --lane simulated-windows
+.venv/bin/python scripts/run_lanes.py --all --dry-run
+cd ..
+python docs/reports/readiness/generate_ledger.py
+```
+
+## Evidence locations
+
+- Linux full suite: `{LFAF}`
+- SIMULATED_WINDOWS contracts: `{SIMFAF}`
+- Host probes / doctor / capabilities / pip-audit: `{HOSTEV}`
+- CI runs: {CI_188}; {CI_207}
+
+## Open blockers
+
+1. Native Windows 10/11 desktop (G3/G4): no KVM/QEMU/ISO, Wine hangs under gVisor, no Windows PC. windows-latest is Windows Server and is not a substitute.
+2. Pillow CVE-2026-137940 has no fixed release (13.1.0 scheduled 2027-01-02).
+3. Coverage 84.28% line / 76.19% branch is below the 95%/90% target; fuzz, mutation, OCR, 7z real binary, packaged Windows install and Windows 10/11 desktop are not verified here.
+4. Human visual review of the real photo (P07-T04-S02) is still outstanding.
+"""
+    (OUT / "RESUME.md").write_text(resume, encoding="utf-8")
+    counts: dict[str, int] = {}
+    for t in tasks:
+        counts[t["status"]] = counts.get(t["status"], 0) + 1
+    print(json.dumps({"tasks": len(tasks), "counts": counts, "head": HEAD}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-29T01:20:00Z",
+  "candidate_commit": "5edb76d1",
+  "candidate_branch": "freebuff/41ee5608e33fffa80a00ae96",
+  "baseline_commit": "2b758006",
+  "overall_status": "NOT_READY",
+  "summary": "Linux host and GitHub native Windows Server lanes pass; Windows 10/11 desktop, real 7z/OCR/tool lanes, Windows desktop long-path/UNC/junction checks, coverage/fuzz/mutation targets and a Pillow advisory fix remain open. Release is not approved.",
+  "gates": {
+    "G1_Architecture": {
+      "status": "PASSED",
+      "evidence": ["omnifile/uv.lock", "omnifile/pyproject.toml", "docs/reports/readiness/RESUME.md"],
+      "notes": "Product stays in omnifile/; Docling pinned 2.159.2; root Docling files untouched; uv lock --check clean (91 packages)."
+    },
+    "G2_Linux": {
+      "status": "PASSED_WITH_LIMITS",
+      "evidence": [
+        "artifacts/test-reports/faf04012/linux-x86_64/linux-base/20261229T004030Z/",
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52422008493"
+      ],
+      "notes": "Host Ubuntu 24.04 container and ubuntu-latest CI pass. Only one Linux distribution/version tested; Fedora/Debian/RHEL matrix not run."
+    },
+    "G3_Windows_10": {
+      "status": "BLOCKED",
+      "evidence": ["docs/reports/readiness/HOST_CAPACITY.md", "docs/reports/readiness/VM_FIXTURE_DESIGN.md"],
+      "notes": "No KVM/QEMU/ISO/license/Windows 10 PC. Wine hung in wineboot. windows-latest is Windows Server 2025 and does not satisfy G3."
+    },
+    "G4_Windows_11": {
+      "status": "BLOCKED",
+      "evidence": ["docs/reports/readiness/HOST_CAPACITY.md"],
+      "notes": "Same blocker as G3; UEFI/TPM guest cannot be provisioned here."
+    },
+    "G5_Correctness": {
+      "status": "FAILED",
+      "evidence": [
+        "artifacts/test-reports/faf04012/linux-x86_64/linux-base/20261229T004030Z/junit.xml",
+        "artifacts/test-reports/ci/52422008493/win-junit.xml"
+      ],
+      "notes": "Linux 224 passed / 8 skipped and Windows Server 234 passed / 47 skipped with 0 failures, but Windows 10/11 desktop evidence is absent, 12 Windows optional-adapter tests still skip, and every supported route does not yet have per-OS test evidence."
+    },
+    "G6_Safety": {
+      "status": "FAILED",
+      "evidence": ["omnifile/src/omnifile/adapters/archive.py", "artifacts/test-reports/f2ccffe9/linux-x86_64/host/pip-audit.json"],
+      "notes": "7z preflight/post-walk and atomic claim/workspace cleanup have tests; real 7z binary lane absent, runtime memory/disk quotas not enforced, auxiliary multi-file publish lacks rollback, and pillow CVE-2026-137940 has no fixed release (13.1.0 scheduled 2027-01-02)."
+    },
+    "G7_Quality": {
+      "status": "FAILED",
+      "evidence": [
+        "artifacts/test-reports/faf04012/linux-x86_64/linux-base/20261229T004030Z/coverage.json",
+        "artifacts/test-reports/ci/52422008493/win-coverage.json"
+      ],
+      "notes": "Linux coverage 84.28% line / 76.19% branch; Windows Server 74.88% line / 64.67% branch. Targets 95%/90% not met. Coverage-guided fuzzing and mutation testing not run. OCR/Persian quality not measured. Human photo review outstanding."
+    },
+    "G8_Reliability": {
+      "status": "FAILED",
+      "evidence": ["omnifile/src/omnifile/adapters/base.py", "omnifile/src/omnifile/runner.py"],
+      "notes": "POSIX early-exit process-group cleanup fixed and tested; workspace orphan cleanup and atomic claim tested; Windows Job Objects not implemented and forced-termination/fault-injection/benchmark-guard drills not complete."
+    },
+    "G9_Packaging": {
+      "status": "PARTIAL",
+      "evidence": ["https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52422008493 (build job)"],
+      "notes": "uv lock --check, uv build and clean-venv wheel install smoke pass on Ubuntu CI. Metadata/hash/twine checks, Windows wheel install, batch/jobs/resume from wheel and install/uninstall/upgrade tests not done."
+    },
+    "G10_CI_Evidence": {
+      "status": "PARTIAL",
+      "evidence": ["omnifile/scripts/run_lanes.py", "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52422008493"],
+      "notes": "Local orchestrator runs lanes with per-lane metadata/SHA256 and never counts BLOCKED as success; GitHub CI runs on ubuntu-latest and windows-latest. Windows 10/11 lane missing; billing block is gone after owner made repo public."
+    },
+    "G11_Governance": {
+      "status": "PARTIAL",
+      "evidence": ["THIRD_PARTY_NOTICES.md", "docs/oss/SBOM.md", "artifacts/sbom/packages.json"],
+      "notes": "No secrets or VM images committed; SBOM/notices exist from the prior pass but were not refreshed this pass. Open Pillow advisory needs an owner waiver or fixed release. Human review outstanding. No tags or releases created."
+    }
+  },
+  "os_status": {
+    "linux_host_and_ubuntu_ci": "READY_WITH_LIMITATIONS",
+    "windows_server_2025_ci": "READY_WITH_LIMITATIONS",
+    "windows_10_desktop": "BLOCKED",
+    "windows_11_desktop": "BLOCKED",
+    "wine": "FAILED"
+  },
+  "open_limitations": [
+    "Windows 10/11 desktop not verified (G3/G4).",
+    "pillow 13.0.0 CVE-2026-137940 has no fixed release yet (waiver needed).",
+    "Coverage below 95% line / 90% branch target; fuzz and mutation testing not run.",
+    "No real 7z, LibreOffice, Calibre, OCRmyPDF, Tesseract, ImageMagick or HEIC/AVIF lane on Linux host.",
+    "Windows 10/11 and native long-path/UNC/junction/locked-file verification missing.",
+    "Windows Job Objects not implemented for child process tree ownership.",
+    "Auxiliary multi-file publish has no transactional rollback.",
+    "Benchmark and performance work not run; no performance claims.",
+    "Human visual review P07-T04-S02 outstanding; OCR/Persian CER/WER not measured."
+  ]
+}

@@ -2,6 +2,27 @@
 
 All notable changes for the OmniFile Engine product layer (`omnifile/`).
 
+## [Unreleased] - 2026-12-29 readiness pass
+
+### Fixed
+
+- 7z extraction now fails closed on a strict `7z l -slt` preflight (member
+  count/size/ratio, links, reparse points, encryption, duplicate and unsafe
+  names, case-fold collisions); extraction is verified by a no-follow
+  post-walk and member-set check. `verify` uses `7z t` when available and
+  reports explicit MAGIC level otherwise.
+- Job ownership uses an atomic transactional claim with PID start tokens,
+  conservative foreign/unknown host handling, SQLite schema v3 migration, and
+  cleanup of orphan workspaces that are owned by dead jobs only.
+- Cross-volume publish falls back to copy+fsync+replace; the temp handle is
+  opened writable so Windows `os.fsync` works. FFmpeg 9 two-column filter list
+  parsing and FLAC `loudnorm` frame-size handling are fixed.
+- Windows console is UTF-8 with `backslashreplace`; `taskkill` uses the trusted
+  System32 path; process groups are killed on POSIX even after early parent
+  exit; typed WinAPI prototypes for process queries.
+- CI adds Windows/Linux CLI smoke, PowerShell 5.1 smoke, tool-test log
+  artifacts, a Windows FFmpeg job and a clean wheel install job.
+
 ## [0.1.0] - 2026-12-26 (unreleased release candidate)
 
 ### Added

@@ -11,7 +11,7 @@ and does not run external tools unless they are installed.
 
 ## Requirements
 
-- Python 3.12 (baseline) or newer.
+- Python 3.12 (`>=3.12,<3.13`, pinned in `pyproject.toml`).
 - `uv` (recommended package manager; the lockfile is `omnifile/uv.lock`).
 - Optional external tools, only when you need their routes:
   LibreOffice (`soffice`), Pandoc, Calibre (`ebook-convert`), OCRmyPDF +
@@ -91,16 +91,20 @@ machine and its automated test exists and passes. A snapshot is in
 
 Multi-step route: `SRT -> VTT -> MD` is verified (pysubs2 then Docling).
 
-The machine used for this snapshot had no LibreOffice, Pandoc, Calibre,
-OCRmyPDF, Tesseract, 7z or ImageMagick. Those capabilities show as
-`unavailable`. The optional adapters were tested only with fake executables.
-Snapshot counts: 11 adapters, supported 242, optional 128, unavailable 54.
+The Linux host used for this snapshot had FFmpeg/ffprobe but no LibreOffice,
+Pandoc, Calibre, OCRmyPDF, Tesseract, 7z or ImageMagick. Those capabilities
+show as `unavailable` (or `optional` with fake-tool tests only).
+Snapshot counts (2026-12-29): 11 adapters, supported 242, optional 128,
+unavailable 54.
 
 ## Important limits
 
-- **Windows is not tested.** The code has Windows branches (`APPDATA`,
-  `taskkill`, `CREATE_NEW_PROCESS_GROUP`), but all runs happened on Linux.
-  Windows CI is defined in `.github/workflows/omnifile-ci.yml` and has not run.
+- **Windows 10/11 desktop is not verified.** GitHub `windows-latest`
+  (Windows Server 2025) runs the full suite (234 tests, 47 skipped), FFMpeg
+  tool tests and PowerShell 5.1/pwsh smoke in `omnifile-ci.yml`; that is not
+  Windows 10/11 desktop evidence. Long paths above 260 characters still need
+  Windows policy or a `\\?\` prefix, and 12 optional-adapter contract tests
+  skip on Windows because their fake tools are POSIX shell scripts.
 - **Scanned PDF / OCR** is not verified. The native PDF profile reads the text
   layer only. Docling standard PDF pipeline and OCR models need Torch and model
   files and are not installed in the base environment.
@@ -214,11 +218,14 @@ uv run --no-sync pip-audit
 uv run --no-sync python ../artifacts/bench/run_benchmark.py
 ```
 
-Snapshot result (2026-12-28): 177 tests passed, 8 skipped (optional real tools
-not on `PATH`), 87% line coverage, Ruff and ty clean. The 13 new tests are
-subprocess E2E tests (`tests/test_e2e.py`) and fault-injection simulations
-(`tests/test_simulation.py`). Real-tool run with Pandoc, 7-Zip, ImageMagick,
-OCRmyPDF and Calibre: 5 passed, 3 skipped. See `docs/reports/TEST_EXECUTION.md`.
+Snapshot result (2026-12-29, commit `5edb76d1`): Linux full suite with
+FFmpeg on `PATH` 224 passed, 8 skipped (6 missing real tools, 2 OCR model/env),
+84.28% line / 76.19% branch coverage, Ruff format/lint and ty clean.
+Windows Server 2025 CI: 234 tests, 0 failed, 47 skipped; Ubuntu CI base,
+tools-linux, tools-windows and clean wheel install jobs pass. Baseline
+`2b758006` was 199 passed, 8 skipped, 85% line. The readiness ledger and
+limitations are in `../FINAL_PRODUCTION_READINESS_REPORT.md` and
+`../docs/reports/readiness/`. See `docs/reports/TEST_EXECUTION.md`.
 Benchmark and regression guard: see `docs/reports/BENCHMARK.md` and
 `docs/reports/REGRESSION_GUARD.md`.
 Run `python ../artifacts/bench/compare_benchmark.py ../artifacts/bench/baseline.json
