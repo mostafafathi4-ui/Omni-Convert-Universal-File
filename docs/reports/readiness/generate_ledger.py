@@ -41,6 +41,14 @@ CI_188 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/action
 CI_207 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52420715774 (f2ccffe9)"
 CI_FINAL = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52423649582 (5edb76d1, all 5 jobs success)"
 EV_FINAL = "artifacts/test-reports/ci/5edb76d1/"
+EV_LANE = "artifacts/test-reports/ffbbb817/linux-x86_64/linux-base/20261229T083301Z/"
+EV_SIM = "artifacts/test-reports/ffbbb817/linux-x86_64/simulated-windows/20261229T083301Z/"
+EV_TOOLS = "artifacts/test-reports/local-tools/20261229T082731Z/doctor.json"
+EV_FUZZ = "artifacts/test-reports/fuzz/20261229T081610Z/"
+EV_SOAK = "artifacts/test-reports/soak/20261229T082537Z/soak.json"
+EV_BENCH = "artifacts/bench/after-2026-12-29b.json; artifacts/bench/profile.txt"
+EV_CI = "artifacts/test-reports/ci/7f557f1f/"
+CI_NEW = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52483981495 (7f557f1f, all 5 jobs success)"
 
 # id: (status, result, blocker, evidence, changes, test_commands)
 O: dict[str, tuple[str, str, str, str, str, str]] = {}
@@ -378,6 +386,107 @@ add("H19-T05", "IN_PROGRESS",
     "", "", "git diff --check; git status --short")
 
 
+# --- second readiness pass: 2026-12-29 (commit 7f557f1f) -------------------
+add("H00-T03", "PASSED",
+    "Inventory maps every product module to primary tests and to the capability graph; TODO/FIXME/XXX scan is 0; route matrix joins all 434 capabilities to executed tests.",
+    "docs/reports/readiness/INVENTORY.md; docs/reports/readiness/ROUTE_MATRIX.md; " + EV_CI + "linux-tools/reports/route-matrix.json",
+    "", "INVENTORY.md generated from source, tests, scripts, lock, CI and capability probes")
+add("H01-T05", "PASSED",
+    "SBOM refreshed (90 distributions = 89 locked + host-only atheris 3.1.0); pip-audit still reports only pillow 13.0.0 CVE-2026-137940 with no fix; benchmark baseline re-run and compared.",
+    "docs/oss/SBOM.md; artifacts/sbom/packages.json; " + HOSTEV + "pip-audit.json; " + EV_BENCH,
+    "", "", "pip-audit --format json; uv lock --check; python ../artifacts/bench/run_benchmark.py")
+add("H04-T06", "PASSED",
+    "Fake 7z fixtures run on Linux and Windows; real 7-Zip roundtrip (ZIP->7z->ZIP) passed on Linux host (7zz 25.01), Ubuntu CI (7zip) and Windows Server CI (chocolatey 7zip 26.6.0); no Windows skip remains.",
+    EV_LANE + "junit.xml; " + EV_CI + "linux-tools/reports/tools-junit.xml; " + EV_CI + "win-tools/reports/tools-junit.xml",
+    "", "tests/fake_tools.py Python launcher; real 7z tests in tools lanes",
+    "pytest tests/test_real_tools.py tests/test_archive_adapter.py tests/test_windows_contracts.py")
+add("H06-T03", "PASSED",
+    "Primary and auxiliary outputs are published as one batch; existing files move to a temp backup first and are restored on failure; new files are removed. Tests cover existing and new files, cross-volume fallback and an auxiliary failure after the primary output. Locked/antivirus file behavior stays under H07-T02 native checks.",
+    "omnifile/src/omnifile/runner.py; omnifile/tests/test_windows_contracts.py; " + EV_LANE + "junit.xml",
+    "", "runner.py _publish_batch, _backup_path; rollback tests",
+    "pytest tests/test_windows_contracts.py -k publish")
+add("H07-T03", "PASSED",
+    "test_optional_adapters.py has no Windows skip: fake tools are Python scripts with a POSIX sh launcher or a Windows .cmd launcher; fake 7z also runs on Windows. Windows Server CI tools lane ran 238 tests, 0 failed, 19 skipped; remaining skips are POSIX signal simulation tests and missing real tools/models, not optional-adapter contracts.",
+    "omnifile/tests/fake_tools.py; omnifile/tests/test_optional_adapters.py; " + EV_CI + "win-tools/reports/tools-junit.xml; " + CI_NEW,
+    "", "fake_tools.python_tool; removed module skip and 7z skip", "pytest tests/test_optional_adapters.py tests/test_windows_contracts.py")
+add("H08-T01", "PASSED",
+    "Provision manifest lists host tools (FFmpeg 7.0.2-static, 7-Zip 25.01, Pandoc 3.1.11.1) with source URLs, SHA256 and licenses, CI install commands, and absent tools/models with their effect.",
+    "docs/reports/readiness/PROVISION_MANIFEST.md; " + EV_TOOLS,
+    "", "", "omnifile doctor --json")
+add("H08-T02", "IN_PROGRESS",
+    "Linux host tools lane now has FFmpeg 7.0.2-static, 7-Zip 25.01 and Pandoc 3.1.11.1: 232 passed, 6 skipped, 85% line. Ubuntu CI tools installs FFmpeg, Pandoc, 7z (7zip 26.0) and ImageMagick: 238 tests, 0 failed, 6 skipped. LibreOffice, Calibre, OCRmyPDF, Tesseract and OCR models are still absent.",
+    EV_LANE + "cmd1.log; " + EV_CI + "linux-tools/reports/tools-junit.xml; " + CI_NEW,
+    "Remaining optional tools and OCR models not installed on this host.")
+add("H08-T03", "IN_PROGRESS",
+    "Windows Server CI tools lane installs FFmpeg 9.1, 7zip 26.6.0 and Pandoc 3.15 via Chocolatey: 238 tests, 0 failed, 19 skipped; real FFmpeg, 7z and Pandoc tests pass. soffice/calibre/ocrmypdf/tesseract/OCR models still absent.",
+    EV_CI + "win-tools/reports/tools-junit.xml; " + EV_CI + "win-tools/doctor.json; " + CI_NEW,
+    "Remaining optional tools and OCR models not installed in Windows lane.")
+add("H10-T01", "IN_PROGRESS",
+    "Live registry inventory is machine-readable in route-matrix.json (434 capabilities with id, adapter, formats, kind, options, requires, validation level, test_id, status); host has 242 supported / 150 optional / 42 unavailable. Multi-step planner routes are not listed as separate rows yet.",
+    "docs/reports/readiness/ROUTE_MATRIX.md; " + EV_CI + "linux-tools/reports/route-matrix.json; " + EV_TOOLS,
+    "Multi-step route rows still come from planner tests, not from the generator.")
+add("H10-T05", "PASSED",
+    "Route matrix generator joins every capability with its declared test file/function and the JUnit outcome. All 434 capabilities have valid test IDs; Linux and Windows tools CI each report 434 passed, 0 not collected and 0 problems; test_registry checks that every test_id exists.",
+    "docs/reports/readiness/ROUTE_MATRIX.md; omnifile/scripts/generate_route_matrix.py; omnifile/tests/test_registry.py; " + EV_CI + "linux-tools/reports/route-matrix.json; " + EV_CI + "win-tools/reports/route-matrix.json",
+    "", "generate_route_matrix.py; test_capability_test_ids_reference_real_tests; fixed five stale test_ids",
+    "python scripts/generate_route_matrix.py --junit <junit.xml> --out-json ... --out-md ...")
+add("H14-T02", "PASSED",
+    "Atheris coverage-guided fuzzing ran four targets (detection, safe_member_path, seven_zip_listing, options) for 20 s each: 60,505 / 112,612 / 947,239 / 1,000,600 executions, 0 crashes. Bounded campaign, not exhaustive.",
+    EV_FUZZ + "detection.log; " + EV_FUZZ + "safe_member_path.log; " + EV_FUZZ + "seven_zip_listing.log; " + EV_FUZZ + "options.log; omnifile/scripts/fuzz_targets.py",
+    "", "fuzz_targets.py with Atheris 3.1.0 (host-only, not in lock)",
+    "OMNIFILE_FUZZ_TARGET=<name> python scripts/fuzz_targets.py -max_total_time=20 -max_len=4096 corpus")
+add("H14-T04", "IN_PROGRESS",
+    "Coverage improved: Linux host 85% line (4277/4884) / 77.02% branch (1314/1706); Ubuntu CI 81% (4099/4884) / 71.45% branch (1219/1706); Windows Server CI 80% (4077/4884) / 70.93% branch (1210/1706). Targets line>=95% and branch>=90% are NOT met; no exclusions added.",
+    EV_LANE + "coverage.json; " + EV_CI + "ubuntu-test/coverage.json; " + EV_CI + "win-test/coverage.json",
+    "Coverage gate fails; release limitation recorded.")
+add("H15-T02", "PASSED",
+    "Bounded resource-limit children in soak.py: 30 conversions under RLIMIT_NOFILE=64 and 10 conversions under RLIMIT_AS=1GiB both exit 0 with valid outputs; no descriptor leak or runaway allocation in these bounds. No cgroup/disk quota on host.",
+    EV_SOAK + "; omnifile/scripts/soak.py",
+    "", "soak.py resource children (nofile, as)")
+add("H15-T03", "PASSED",
+    "Bounded soak: 32 sequential conversions (PNG->BMP and DOCX->MD), 3 batch rounds of 4 files, same-output collision policy (error/overwrite/rename); all succeeded, max single conversion 0.066 s, 11.79 s total, peak RSS growth 5.2 MB. Short bounded run, not a long soak.",
+    EV_SOAK + "; omnifile/scripts/soak.py",
+    "", "soak.py load/stress/collision checks", "python scripts/soak.py --iterations 30 --out soak.json")
+add("H16-T01", "PASSED",
+    "Benchmark re-run: artifacts/bench/after-2026-12-29b.json; compare with Dec 26 baseline reports 2 regressions: wav_to_mp3 0.097->0.991 s and mp4_to_mkv 0.189->1.08 s, while direct ffmpeg startup on this host is 0.45 s; pdf_text_to_md 0.249->3.54 s is the known first-conversion Docling import (profile shows 4.75 s import of 5.04 s total). Not a code speedup or fix.",
+    EV_BENCH + "; artifacts/bench/after-2026-12-29b.compare.json",
+    "", "", "python ../artifacts/bench/run_benchmark.py --out ...; python ../artifacts/bench/compare_benchmark.py baseline.json new.json")
+add("H16-T02", "PASSED",
+    "Hotspot profile refreshed in artifacts/bench/profile.txt: pdf_text_to_md 5.04 s total with 4.75 s in first Docling import (_get_converter); png_to_bmp 0.152 s total. Confirms import-time cost moved to first conversion is the dominant pdf_text_to_md cost.",
+    "artifacts/bench/profile.txt; artifacts/bench/profile_hotspots.py",
+    "", "", "python ../artifacts/bench/profile_hotspots.py")
+add("H16-T03", "PASSED",
+    "Memory check via bounded soak: RSS after warm-up 316.05 MB, final 321.25 MB, growth 5.2 MB over 32 conversions (limit 64 MB); no leak seen in this run. No long-running multi-hour profile.",
+    EV_SOAK,
+    "", "", "python scripts/soak.py --iterations 30 --out soak.json")
+add("H18-T01", "IN_PROGRESS",
+    "CI run 52483981495 (7f557f1f): all 5 jobs success. Base ubuntu/windows run full suite, ruff/format/ty, pwsh + PowerShell 5.1 smoke; tools-linux installs FFmpeg/Pandoc/7z/ImageMagick and runs the full suite plus route matrix; tools-windows installs FFmpeg/7zip/Pandoc and does the same; build job builds wheel and runs clean-venv smoke. Optional OCR/model job not added.",
+    ".github/workflows/omnifile-ci.yml; " + CI_NEW)
+add("H18-T04", "IN_PROGRESS",
+    "Lane evidence has metadata and SHA256; CI artifacts include JUnit, coverage, route-matrix, doctor and smoke outputs; matrix and final report list commands and per-platform results. CMD matrix and full skip-reason dashboard still missing.",
+    "docs/reports/readiness/COMPATIBILITY_MATRIX.md; docs/reports/readiness/ROUTE_MATRIX.md; " + EV_LANE + "meta.json; " + EV_CI,
+    "", "", "python scripts/run_lanes.py --all --dry-run")
+add("H19-T01", "IN_PROGRESS",
+    "Candidate re-run on Linux host with FFmpeg/7z/Pandoc (232 passed, 6 skipped, 85% line), SIMULATED_WINDOWS (66 passed), Ubuntu CI and Windows Server CI (238 tests, 0 failed, 21/33 skipped) all pass; fuzz, soak and benchmark evidence refreshed. Windows 10/11 desktop, OCR, remaining real tools and mutation testing still missing.",
+    EV_LANE + "; " + EV_SIM + "; " + EV_CI + "; " + CI_NEW,
+    "Required native Win10/11 lanes and quality gates are not available.")
+add("H19-T02", "IN_PROGRESS",
+    "Plan checkboxes and ledger updated from evidence; README states Python range and current limits; product README counts are updated in this pass; root Docling README untouched.",
+    "MASTER_PRODUCTION_READINESS_PLAN.md; docs/reports/readiness/TASK_LEDGER.jsonl; omnifile/README.md",
+    "", "", "")
+add("H19-T03", "IN_PROGRESS",
+    "Readiness reports regenerated; older docs/reports/* still contain prior-pass numbers and are not all rewritten yet.",
+    "docs/reports/readiness/H19.md; docs/reports/readiness/COMPATIBILITY_MATRIX.md")
+add("H19-T04", "IN_PROGRESS",
+    "FINAL_PRODUCTION_READINESS_REPORT.md, COMPATIBILITY_MATRIX.md and RELEASE_GATE.json updated with the second-pass evidence and honest BLOCKED/FAIL gates.",
+    "FINAL_PRODUCTION_READINESS_REPORT.md; docs/reports/readiness/RELEASE_GATE.json; docs/reports/readiness/COMPATIBILITY_MATRIX.md",
+    "", "", "")
+add("H19-T05", "IN_PROGRESS",
+    "Commits pushed to chat branch; final git diff --check, secret scan and status verification run at the end of this pass.",
+    "docs/reports/readiness/RESUME.md; git log",
+    "", "", "git diff --check; git status --short")
+
+
 def parse_plan() -> list[dict]:
     text = PLAN.read_text(encoding="utf-8")
     lines = text.splitlines()
@@ -554,16 +663,20 @@ python docs/reports/readiness/generate_ledger.py
 
 ## Evidence locations
 
-- Linux full suite: `{LFAF}`
-- SIMULATED_WINDOWS contracts: `{SIMFAF}`
+- Linux full suite: `{EV_LANE}`
+- SIMULATED_WINDOWS contracts: `{EV_SIM}`
 - Host probes / doctor / capabilities / pip-audit: `{HOSTEV}`
-- CI runs: {CI_188}; {CI_207}
+- Tools doctor / host tools: `{EV_TOOLS}`
+- Fuzz evidence: `{EV_FUZZ}`
+- Soak evidence: `{EV_SOAK}`
+- Benchmark/profile: `{EV_BENCH}`
+- CI runs: {CI_188}; {CI_207}; {CI_NEW}
 
 ## Open blockers
 
 1. Native Windows 10/11 desktop (G3/G4): no KVM/QEMU/ISO, Wine hangs under gVisor, no Windows PC. windows-latest is Windows Server and is not a substitute.
 2. Pillow CVE-2026-137940 has no fixed release (13.1.0 scheduled 2027-01-02).
-3. Coverage 84.28% line / 76.19% branch is below the 95%/90% target; fuzz, mutation, OCR, 7z real binary, packaged Windows install and Windows 10/11 desktop are not verified here.
+3. Coverage 85% line / 77.02% branch on Linux host and 80% / 70.93% on Windows Server is below the 95%/90% target; mutation, OCR, LibreOffice/Calibre/OCRMypdf, real-tool Windows ImageMagick, packaged Windows install and Windows 10/11 desktop are not verified here.
 4. Human visual review of the real photo (P07-T04-S02) is still outstanding.
 """
     (OUT / "RESUME.md").write_text(resume, encoding="utf-8")

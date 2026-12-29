@@ -1,75 +1,103 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T01:20:00Z",
-  "candidate_commit": "5edb76d1",
+  "updated_at": "2026-12-29T09:00:00Z",
+  "candidate_commit": "7f557f1f",
   "candidate_branch": "freebuff/41ee5608e33fffa80a00ae96",
   "baseline_commit": "2b758006",
   "overall_status": "NOT_READY",
-  "summary": "Linux host and GitHub native Windows Server lanes pass; Windows 10/11 desktop, real 7z/OCR/tool lanes, Windows desktop long-path/UNC/junction checks, coverage/fuzz/mutation targets and a Pillow advisory fix remain open. Release is not approved.",
+  "summary": "Linux host, Ubuntu CI and Windows Server CI lanes pass including real FFmpeg/7z/Pandoc tools, route matrix, fuzz and soak evidence. Windows 10/11 desktop, OCR, remaining real tools, mutation testing and coverage targets and a Pillow advisory fix remain open. Release is not approved.",
   "gates": {
     "G1_Architecture": {
       "status": "PASSED",
-      "evidence": ["omnifile/uv.lock", "omnifile/pyproject.toml", "docs/reports/readiness/RESUME.md"],
+      "evidence": [
+        "omnifile/uv.lock",
+        "omnifile/pyproject.toml",
+        "docs/reports/readiness/RESUME.md"
+      ],
       "notes": "Product stays in omnifile/; Docling pinned 2.159.2; root Docling files untouched; uv lock --check clean (91 packages)."
     },
     "G2_Linux": {
       "status": "PASSED_WITH_LIMITS",
       "evidence": [
-        "artifacts/test-reports/faf04012/linux-x86_64/linux-base/20261229T004030Z/",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52422008493"
+        "artifacts/test-reports/ffbbb817/linux-x86_64/linux-base/20261229T083301Z/",
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52483981495"
       ],
-      "notes": "Host Ubuntu 24.04 container and ubuntu-latest CI pass. Only one Linux distribution/version tested; Fedora/Debian/RHEL matrix not run."
+      "notes": "Host container (FFmpeg/7z/Pandoc on PATH) 232 passed, 6 skipped, 85% line; Ubuntu CI 238 passed, 0 failed, 21 skipped with tools job 0 failed, 6 skipped. Only Ubuntu family was tested; Fedora/Debian/RHEL matrix not run."
     },
     "G3_Windows_10": {
       "status": "BLOCKED",
-      "evidence": ["docs/reports/readiness/HOST_CAPACITY.md", "docs/reports/readiness/VM_FIXTURE_DESIGN.md"],
+      "evidence": [
+        "docs/reports/readiness/HOST_CAPACITY.md",
+        "docs/reports/readiness/VM_FIXTURE_DESIGN.md"
+      ],
       "notes": "No KVM/QEMU/ISO/license/Windows 10 PC. Wine hung in wineboot. windows-latest is Windows Server 2025 and does not satisfy G3."
     },
     "G4_Windows_11": {
       "status": "BLOCKED",
-      "evidence": ["docs/reports/readiness/HOST_CAPACITY.md"],
+      "evidence": [
+        "docs/reports/readiness/HOST_CAPACITY.md"
+      ],
       "notes": "Same blocker as G3; UEFI/TPM guest cannot be provisioned here."
     },
     "G5_Correctness": {
-      "status": "FAILED",
+      "status": "PARTIAL",
       "evidence": [
-        "artifacts/test-reports/faf04012/linux-x86_64/linux-base/20261229T004030Z/junit.xml",
-        "artifacts/test-reports/ci/52422008493/win-junit.xml"
+        "artifacts/test-reports/ffbbb817/linux-x86_64/linux-base/20261229T083301Z/junit.xml",
+        "artifacts/test-reports/ci/7f557f1f/win-test/reports/junit.xml",
+        "artifacts/test-reports/ci/7f557f1f/win-tools/reports/route-matrix.json"
       ],
-      "notes": "Linux 224 passed / 8 skipped and Windows Server 234 passed / 47 skipped with 0 failures, but Windows 10/11 desktop evidence is absent, 12 Windows optional-adapter tests still skip, and every supported route does not yet have per-OS test evidence."
+      "notes": "Linux 232/238 passed (6 tool/model skips), Windows Server tools 238 tests 0 failed 19 skipped; route matrix maps 434/434 capabilities to passed tests on Linux and Windows tools CI. Windows 10/11 desktop evidence and real-per-OS route execution are still absent."
     },
     "G6_Safety": {
-      "status": "FAILED",
-      "evidence": ["omnifile/src/omnifile/adapters/archive.py", "artifacts/test-reports/f2ccffe9/linux-x86_64/host/pip-audit.json"],
-      "notes": "7z preflight/post-walk and atomic claim/workspace cleanup have tests; real 7z binary lane absent, runtime memory/disk quotas not enforced, auxiliary multi-file publish lacks rollback, and pillow CVE-2026-137940 has no fixed release (13.1.0 scheduled 2027-01-02)."
+      "status": "PARTIAL",
+      "evidence": [
+        "omnifile/src/omnifile/adapters/archive.py",
+        "artifacts/test-reports/f2ccffe9/linux-x86_64/host/pip-audit.json"
+      ],
+      "notes": "7z preflight/post-walk and real 7z roundtrip tested on Linux and Windows; aux publish rollback implemented and tested; runtime memory/disk quotas for 7z not enforced; pillow CVE-2026-137940 has no fixed release (13.1.0 scheduled 2027-01-02)."
     },
     "G7_Quality": {
       "status": "FAILED",
       "evidence": [
-        "artifacts/test-reports/faf04012/linux-x86_64/linux-base/20261229T004030Z/coverage.json",
-        "artifacts/test-reports/ci/52422008493/win-coverage.json"
+        "artifacts/test-reports/ffbbb817/linux-x86_64/linux-base/20261229T083301Z/coverage.json",
+        "artifacts/test-reports/ci/7f557f1f/ubuntu-test/coverage.json",
+        "artifacts/test-reports/ci/7f557f1f/win-test/coverage.json",
+        "artifacts/test-reports/fuzz/20261229T081610Z/"
       ],
-      "notes": "Linux coverage 84.28% line / 76.19% branch; Windows Server 74.88% line / 64.67% branch. Targets 95%/90% not met. Coverage-guided fuzzing and mutation testing not run. OCR/Persian quality not measured. Human photo review outstanding."
+      "notes": "Linux 85% line / 77.02% branch, Ubuntu CI 81% / 71.45%, Windows Server 80% / 70.93%; targets 95%/90% not met. Atheris fuzzing run (bounded, 4 targets, 0 crashes); mutation testing not run; OCR/Persian quality not measured; human photo review outstanding."
     },
     "G8_Reliability": {
-      "status": "FAILED",
-      "evidence": ["omnifile/src/omnifile/adapters/base.py", "omnifile/src/omnifile/runner.py"],
-      "notes": "POSIX early-exit process-group cleanup fixed and tested; workspace orphan cleanup and atomic claim tested; Windows Job Objects not implemented and forced-termination/fault-injection/benchmark-guard drills not complete."
+      "status": "PARTIAL",
+      "evidence": [
+        "omnifile/src/omnifile/adapters/base.py",
+        "omnifile/src/omnifile/runner.py",
+        "artifacts/test-reports/soak/20261229T082537Z/soak.json"
+      ],
+      "notes": "POSIX early-exit process-group cleanup, workspace orphan cleanup, atomic claim and multi-file rollback are tested; bounded soak, RLIMIT checks and benchmark/profile done. Windows Job Objects, forced-termination/fault-injection drills and long soak are not complete."
     },
     "G9_Packaging": {
       "status": "PARTIAL",
-      "evidence": ["https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52422008493 (build job)"],
+      "evidence": [
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52422008493 (build job)"
+      ],
       "notes": "uv lock --check, uv build and clean-venv wheel install smoke pass on Ubuntu CI. Metadata/hash/twine checks, Windows wheel install, batch/jobs/resume from wheel and install/uninstall/upgrade tests not done."
     },
     "G10_CI_Evidence": {
       "status": "PARTIAL",
-      "evidence": ["omnifile/scripts/run_lanes.py", "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52422008493"],
-      "notes": "Local orchestrator runs lanes with per-lane metadata/SHA256 and never counts BLOCKED as success; GitHub CI runs on ubuntu-latest and windows-latest. Windows 10/11 lane missing; billing block is gone after owner made repo public."
+      "evidence": [
+        "omnifile/scripts/run_lanes.py",
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52483981495"
+      ],
+      "notes": "Local orchestrator records metadata/SHA256 and never counts BLOCKED as success; GitHub CI run 52483981495 has 5/5 jobs success including tools-linux/tools-windows full suite plus route matrix and build job. Windows 10/11 lane missing."
     },
     "G11_Governance": {
       "status": "PARTIAL",
-      "evidence": ["THIRD_PARTY_NOTICES.md", "docs/oss/SBOM.md", "artifacts/sbom/packages.json"],
-      "notes": "No secrets or VM images committed; SBOM/notices exist from the prior pass but were not refreshed this pass. Open Pillow advisory needs an owner waiver or fixed release. Human review outstanding. No tags or releases created."
+      "evidence": [
+        "THIRD_PARTY_NOTICES.md",
+        "docs/oss/SBOM.md",
+        "artifacts/sbom/packages.json"
+      ],
+      "notes": "No secrets or VM images committed; SBOM refreshed 2026-12-29 and provision manifest added. Open Pillow advisory needs an owner waiver or fixed release. Human review outstanding. No tags or releases created."
     }
   },
   "os_status": {
@@ -82,12 +110,12 @@
   "open_limitations": [
     "Windows 10/11 desktop not verified (G3/G4).",
     "pillow 13.0.0 CVE-2026-137940 has no fixed release yet (waiver needed).",
-    "Coverage below 95% line / 90% branch target; fuzz and mutation testing not run.",
-    "No real 7z, LibreOffice, Calibre, OCRmyPDF, Tesseract, ImageMagick or HEIC/AVIF lane on Linux host.",
-    "Windows 10/11 and native long-path/UNC/junction/locked-file verification missing.",
+    "Coverage below 95% line / 90% branch target; mutation testing not run.",
+    "No real LibreOffice, Calibre, OCRmyPDF, Tesseract or OCR models on any lane; ImageMagick probe unavailable on CI; HEIC/AVIF delegates not verified.",
+    "Windows 10/11 and native long-path/UNC/junction/locked-file verification missing; CMD prompt not tested.",
     "Windows Job Objects not implemented for child process tree ownership.",
-    "Auxiliary multi-file publish has no transactional rollback.",
-    "Benchmark and performance work not run; no performance claims.",
+    "Runtime memory/disk quotas for 7z not enforced.",
+    "Benchmark shows environmental slowdowns vs Dec 26 baseline (FFmpeg startup 0.45 s on host); no performance claim.",
     "Human visual review P07-T04-S02 outstanding; OCR/Persian CER/WER not measured."
   ]
 }

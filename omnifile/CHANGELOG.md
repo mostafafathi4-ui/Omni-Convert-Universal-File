@@ -4,6 +4,25 @@ All notable changes for the OmniFile Engine product layer (`omnifile/`).
 
 ## [Unreleased] - 2026-12-29 readiness pass
 
+### Added
+
+- Transactional multi-file publish: primary and auxiliary outputs publish as
+  one batch; existing files are backed up and restored on error.
+- Cross-platform fake tools (Python script + POSIX sh or Windows `.cmd`
+  launcher); optional-adapter and fake 7z contract tests run on Windows.
+- Route matrix generator (`scripts/generate_route_matrix.py`) that joins every
+  capability with its declared test and JUnit result; capability test IDs now
+  point to real test nodes.
+- Atheris fuzz targets (`scripts/fuzz_targets.py`) and bounded soak/resource
+  checks (`scripts/soak.py`); rid evidence in `docs/reports/readiness/`.
+
+### Changed
+
+- CI tools lanes install FFmpeg, 7z, Pandoc and ImageMagick (Linux) or FFmpeg,
+  7z, Pandoc (Windows), run the full suite and upload the route matrix.
+- SBOM refreshed (90 distributions including host-only fuzz tool), provision
+  manifest and inventory added.
+
 ### Fixed
 
 - 7z extraction now fails closed on a strict `7z l -slt` preflight (member
