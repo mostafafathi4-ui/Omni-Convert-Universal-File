@@ -110,7 +110,7 @@ class OcrAdapter(Adapter):
                     "rotate_pages_threshold",
                     "output_type",
                 ],
-                test_id="tests/test_ocr_adapter.py",
+                test_id="tests/test_optional_adapters.py::test_ocr_fake_tool_searchable_pdf",
             )
         ]
 

@@ -1,0 +1,141 @@
+{
+  "time_threshold_pct": 10.0,
+  "ram_threshold_pct": 10.0,
+  "process_peak_rss_delta_pct": 2.78,
+  "regressions": [
+    {
+      "case": "batch_png_to_bmp_8",
+      "baseline_seconds": 0.217,
+      "new_seconds": 0.267,
+      "time_delta_pct": 23.04,
+      "baseline_peak_rss_mb": 312.53,
+      "new_peak_rss_mb": 321.23,
+      "ram_delta_pct": 2.78,
+      "regression": true,
+      "explained": null
+    },
+    {
+      "case": "mp4_to_mkv",
+      "baseline_seconds": 0.189,
+      "new_seconds": 1.097,
+      "time_delta_pct": 480.42,
+      "baseline_peak_rss_mb": 312.53,
+      "new_peak_rss_mb": 321.23,
+      "ram_delta_pct": 2.78,
+      "regression": true,
+      "explained": null
+    },
+    {
+      "case": "wav_to_mp3",
+      "baseline_seconds": 0.097,
+      "new_seconds": 0.997,
+      "time_delta_pct": 927.84,
+      "baseline_peak_rss_mb": 312.53,
+      "new_peak_rss_mb": 321.23,
+      "ram_delta_pct": 2.78,
+      "regression": true,
+      "explained": null
+    }
+  ],
+  "rows": [
+    {
+      "case": "batch_png_to_bmp_8",
+      "baseline_seconds": 0.217,
+      "new_seconds": 0.267,
+      "time_delta_pct": 23.04,
+      "baseline_peak_rss_mb": 312.53,
+      "new_peak_rss_mb": 321.23,
+      "ram_delta_pct": 2.78,
+      "regression": true,
+      "explained": null
+    },
+    {
+      "case": "docx_to_md",
+      "baseline_seconds": 0.092,
+      "new_seconds": 0.082,
+      "time_delta_pct": -10.87,
+      "baseline_peak_rss_mb": 312.41,
+      "new_peak_rss_mb": 320.6,
+      "ram_delta_pct": 2.62,
+      "regression": false,
+      "explained": null
+    },
+    {
+      "case": "html_to_md",
+      "baseline_seconds": 0.052,
+      "new_seconds": 0.055,
+      "time_delta_pct": 5.77,
+      "baseline_peak_rss_mb": 312.41,
+      "new_peak_rss_mb": 321.11,
+      "ram_delta_pct": 2.78,
+      "regression": false,
+      "explained": null
+    },
+    {
+      "case": "mp4_to_mkv",
+      "baseline_seconds": 0.189,
+      "new_seconds": 1.097,
+      "time_delta_pct": 480.42,
+      "baseline_peak_rss_mb": 312.53,
+      "new_peak_rss_mb": 321.23,
+      "ram_delta_pct": 2.78,
+      "regression": true,
+      "explained": null
+    },
+    {
+      "case": "pdf_text_to_md",
+      "baseline_seconds": 0.249,
+      "new_seconds": 3.75,
+      "time_delta_pct": 1406.02,
+      "baseline_peak_rss_mb": 307.17,
+      "new_peak_rss_mb": 316.73,
+      "ram_delta_pct": 3.11,
+      "regression": true,
+      "explained": "One-time Docling import (~3.2 s) moved from registry probe to the first document conversion (P14-T02-S03/T03). Non-conversion CLI commands are faster; total probe+first conversion time is the same. See docs/reports/REGRESSION_GUARD.md."
+    },
+    {
+      "case": "png_to_webp",
+      "baseline_seconds": 0.036,
+      "new_seconds": 0.037,
+      "time_delta_pct": 2.78,
+      "baseline_peak_rss_mb": 312.5,
+      "new_peak_rss_mb": 321.2,
+      "ram_delta_pct": 2.78,
+      "regression": false,
+      "explained": null
+    },
+    {
+      "case": "pptx_to_md",
+      "baseline_seconds": 0.097,
+      "new_seconds": 0.079,
+      "time_delta_pct": -18.56,
+      "baseline_peak_rss_mb": 312.41,
+      "new_peak_rss_mb": 321.11,
+      "ram_delta_pct": 2.78,
+      "regression": false,
+      "explained": null
+    },
+    {
+      "case": "wav_to_mp3",
+      "baseline_seconds": 0.097,
+      "new_seconds": 0.997,
+      "time_delta_pct": 927.84,
+      "baseline_peak_rss_mb": 312.53,
+      "new_peak_rss_mb": 321.23,
+      "ram_delta_pct": 2.78,
+      "regression": true,
+      "explained": null
+    },
+    {
+      "case": "xlsx_to_md",
+      "baseline_seconds": 0.065,
+      "new_seconds": 0.053,
+      "time_delta_pct": -18.46,
+      "baseline_peak_rss_mb": 312.41,
+      "new_peak_rss_mb": 321.11,
+      "ram_delta_pct": 2.78,
+      "regression": false,
+      "explained": null
+    }
+  ]
+}

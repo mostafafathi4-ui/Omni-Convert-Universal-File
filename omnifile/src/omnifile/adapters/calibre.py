@@ -99,7 +99,7 @@ class CalibreAdapter(Adapter):
                     priority=25,
                     requires=["Calibre"],
                     quality_notes=notes,
-                    test_id="tests/test_calibre_adapter.py",
+                    test_id="tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi",
                 )
             )
         return caps

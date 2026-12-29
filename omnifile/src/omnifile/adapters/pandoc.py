@@ -122,7 +122,7 @@ class PandocAdapter(Adapter):
                         quality_notes=[
                             "Markup/layout details without an equivalent may be dropped."
                         ],
-                        test_id="tests/test_pandoc_adapter.py",
+                        test_id="tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert",
                     )
                 )
         return caps

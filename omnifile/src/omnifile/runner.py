@@ -11,6 +11,7 @@ import socket
 import tempfile
 import time
 import uuid
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -185,6 +186,45 @@ def _publish_file(src: Path, dst: Path) -> None:
     finally:
         if tmp.exists():
             tmp.unlink(missing_ok=True)
+
+
+def _backup_path(dst: Path) -> Path:
+    return dst.with_name(f".omnifile-backup-{uuid.uuid4().hex[:10]}.tmp")
+
+
+def _publish_batch(entries: list[tuple[Path, Path]]) -> None:
+    """Publish every file or restore the previous state on error.
+
+    Files that already exist are moved to a temporary backup first. If a later
+    publish fails, new files are removed and backups are restored. A failure
+    never leaves a partial output set behind.
+    """
+    published: list[tuple[Path, Path | None]] = []
+    try:
+        for src, dst in entries:
+            backup: Path | None = None
+            if dst.is_file():
+                backup = _backup_path(dst)
+                os.replace(dst, backup)
+            try:
+                _publish_file(src, dst)
+            except BaseException:
+                if backup is not None:
+                    with suppress(OSError):
+                        os.replace(backup, dst)
+                raise
+            published.append((dst, backup))
+    except BaseException:
+        for dst, backup in reversed(published):
+            with suppress(OSError):
+                dst.unlink(missing_ok=True)
+                if backup is not None:
+                    os.replace(backup, dst)
+        raise
+    for _dst, backup in published:
+        if backup is not None:
+            with suppress(OSError):
+                backup.unlink(missing_ok=True)
 
 
 @dataclass
@@ -731,6 +771,7 @@ class JobManager:
                     },
                 )
             dest = output_path
+            publish_plan: list[tuple[Path, Path]] = []
             if current.resolve() != dest.resolve():
                 if dest.exists() and request.overwrite != OverwritePolicy.OVERWRITE:
                     if batch:
@@ -740,26 +781,8 @@ class JobManager:
                             f"Output already exists: {dest}",
                             details={"path": str(dest)},
                         )
-                try:
-                    _publish_file(current, dest)
-                except OSError as exc:
-                    translated = _translate_fs_error(exc, dest)
-                    if translated is not None:
-                        raise translated from exc
-                    raise
-            output_size = dest.stat().st_size
-            output_sha = sha256_file(dest)
-            spec = get_spec(plan.target_format)
-            artifact = OutputArtifact(
-                path=str(dest),
-                format=plan.target_format,
-                mime=spec.mimes[0] if spec.mimes else None,
-                size=output_size,
-                sha256=output_sha,
-                validation_level=evidence.level,
-                validation_passed=evidence.passed,
-            )
-            artifacts = [artifact]
+                publish_plan.append((current, dest))
+            aux_dests: list[Path] = []
             if aux_files and last_step_dir is not None:
                 base_dir = last_step_dir.resolve()
                 for aux in aux_files:
@@ -781,40 +804,55 @@ class JobManager:
                                 f"Auxiliary output already exists: {aux_dest}",
                                 details={"path": str(aux_dest)},
                             )
-                    try:
-                        _publish_file(resolved, aux_dest)
-                    except OSError as exc:
-                        translated = _translate_fs_error(exc, aux_dest)
-                        if translated is not None:
-                            raise translated from exc
-                        raise
-                    aux_detected = detect_format(aux_dest).format
-                    aux_spec = get_spec(aux_detected) if aux_detected else None
-                    aux_size = aux_dest.stat().st_size
-                    aux_sha = sha256_file(aux_dest)
-                    artifacts.append(
-                        OutputArtifact(
-                            path=str(aux_dest),
-                            format=aux_detected or FormatId.PNG,
-                            mime=aux_spec.mimes[0]
-                            if aux_spec and aux_spec.mimes
-                            else None,
-                            size=aux_size,
-                            sha256=aux_sha,
-                            validation_level=ValidationLevel.EXISTENCE,
-                            validation_passed=aux_size > 0,
-                        )
-                    )
-                    self.store.add_output(
-                        job_id,
-                        seq,
+                    publish_plan.append((resolved, aux_dest))
+                    aux_dests.append(aux_dest)
+            if publish_plan:
+                try:
+                    _publish_batch(publish_plan)
+                except OSError as exc:
+                    translated = _translate_fs_error(exc, publish_plan[-1][1])
+                    if translated is not None:
+                        raise translated from exc
+                    raise
+            output_size = dest.stat().st_size
+            output_sha = sha256_file(dest)
+            spec = get_spec(plan.target_format)
+            artifact = OutputArtifact(
+                path=str(dest),
+                format=plan.target_format,
+                mime=spec.mimes[0] if spec.mimes else None,
+                size=output_size,
+                sha256=output_sha,
+                validation_level=evidence.level,
+                validation_passed=evidence.passed,
+            )
+            artifacts = [artifact]
+            for aux_dest in aux_dests:
+                aux_detected = detect_format(aux_dest).format
+                aux_spec = get_spec(aux_detected) if aux_detected else None
+                aux_size = aux_dest.stat().st_size
+                aux_sha = sha256_file(aux_dest)
+                artifacts.append(
+                    OutputArtifact(
                         path=str(aux_dest),
-                        format=(aux_detected or FormatId.PNG).value,
+                        format=aux_detected or FormatId.PNG,
+                        mime=aux_spec.mimes[0] if aux_spec and aux_spec.mimes else None,
                         size=aux_size,
                         sha256=aux_sha,
-                        validation_level=ValidationLevel.EXISTENCE.value,
+                        validation_level=ValidationLevel.EXISTENCE,
                         validation_passed=aux_size > 0,
                     )
+                )
+                self.store.add_output(
+                    job_id,
+                    seq,
+                    path=str(aux_dest),
+                    format=(aux_detected or FormatId.PNG).value,
+                    size=aux_size,
+                    sha256=aux_sha,
+                    validation_level=ValidationLevel.EXISTENCE.value,
+                    validation_passed=aux_size > 0,
+                )
             final_loss = (
                 aggregate_lossiness([plan.lossiness, *loss_overrides])
                 if loss_overrides

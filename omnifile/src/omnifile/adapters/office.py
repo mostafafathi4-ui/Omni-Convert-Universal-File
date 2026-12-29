@@ -191,7 +191,7 @@ class OfficeAdapter(Adapter):
                     quality_notes=[
                         "Layout can change; missing fonts, macros and external links are not converted."
                     ],
-                    test_id="tests/test_office_adapter.py",
+                    test_id="tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status",
                 )
             )
         return caps

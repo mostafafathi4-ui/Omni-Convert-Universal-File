@@ -1,69 +1,69 @@
 ===== pdf_text_to_md =====
-         3008531 function calls (2913429 primitive calls) in 4.490 seconds
+         3008895 function calls (2913790 primitive calls) in 5.042 seconds
 
    Ordered by: cumulative time
-   List reduced from 8646 to 25 due to restriction <25>
+   List reduced from 8664 to 25 due to restriction <25>
 
    ncalls  tottime  percall  cumtime  percall filename:lineno(function)
-   1763/7    0.020    0.000    4.255    0.608 <frozen importlib._bootstrap>:1349(_find_and_load)
-   1751/7    0.013    0.000    4.255    0.608 <frozen importlib._bootstrap>:1304(_find_and_load_unlocked)
-  1690/10    0.009    0.000    4.251    0.425 <frozen importlib._bootstrap>:911(_load_unlocked)
-  1597/10    0.006    0.000    4.251    0.425 <frozen importlib._bootstrap_external>:989(exec_module)
-  3946/18    0.125    0.000    4.249    0.236 <frozen importlib._bootstrap>:480(_call_with_frames_removed)
-        1    0.000    0.000    4.249    4.249 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/adapters/content.py:328(_get_converter)
-  2028/10    0.058    0.000    4.246    0.425 {built-in method builtins.exec}
-        1    0.000    0.000    2.568    2.568 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/document_converter.py:1(<module>)
-  712/136    0.002    0.000    2.470    0.018 {built-in method builtins.__import__}
-        1    0.000    0.000    1.676    1.676 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/datamodel/pipeline_options.py:1(<module>)
-2069/1490    0.004    0.000    1.472    0.001 <frozen importlib._bootstrap>:1390(_handle_fromlist)
-        1    0.000    0.000    1.246    1.246 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling_core/transforms/serializer/markdown.py:1(<module>)
-        1    0.000    0.000    1.206    1.206 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling_core/transforms/serializer/base.py:1(<module>)
-        1    0.000    0.000    1.203    1.203 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling_core/types/__init__.py:1(<module>)
-        1    0.000    0.000    1.202    1.202 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling_core/types/doc/__init__.py:1(<module>)
-     1597    0.023    0.000    1.193    0.001 <frozen importlib._bootstrap_external>:1062(get_code)
-4165/4112    0.062    0.000    1.172    0.000 {built-in method builtins.__build_class__}
-        1    0.000    0.000    0.820    0.820 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/pipeline/asr_pipeline.py:1(<module>)
-        1    0.000    0.000    0.819    0.819 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/pipeline/asr_transcriber.py:1(<module>)
-        1    0.000    0.000    0.811    0.811 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/pipeline/base_pipeline.py:1(<module>)
-        1    0.000    0.000    0.806    0.806 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/models/factories/__init__.py:1(<module>)
-        1    0.000    0.000    0.790    0.790 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/models/factories/ocr_factory.py:1(<module>)
-        1    0.000    0.000    0.788    0.788 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/models/base_ocr_model.py:1(<module>)
-        1    0.000    0.000    0.760    0.760 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/scipy/ndimage/__init__.py:1(<module>)
-        1    0.000    0.000    0.756    0.756 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/scipy/ndimage/_support_alternative_backends.py:1(<module>)
+   1763/7    0.017    0.000    4.756    0.679 <frozen importlib._bootstrap>:1349(_find_and_load)
+   1751/7    0.012    0.000    4.756    0.679 <frozen importlib._bootstrap>:1304(_find_and_load_unlocked)
+  1690/10    0.008    0.000    4.751    0.475 <frozen importlib._bootstrap>:911(_load_unlocked)
+  1597/10    0.007    0.000    4.751    0.475 <frozen importlib._bootstrap_external>:989(exec_module)
+        1    0.000    0.000    4.749    4.749 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/adapters/content.py:329(_get_converter)
+  3946/18    0.010    0.000    4.749    0.264 <frozen importlib._bootstrap>:480(_call_with_frames_removed)
+  2028/10    0.063    0.000    4.745    0.474 {built-in method builtins.exec}
+        1    0.001    0.001    2.896    2.896 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/document_converter.py:1(<module>)
+  712/136    0.003    0.000    2.631    0.019 {built-in method builtins.__import__}
+        1    0.000    0.000    1.846    1.846 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/datamodel/pipeline_options.py:1(<module>)
+2069/1490    0.005    0.000    1.527    0.001 <frozen importlib._bootstrap>:1390(_handle_fromlist)
+4165/4112    0.068    0.000    1.379    0.000 {built-in method builtins.__build_class__}
+        1    0.000    0.000    1.374    1.374 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling_core/transforms/serializer/markdown.py:1(<module>)
+        1    0.000    0.000    1.328    1.328 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling_core/transforms/serializer/base.py:1(<module>)
+        1    0.000    0.000    1.325    1.325 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling_core/types/__init__.py:1(<module>)
+        1    0.000    0.000    1.323    1.323 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling_core/types/doc/__init__.py:1(<module>)
+     1597    0.040    0.000    1.208    0.001 <frozen importlib._bootstrap_external>:1062(get_code)
+        1    0.000    0.000    0.835    0.835 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/pipeline/asr_pipeline.py:1(<module>)
+        1    0.000    0.000    0.834    0.834 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/pipeline/asr_transcriber.py:1(<module>)
+        1    0.000    0.000    0.826    0.826 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/pipeline/base_pipeline.py:1(<module>)
+        1    0.000    0.000    0.820    0.820 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/models/factories/__init__.py:1(<module>)
+        1    0.000    0.000    0.799    0.799 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/models/factories/ocr_factory.py:1(<module>)
+        1    0.000    0.000    0.798    0.798 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling/models/base_ocr_model.py:1(<module>)
+      384    0.012    0.000    0.773    0.002 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/pydantic/_internal/_model_construction.py:89(__new__)
+        1    0.000    0.000    0.766    0.766 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/docling_core/types/doc/document.py:1(<module>)
 
 
 
 ===== png_to_bmp =====
-         154849 function calls (133346 primitive calls) in 0.091 seconds
+         155178 function calls (133674 primitive calls) in 0.152 seconds
 
    Ordered by: cumulative time
-   List reduced from 414 to 25 due to restriction <25>
+   List reduced from 439 to 25 due to restriction <25>
 
    ncalls  tottime  percall  cumtime  percall filename:lineno(function)
-        1    0.000    0.000    0.091    0.091 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/runner.py:735(run_file)
-        1    0.001    0.001    0.078    0.078 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/runner.py:287(_run_item)
-        1    0.000    0.000    0.059    0.059 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/planner.py:210(plan_route)
-        1    0.000    0.000    0.059    0.059 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/registry.py:248(all_capabilities)
-        1    0.001    0.001    0.052    0.052 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/registry.py:170(_finalize)
-      849    0.002    0.000    0.048    0.000 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/pydantic/main.py:410(model_copy)
-      424    0.002    0.000    0.041    0.000 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/pydantic/main.py:1055(__deepcopy__)
-21968/848    0.019    0.000    0.038    0.000 /usr/lib/python3.12/copy.py:118(deepcopy)
-      424    0.005    0.000    0.037    0.000 /usr/lib/python3.12/copy.py:217(_deepcopy_dict)
-       35    0.017    0.000    0.017    0.000 {method 'execute' of 'sqlite3.Connection' objects}
-       23    0.000    0.000    0.016    0.001 {built-in method builtins.next}
-       22    0.000    0.000    0.016    0.001 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/store.py:112(_tx)
-       11    0.000    0.000    0.015    0.001 /usr/lib/python3.12/contextlib.py:141(__exit__)
-      424    0.001    0.000    0.007    0.000 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/registry.py:237(_public_copy)
-    48103    0.006    0.000    0.006    0.000 {method 'get' of 'dict' objects}
-        1    0.000    0.000    0.006    0.006 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/adapters/image.py:259(convert)
-        1    0.000    0.000    0.005    0.005 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/runner.py:713(_finish_single)
-     1272    0.002    0.000    0.005    0.000 /usr/lib/python3.12/copy.py:191(_deepcopy_list)
-        3    0.000    0.000    0.005    0.002 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/store.py:255(update_job)
-      424    0.002    0.000    0.004    0.000 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/adapters/base.py:129(build_capability)
-      425    0.001    0.000    0.004    0.000 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/pydantic/main.py:1036(__copy__)
-        1    0.000    0.000    0.004    0.004 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/PIL/Image.py:2593(save)
-        1    0.000    0.000    0.004    0.004 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/store.py:176(create_job)
-        3    0.000    0.000    0.004    0.001 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/store.py:343(update_item)
-     1699    0.001    0.000    0.003    0.000 /usr/lib/python3.12/copy.py:61(copy)
+        1    0.000    0.000    0.152    0.152 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/runner.py:991(run_file)
+        1    0.001    0.001    0.125    0.125 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/runner.py:485(_run_item)
+        1    0.000    0.000    0.082    0.082 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/planner.py:210(plan_route)
+        1    0.000    0.000    0.081    0.081 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/registry.py:248(all_capabilities)
+        1    0.002    0.002    0.073    0.073 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/registry.py:170(_finalize)
+      849    0.002    0.000    0.066    0.000 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/pydantic/main.py:410(model_copy)
+      424    0.002    0.000    0.059    0.000 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/pydantic/main.py:1055(__deepcopy__)
+21968/848    0.028    0.000    0.055    0.000 /usr/lib/python3.12/copy.py:118(deepcopy)
+      424    0.007    0.000    0.053    0.000 /usr/lib/python3.12/copy.py:217(_deepcopy_dict)
+       41    0.049    0.001    0.049    0.001 {method 'execute' of 'sqlite3.Connection' objects}
+       27    0.000    0.000    0.047    0.002 {built-in method builtins.next}
+       26    0.000    0.000    0.047    0.002 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/store.py:300(_tx)
+       13    0.000    0.000    0.045    0.003 /usr/lib/python3.12/contextlib.py:141(__exit__)
+    48103    0.010    0.000    0.010    0.000 {method 'get' of 'dict' objects}
+        3    0.000    0.000    0.010    0.003 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/store.py:657(update_item)
+        1    0.000    0.000    0.009    0.009 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/store.py:477(create_job)
+        3    0.000    0.000    0.009    0.003 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/store.py:566(update_job)
+        1    0.000    0.000    0.009    0.009 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/runner.py:969(_finish_single)
+      424    0.001    0.000    0.008    0.000 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/registry.py:237(_public_copy)
+     1272    0.002    0.000    0.007    0.000 /usr/lib/python3.12/copy.py:191(_deepcopy_list)
+      424    0.002    0.000    0.006    0.000 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/adapters/base.py:130(build_capability)
+      425    0.002    0.000    0.005    0.000 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/.venv/lib/python3.12/site-packages/pydantic/main.py:1036(__copy__)
+        1    0.000    0.000    0.005    0.005 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/store.py:464(remove_workspace)
+        1    0.000    0.000    0.004    0.004 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/adapters/image.py:272(convert)
+        1    0.000    0.000    0.004    0.004 /workspace/chats/41ee5608e33fffa80a00ae96/omnifile/src/omnifile/store.py:439(add_workspace)
 
 

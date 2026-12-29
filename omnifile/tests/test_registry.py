@@ -89,6 +89,23 @@ def test_expected_capabilities_are_supported(registry: CapabilityRegistry) -> No
         assert status(FormatId.DOCX, FormatId.PDF) == CapabilityStatus.UNAVAILABLE
 
 
+def test_capability_test_ids_reference_real_tests(
+    registry: CapabilityRegistry,
+) -> None:
+    tests_dir = Path(__file__).resolve().parent
+    root = tests_dir.parent
+    for capability in registry.all_capabilities():
+        assert capability.test_id, capability.capability_id
+        file_part, _, node = capability.test_id.partition("::")
+        path = root / file_part
+        assert path.is_file(), capability.test_id
+        if node:
+            base = node.split("[", 1)[0]
+            assert f"def {base}(" in path.read_text(encoding="utf-8"), (
+                capability.test_id
+            )
+
+
 def test_probe_cache_round_trip(tmp_path: Path) -> None:
     settings = Settings(storage={"probe_cache_ttl_seconds": 3600})
     cache_dir = tmp_path / "cache"

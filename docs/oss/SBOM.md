@@ -1,9 +1,10 @@
 # Software Bill of Materials (OmniFile Engine)
 
-- Snapshot date: 2026-12-26
-- Method: `importlib.metadata` over `omnifile/.venv` after `uv sync --frozen`.
-- Machine-readable file: `artifacts/sbom/packages.json` (89 distributions,
-  names, versions, license fields).
+- Snapshot date: 2026-12-29 (refreshed; previous snapshot 2026-12-26)
+- Method: `importlib.metadata` over `omnifile/.venv` after `uv sync --frozen`
+  plus one host-only fuzz tool (`atheris`, H14-T02) that is not in the lock.
+- Machine-readable file: `artifacts/sbom/packages.json` (90 distributions:
+  90 = 89 locked packages + host-only `atheris`; names, versions, license fields).
 - Not included: system tools that are not Python packages (FFmpeg static build
   `/opt/freebuff/ffmpeg/b6.1.1`, version 7.0.2-static; optional LibreOffice,
   Pandoc, Calibre, OCRmyPDF, Tesseract, 7z are absent here).
@@ -35,7 +36,7 @@ copied into the repository.
 
 ## Audit
 
-`uv run --no-sync pip-audit --progress-spinner off` (2026-12-26):
+`uv run --no-sync pip-audit --progress-spinner off` (2026-12-29, unchanged since 2026-12-26):
 
 ```text
 Found 1 known vulnerability in 1 package

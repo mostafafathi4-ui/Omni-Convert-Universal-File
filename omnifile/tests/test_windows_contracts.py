@@ -34,6 +34,7 @@ from omnifile.store import (
     process_start_token,
 )
 from omnifile.verify import verify_file
+from tests.fake_tools import python_tool
 from tests.helpers import request, write
 
 
@@ -232,6 +233,99 @@ def test_publish_falls_back_to_copy_across_volumes(
     assert list(dst.parent.glob(".omnifile-publish-*")) == []
 
 
+def test_publish_batch_restores_existing_files_on_later_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    work = tmp_path / "work"
+    out = tmp_path / "out"
+    work.mkdir()
+    out.mkdir()
+    first_src = work / "doc.md"
+    aux_src = work / "assets" / "img.png"
+    aux_src.parent.mkdir(parents=True)
+    first_src.write_text("new text", encoding="utf-8")
+    aux_src.write_bytes(b"new image")
+    first_dst = out / "doc.md"
+    aux_dst = out / "assets" / "img.png"
+    aux_dst.parent.mkdir(parents=True)
+    first_dst.write_text("old text", encoding="utf-8")
+    aux_dst.write_bytes(b"old image")
+    real_publish = runner_module._publish_file
+
+    def failing_publish(src: Path, dst: Path) -> None:
+        if dst == aux_dst:
+            raise OSError(errno.EIO, "simulated publish failure")
+        real_publish(src, dst)
+
+    monkeypatch.setattr(runner_module, "_publish_file", failing_publish)
+    with pytest.raises(OSError):
+        runner_module._publish_batch([(first_src, first_dst), (aux_src, aux_dst)])
+    assert first_dst.read_text(encoding="utf-8") == "old text"
+    assert aux_dst.read_bytes() == b"old image"
+    assert list(out.rglob(".omnifile-backup-*")) == []
+
+
+def test_publish_batch_removes_new_files_on_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    work = tmp_path / "work"
+    out = tmp_path / "out"
+    work.mkdir()
+    out.mkdir()
+    first_src = work / "doc.md"
+    second_src = work / "extra.txt"
+    first_src.write_text("new", encoding="utf-8")
+    second_src.write_text("extra", encoding="utf-8")
+    first_dst = out / "doc.md"
+    second_dst = out / "extra.txt"
+    real_publish = runner_module._publish_file
+
+    def failing_publish(src: Path, dst: Path) -> None:
+        if dst == second_dst:
+            raise OSError(errno.ENOSPC, "simulated disk full")
+        real_publish(src, dst)
+
+    monkeypatch.setattr(runner_module, "_publish_file", failing_publish)
+    with pytest.raises(OSError):
+        runner_module._publish_batch([(first_src, first_dst), (second_src, second_dst)])
+    assert not first_dst.exists()
+    assert not second_dst.exists()
+    assert list(out.iterdir()) == []
+
+
+def test_auxiliary_publish_failure_rolls_back_primary_output(
+    manager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.helpers import make_docx_with_image
+
+    source = make_docx_with_image(tmp_path / "report.docx")
+    out = tmp_path / "out" / "report.md"
+    out.parent.mkdir(parents=True)
+    out.write_text("previous good output", encoding="utf-8")
+    real_publish = runner_module._publish_file
+
+    def failing_publish(src: Path, dst: Path) -> None:
+        if "assets" in dst.parts:
+            raise OSError(errno.EIO, "simulated asset publish failure")
+        real_publish(src, dst)
+
+    monkeypatch.setattr(runner_module, "_publish_file", failing_publish)
+    result = manager.run_file(
+        request(
+            source,
+            "md",
+            out,
+            options={"extract_images": True},
+            overwrite=OverwritePolicy.OVERWRITE,
+        )
+    )
+    assert result.status != JobStatus.SUCCEEDED
+    assert out.read_text(encoding="utf-8") == "previous good output"
+    assets = out.parent / "assets"
+    assert not assets.exists() or list(assets.rglob("*")) == []
+    assert list(out.parent.rglob(".omnifile-backup-*")) == []
+
+
 def _create_job(store: JobStore, job_id: str = "job1") -> None:
     store.create_job(
         job_id=job_id,
@@ -397,7 +491,7 @@ def test_orphan_workspace_cleanup_only_touches_owned_dead_markers(
         alive.wait(timeout=10)
 
 
-FAKE_7Z = """#!{python}
+FAKE_7Z = """
 import pathlib, sys
 mode = sys.argv[1]
 src = pathlib.Path(sys.argv[-1])
@@ -437,13 +531,7 @@ elif mode == "t":
 
 
 def _fake_7z(tmp_path: Path, sentinel: Path) -> Path:
-    tool = tmp_path / "7z"
-    tool.write_text(
-        FAKE_7Z.format(python=sys.executable, sentinel=str(sentinel)),
-        encoding="utf-8",
-    )
-    tool.chmod(0o755)
-    return tool
+    return python_tool(tmp_path, "7z", FAKE_7Z.format(sentinel=str(sentinel)))
 
 
 def _seven_zip_settings(tmp_path: Path, tool: Path) -> Settings:
@@ -458,7 +546,6 @@ def _seven_zip_settings(tmp_path: Path, tool: Path) -> Settings:
     )
 
 
-@pytest.mark.skipif(os.name == "nt", reason="fake 7z uses a Python shebang")
 def test_7z_preflight_rejects_unsafe_or_mismatched_extraction(
     tmp_path: Path, registry
 ) -> None:
@@ -494,7 +581,6 @@ def test_7z_preflight_rejects_unsafe_or_mismatched_extraction(
             assert archive.read("ok.txt") == b"hello"
 
 
-@pytest.mark.skipif(os.name == "nt", reason="fake 7z uses a Python shebang")
 def test_7z_verify_uses_tool_and_never_claims_reopen_from_magic_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -459,7 +459,7 @@ class ArchiveAdapter(Adapter):
                         verified=False,
                         priority=30,
                         requires=["7z"],
-                        test_id="tests/test_archive_adapter.py::test_7z_optional",
+                        test_id="tests/test_real_tools.py::test_real_7z_archive_roundtrip",
                     )
                 )
             for source in STDLIB_FORMATS:
@@ -476,7 +476,7 @@ class ArchiveAdapter(Adapter):
                         verified=False,
                         priority=30,
                         requires=["7z"],
-                        test_id="tests/test_archive_adapter.py::test_7z_optional",
+                        test_id="tests/test_real_tools.py::test_real_7z_archive_roundtrip",
                     )
                 )
         return caps
