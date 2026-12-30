@@ -20,6 +20,10 @@ Reproduce with `omnifile/scripts/provision_ocr.sh /tmp/omni-ocr`, or manually:
 3. Point OmniFile at the tools with `OMNIFILE__TOOLS__TESSERACT`,
    `OMNIFILE__TOOLS__OCRMYPDF` and `PATH`; set `OMNIFILE_REAL_OCR=1` for the
    real-tool pytest tests.
+4. Optional HEIF/AVIF plugin for the OCR lane only (not in `uv.lock`):
+   `uv pip install --python /tmp/omni-ocr-venv/bin/python pillow-heif`
+   installed pillow-heif 1.9.0. The base venv has no `pillow-heif` and uses
+   the ImageMagick delegate (or the explicit MAGIC fallback) instead.
 
 ## Models (ID, revision, size, SHA-256, license, cache)
 
@@ -53,13 +57,19 @@ Full hashes and sizes: `artifacts/test-reports/ocr/20261229/models.sha256`.
 
 ## Real-tool tests
 
-`tests/test_real_tools.py` with the OCR venv and tools
-(`OMNIFILE_REAL_OCR=1`, tesseract, ocrmypdf, 7zz, pandoc, ffmpeg):
-**5 passed, 3 skipped** in 77.6 s
-(`artifacts/test-reports/ocr/20261229/real-tools.log`,
+First run (base tools only, `artifacts/test-reports/ocr/20261229/`):
+**5 passed, 3 skipped** in 77.6 s.
+
+Second run with all Linux host tools installed (LibreOffice 26.2.7.3, Calibre
+9.21.0, ImageMagick 7.1.2-31 with HEIC/AVIF, ImageMagick from `/tmp/omni-office/im`,
+pillow-heif 1.9.0 in the OCR venv) and `OMNIFILE_REAL_OCR=1`:
+**9 passed, 0 skipped** in 193.71 s
+(`artifacts/test-reports/local-tools/20261229-ocr/real-tools.log`,
 `real-tools-junit.xml`). Passed: pandoc markup routes, real 7z roundtrip,
 real OCRmyPDF searchable PDF, Docling standard OCR on scanned PDF, Docling
-image OCR. Skipped: imagemagick, calibre, libreoffice (not provisioned).
+image OCR, ImageMagick HEIC + AVIF roundtrip, Calibre EPUB to AZW3, LibreOffice
+DOCX/XLSX/PPTX to PDF/ODF, and pillow-heif HEIC roundtrip. These tools are
+host-local only and not installed in CI.
 
 - `tests/test_real_tools.py::test_real_ocrmypdf_makes_searchable_pdf`
   passed: separate output PDF, input bytes unchanged, text layer extracted

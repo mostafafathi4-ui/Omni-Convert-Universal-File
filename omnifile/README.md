@@ -100,25 +100,27 @@ machine and its automated test exists and passes. A snapshot is in
 | Subtitle | pysubs2 1.9.1 | SRT, VTT, ASS, SSA to each other |
 | Archive | Python stdlib | ZIP, TAR, TAR.GZ, TAR.BZ2, TAR.XZ to each other |
 | Text data | Python stdlib | CSV, TSV, JSON records; TXT/CSV/TSV to text |
-| Office / Markup / Ebook | LibreOffice, Pandoc, Calibre | Optional. Adapter and tests with fake tools exist; real-tool verification needs the binaries. Office warns about macros, external links, formulas and fonts; Pandoc and Calibre emit loss-risk warnings |
+| Office / Markup / Ebook | LibreOffice, Pandoc, Calibre | Optional. Needs the binaries on the machine. Real LibreOffice 26.2.7.3, Pandoc 3.1.11.1 and Calibre 9.21.0 conversions pass on the Linux host evidence; Windows CI covers Pandoc only. Office warns about macros, external links, formulas and fonts; Pandoc and Calibre emit loss-risk warnings |
 | OCR | OCRmyPDF + Tesseract; Docling standard/OCR (optional lane) | Optional. OCRmyPDF adapter: options language, force_ocr, deskew, rotate_pages, rotate_pages_threshold, clean, clean_final, output_type. The separate OCR lane (`requirements-ocr.txt`, `scripts/provision_ocr.sh`) adds tesseract, OCRmyPDF, Torch, docling-ibm-models and rapidocr; see `docs/reports/readiness/OCR_LANE.md` for measured synthetic CER/WER and its limits |
-| Image fallback | ImageMagick | Optional fallback for pairs listed by the installed `magick` binary; tests use a fake tool only |
+| Image fallback | ImageMagick | Optional fallback for pairs listed by the installed `magick` binary. Real ImageMagick 7.1.2-31 HEIC/AVIF roundtrip passes on the Linux host evidence; Windows CI has no ImageMagick |
 
 Multi-step route: `SRT -> VTT -> MD` is verified (pysubs2 then Docling).
 
-The Linux host used for this snapshot had FFmpeg/ffprobe but no LibreOffice,
-Pandoc, Calibre, OCRmyPDF, Tesseract, 7z or ImageMagick. Those capabilities
-show as `unavailable` (or `optional` with fake-tool tests only).
-Snapshot counts (2026-12-29): 11 adapters. With FFmpeg, 7z and Pandoc on
-`PATH`: supported 242, optional 150, unavailable 42. Without 7z and Pandoc:
-supported 242, optional 128, unavailable 54.
+The Linux host used for this snapshot has FFmpeg 7.0.2, 7z 25.01, Pandoc
+3.1.11.1, LibreOffice 26.2.7.3, Calibre 9.21.0, ImageMagick 7.1.2-31 (HEIC +
+AVIF) and OCRmyPDF 17.16.0 + Tesseract 5.5.6 installed as user-local binaries
+(outside the lock and the wheel). Snapshot counts (2026-12-30): 11 adapters,
+448 capabilities: supported 242, optional 206, unavailable 0. Without the
+extra tools (base install only): supported 242, optional 128, unavailable 54.
+Route matrix: 448 capabilities and 75 multi-step planner routes all join a
+passing test (0 problems).
 
 ## Important limits
 
 - **Windows 10/11 desktop is not verified.** GitHub `windows-latest`
-  (Windows Server 2025) runs the full suite (257 tests in the tools lane, 19
+  (Windows Server 2025) ran the full suite (257 tests in the tools lane, 19
   skipped: 13 POSIX signal-simulation tests, 4 missing real tools, 2 OCR
-  model tests), FFmpeg/7z/Pandoc real tool tests, route matrix and PowerShell
+  model tests) on `edf0c74e`, FFmpeg/7z/Pandoc real tool tests, route matrix and PowerShell
   5.1/pwsh smoke in `omnifile-ci.yml`; that is not Windows 10/11 desktop
   evidence. Long paths above 260 characters still need Windows policy or a
   `\\?\` prefix. Optional-adapter contract tests and fake 7z tests now run
@@ -148,9 +150,12 @@ supported 242, optional 128, unavailable 54.
   tessdata_fast is poor (CER about 0.65). Handwriting, low-quality scans,
   rotation, multi-column, tables and reading order were not benchmarked. No
   general OCR quality is claimed.
-- **HEIC** is enabled only when `pillow-heif` is installed; it is absent in
-  the base environment. ImageMagick is a fallback that stays optional until a
-  real binary is tested.
+- **HEIC/AVIF** work when `pillow-heif` is installed or when ImageMagick has
+  the HEIC/AVIF delegates. `pillow-heif` stays out of `uv.lock` and the wheel;
+  it is installed only in the OCR lane venv. Base install on this host has no
+  plugin and uses the real ImageMagick 7.1.2-31 delegate. Without either, the
+  image check reports MAGIC only and says `magic only` in the result; it does
+  not claim a decoded reopen. Windows CI has no HEIC/AVIF evidence.
 - **Not implemented**: concurrency above 1, Docling video pipeline for
   transcription/frames, public release/tag.
 
@@ -242,19 +247,22 @@ uv run --no-sync pip-audit
 uv run --no-sync python ../artifacts/bench/run_benchmark.py
 ```
 
-Snapshot result (2026-12-29, commit `30bf1e81`, plus two category tests added
-later): Linux full suite with FFmpeg, 7z and Pandoc on `PATH` 257 passed, 6
-skipped (LibreOffice, Calibre, OCRmyPDF, ImageMagick, 2 OCR model/env),
-87.78% line (4295/4893) / 77.22% branch (1319/1708), Ruff format/lint and ty
-clean. Ubuntu CI `base`: 257 tests, 0 failed, 21 skipped, 84.16% line. Ubuntu
-CI `tools-linux`: 257 tests, 0 failed, 6 skipped and route matrix 434/434
-passed. Windows Server 2025 CI `base`: 257 tests, 0 failed, 33 skipped, 83.71%
-line; `tools-windows`: 257 tests, 0 failed, 19 skipped and route matrix 434/434
-passed. All six CI jobs (including build and `wheel-windows`) pass. The OCR
-lane adds 5 passed real-tool tests on Linux (`tests/test_real_tools.py`).
-Baseline `2b758006` was 199 passed, 8 skipped, 85% line. The readiness ledger
-and limitations are in `../FINAL_PRODUCTION_READINESS_REPORT.md` and
-`../docs/reports/readiness/`. See `docs/reports/TEST_EXECUTION.md`.
+Snapshot result (2026-12-30, Linux host with all tools above plus the OCR
+venv): full suite **282 passed, 3 skipped, 0 failed** in 1202 s,
+**88.77% line (4434/4995) / 79.40% branch (1380/1738)**, Ruff format/lint and
+ty clean. The 3 skips need `pillow-heif` or the `OMNIFILE_REAL_OCR=1` OCR
+models, which live only in the separate OCR lane. OCR lane real-tool tests:
+**9 passed, 0 skipped**. Pairwise matrix: 70 rows (14 routes x 5 variants x 5
+policies), full pair coverage, 0 problems. Latest CI run
+(`52630202220`, commit `edf0c74e`) passes all 6 jobs: Ubuntu CI `base` 238
+passed / 21 skipped (84.16% line), Ubuntu `tools-linux` 257 tests 0 failed / 6
+skipped, route matrix 434/434; Windows Server 2025 `base` 226 passed / 33
+skipped (83.71% line), `tools-windows` 257 tests 0 failed / 19 skipped, route
+matrix 434/434; build and `wheel-windows` pass. Windows 10/11 desktop,
+LibreOffice/Calibre on Windows, coverage 95%/90% and a Pillow advisory fix are
+still open. The readiness ledger and limits are in
+`../FINAL_PRODUCTION_READINESS_REPORT.md` and `../docs/reports/readiness/`
+(see `DASHBOARD.md` and `PAIRWISE_MATRIX.md`).
 Benchmark and regression guard: see `docs/reports/BENCHMARK.md` and
 `docs/reports/REGRESSION_GUARD.md`.
 Run `python ../artifacts/bench/compare_benchmark.py ../artifacts/bench/baseline.json

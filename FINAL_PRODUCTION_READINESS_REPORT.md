@@ -1,197 +1,211 @@
 # OmniFile Engine — Final Production Readiness Report
 
-Date: 2026-12-29 (UTC), fourth readiness pass
+Date: 2026-12-30 (UTC), fifth readiness pass
 Plan: [MASTER_PRODUCTION_READINESS_PLAN.md](MASTER_PRODUCTION_READINESS_PLAN.md)
-Candidate commit: `edf0c74e` on `freebuff/41ee5608e33fffa80a00ae96`
+Candidate commit: `8a908bcd` on `freebuff/41ee5608e33fffa80a00ae96`
 (baseline `2b758006`).
 Repository: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File
-Final CI run: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52630202220
-(completed `success`, all 6 jobs).
+CI run for `8a908bcd`: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52656738855
+(see `.github/workflows/omnifile-ci.yml`; 6 CI jobs).
 
 ## 1. Verdict
 
-**Overall: NOT_READY for general production release.** Ubuntu CI and native
-Windows Server 2025 CI lanes pass 259 tests each (0 failed) on `edf0c74e`,
-including the full route matrix and wheel lifecycle. Linux host full lane
-passed 257 tests on `30bf1e81` plus 2 new category tests that pass locally and
-in CI. Linux and Windows wheel/sdist install lifecycles pass, and the Linux
-x86_64 offline wheelhouse install passed without network. The optional OCR
-lane runs real Tesseract/OCRmyPDF/Docling/RapidOCR tests on Linux (5 passed)
-with synthetic CER/WER. Windows 10 and Windows 11 desktop gates (G3, G4) are
-**BLOCKED** and not verified. Coverage (87.78%/77.22% Linux host, 84.16%/71.78%
-Ubuntu CI, 83.71%/71.25% Windows Server) is below 95%/90%, and remaining real
-tools, Windows Job Objects and a Pillow advisory fix remain open. See
-[RELEASE_GATE.json](docs/reports/readiness/RELEASE_GATE.json).
+**Overall: NOT_READY for general production release.** The Linux host full
+suite with all optional tools installed user-local passes **282 tests, 0
+failed, 3 skipped** (`8a908bcd`), and the OCR lane passes **9 real-tool tests,
+0 skipped**. The optional tools (LibreOffice 26.2.7.3, Calibre 9.21.0,
+ImageMagick 7.1.2-31 with HEIC/AVIF, OCRmyPDF 17.16.0, Tesseract 5.5.6) and
+`pillow-heif 1.9.0` (OCR venv only) are verified on Linux. Windows 10 and
+Windows 11 desktop gates (G3, G4) are **BLOCKED**. Coverage (88.77%/79.40%
+Linux host, 84.16%/71.78% Ubuntu CI, 83.71%/71.25% Windows Server) is below
+95%/90%; Pillow CVE-2026-137940 has no fixed release; Windows Job Objects,
+7z runtime quotas, Windows real tools and the human photo review remain
+open. See [RELEASE_GATE.json](docs/reports/readiness/RELEASE_GATE.json).
 
 | System | Status | Basis |
 | --- | --- | --- |
-| Linux host + Ubuntu CI | READY_WITH_LIMITATIONS | Host tools lane (30bf1e81): 257 passed / 6 skipped / 87.78% line / 77.22% branch; SIMULATED_WINDOWS 67 passed; Ubuntu CI base (edf0c74e) 259/0/21 (84.16%/71.78%); tools-linux success; route matrix 434/434 passed, 0 problems; OCR real-tools lane on Linux 5 passed / 3 skipped |
-| Windows Server 2025 CI (`windows-latest`) | READY_WITH_LIMITATIONS | Base (edf0c74e) 259/0/33 (83.71%/71.25%); tools-windows success; route matrix 434/434; wheel-windows clean venv with Persian+space path, convert/batch/verify/report, sdist install and uninstall/reinstall passed. **Not Windows 10/11 desktop.** |
+| Linux host + Ubuntu CI | READY_WITH_LIMITATIONS | Host all-tools lane (`8a908bcd`): 282 passed / 3 skipped / 88.77% line / 79.40% branch; pairwise 70 rows full coverage 0 problems; recovery drill PASSED; OCR real-tools 9 passed; route matrix 448 capabilities + 75 multi-step routes, 0 problems; Ubuntu CI base (`edf0c74e`) 238 passed / 0 failed / 21 skipped, 84.16%/71.78% |
+| Windows Server 2025 CI (`windows-latest`) | READY_WITH_LIMITATIONS | Base (`edf0c74e`) 226 passed / 0 failed / 33 skipped (83.71%/71.25%); tools-windows (`30bf1e81`) 257 tests 0 failed / 19 skipped; wheel-windows clean venv with Persian+space path, convert/batch/verify/report, sdist install and uninstall/reinstall passed. **Not Windows 10/11 desktop.** |
 | Windows 10 desktop (G3) | BLOCKED / UNVERIFIED | No native host; see section 8 |
 | Windows 11 desktop (G4) | BLOCKED / UNVERIFIED | No native host; see section 8 |
 | Wine lane | FAILED | `wineboot` hangs under gVisor; no Windows result claimed |
 
-## 2. Changes in this pass (commit `edf0c74e`, on top of `30bf1e81`)
+## 2. Changes in this pass (commit `8a908bcd`, on top of `edf0c74e`)
 
-1. **Concurrency and owner tests (H05-T01)** — new `tests/test_concurrency.py`:
-   two-process `spawn` barrier race for `claim_job` (exactly one winner, loser
-   sees `owner_state=alive`), dead-owner recovery, idempotent second recovery,
-   SQLite `integrity_check`, PID reuse via start-token mismatch, foreign-host
-   owner left running and claim refused, missing/zero PID. No defect was
-   reproduced; each hypothesis has a deterministic test.
-2. **Probe cache invalidation (H10-T02)** — `registry.py` writes a SHA-256
-   fingerprint of configured tool paths, `PATH`, platform and Docling settings
-   into `probes.json`; a mismatch, TTL expiry or corrupt entry forces a fresh
-   probe. Tests cover stale TTL, corrupt cache repair, changed tool path and
-   conflicting adapters; a verified capability without `test_id` is downgraded
-   to optional.
-3. **Planner, detection and archive regressions** — tests for direct lossy
-   opt-in, supported direct route with `allow_multistep=False`, cycle-free
-   round trip returning None, truncated ID3 header, and `..` traversal rejected
-   even inside destination. Property tests extended: arbitrary-text option
-   parsers, detection mismatch invariant, parse-cause preservation and Job
-   cancel/claim state contract.
-4. **Mutation testing (H14-T03)** — `scripts/mutation_check.py` runs 20
-   selected critical mutants in isolated pytest subprocesses and restores
-   sources in `finally`. Baseline 13/20; all 7 survivors analyzed and given
-   tests; final **20/20 killed** (100%, bounded selected set). Report:
-   [MUTATION.md](docs/reports/readiness/MUTATION.md).
-5. **Security audit (H13-T03)** — fresh Bandit (0 high, 5 medium reviewed false
-   positives, 6 low), pip-audit (only Pillow CVE-2026-137940, no fixed
-   release), detect-secrets (0 findings in product paths) and Ruff S. Report:
-   [SECURITY_AUDIT.md](docs/reports/readiness/SECURITY_AUDIT.md).
-   Threat model refreshed for owner claim, PID reuse, cache fingerprint,
-   publish rollback and traversal boundaries.
-6. **Packaging (H17-T01..T03)** — wheel and sdist built, SHA-256 recorded,
-   `twine check` passed; clean venv outside repo at a space+Persian path ran
-   doctor/inspect/convert/verify/batch/jobs/report, sdist install and
-   uninstall/reinstall; pip rejects Python 3.13 by `Requires-Python`. New CI
-   job `wheel-windows` repeats the lifecycle on Windows. Report:
-   [PACKAGING.md](docs/reports/readiness/PACKAGING.md). Offline wheelhouse
-   install was not tested.
+1. **Capability evidence schema (H10-T02)** — `models.py` adds
+   `CapabilityEvidence` (schema_version 1, test_id, origin `declared|recorded`,
+   test_commit, test_os, python_version, tool_version, recorded_at),
+   `Capability.last_probed_at` and `AdapterProbe.probed_at`. `registry.py`
+   builds evidence from the environment (`OMNIFILE_TEST_COMMIT`/`GITHUB_SHA`)
+   and sets `last_verified_at` only from `recorded` evidence, never from probe
+   time. Tests in `tests/test_registry.py` and `tests/test_models.py`.
+2. **Route matrix with evidence and multi-step routes (H10-T01/T03)** —
+   `scripts/generate_route_matrix.py` emits evidence fields and 75 multi-step
+   planner routes. `tests/test_planner.py` adds an independent reference
+   best-path graph (differential test), cycle-free None, all 24 edge-order
+   permutations and a live-registry SRT->VTT->MD conversion. New matrix: 448
+   capabilities and 75 multi-step routes, all mapped to passing tests, 0
+   problems.
+3. **Detection text sniffing fix (H10-T04)** — found and fixed a real defect
+   in `detection.py`: the plain-text note branch was unreachable, so `note`
+   stayed empty and text content was never sniffsed when no magic matched.
+   Tests add container ambiguity, polyglot determinism, UTF-16 BOM/Unicode and
+   text/binary notes.
+4. **Error catalog conformance (H12-T04)** — new `tests/test_error_catalog.py`
+   cross-checks `ERROR_CATALOG` classes, exit codes and retryable flags and
+   runs the CLI subprocess for exit codes 0/2/3/4/5/6/7/8. Fixed two real
+   defects: `InterruptedError.retryable` is now `True`; `ProtectedFileError`
+   exit code is now 3. Also checks JSON error shape and absence of tracebacks
+   and secret sentinels.
+5. **CLI/API contracts (H12-T01/T02)** — new `tests/test_contracts.py`:
+   CLI parser command and option inventory, model JSON round-trip, and
+   byte-identical CLI vs `JobManager.run_file`/`run_batch` outputs, summaries,
+   manifests and reports.
+6. **Fault injection and SIGTERM (H15-T01)** — `cli.py` maps SIGTERM to the
+   clean interrupt path (exit 8) and restores handlers; `runner.py` handles
+   report/manifest write `OSError` with `REPORT_WRITE_FAILED` /
+   `MANIFEST_WRITE_FAILED` warnings and keeps the result. New
+   `tests/test_fault_injection.py` (7 tests): report ENOSPC, batch manifest +
+   report ENOSPC, DB lock wait, corrupt DB clean error and CLI
+   `INTERNAL_ERROR` exit 4, SIGTERM + resume, batch resume after input
+   changed/deleted.
+7. **HEIC/AVIF verification fallback (H11-T06)** — `verify.py` registers
+   `pillow-heif` when present; without a Pillow plugin it uses ImageMagick
+   `identify -regard-warnings` or returns MAGIC with an explicit `magic only`
+   note. New verify test without codec.
+8. **Pairwise matrix (H11-T01)** — new `scripts/pairwise_matrix.py`: greedy
+   covering array of 14 routes x 5 variants (normal, empty, truncated,
+   misextension, missing) x 5 policies = 70 real job runs on the Linux host.
+   Pair coverage 70/70, 70/70, 25/25; 26 succeeded, 43 expected failures, 1
+   blocked, 0 problems. Report: [PAIRWISE_MATRIX.md](docs/reports/readiness/PAIRWISE_MATRIX.md).
+9. **Recovery drill (H15-T04)** — new `scripts/recovery_drill.py`: clean venv
+   at a path with space + Persian characters, wheel install, module import
+   from site-packages, installed CLI doctor/inspect/convert/verify, SIGKILL
+   batch + resume, SIGTERM single job + resume, JSON and SQLite integrity
+   checks. Result PASSED, problems [].
+10. **Dashboard (H18-T04)** — new `scripts/generate_dashboard.py` builds
+    [DASHBOARD.md](docs/reports/readiness/DASHBOARD.md) from raw JUnit,
+    coverage, doctor and special-lane evidence (30 JUnit files, 11 coverage
+    files, 19 doctor files at generation time).
+11. **Real tools on Linux host (H08-T01/T02/H11-T04/H11-T05/H08-T05)** —
+    LibreOffice 26.2.7.3, Calibre 9.21.0, ImageMagick 7.1.2-31 (HEIC + AVIF),
+    OCRmyPDF 17.16.0, Tesseract 5.5.6 and `pillow-heif 1.9.0` (OCR venv only)
+    installed user-local under `/tmp`; manifest refreshed with versions,
+    sources, licenses, runtime libraries and env variables. OCR lane
+    real-tool tests: **9 passed, 0 skipped**.
+12. **Security and threat model refresh (H13-T01/T02/T03)** —
+    [SECURITY_AUDIT.md](docs/reports/readiness/SECURITY_AUDIT.md) and
+    [THREAT_MODEL.md](docs/security/THREAT_MODEL.md) updated; Bandit 0 high,
+    5 medium reviewed false positives, 6 low; pip-audit: only Pillow
+    CVE-2026-137940 in base and OCR venvs (OCR venv setuptools advisories
+    cleared by upgrade); detect-secrets: 0 findings in product paths.
+13. **Test-suite timing fix** — two simulation tests that keep a job running
+    while several CLI processes list/show/resume/cancel now use a 600 s tool
+    timeout instead of 60 s. On a heavily loaded machine the 60 s timeout
+    expired during the test and made it fail. No assertion was removed.
 
-7. **OCR lane (H09-T01..T05)** — added `requirements-ocr.txt` and
-   `scripts/provision_ocr.sh` (conda-forge tesseract 5.5.6 + OCRmyPDF 17.16.0,
-   separate venv with torch 2.16.0+cpu, docling-ibm-models 4.0.6, rapidocr
-   3.10.1, onnxruntime 1.32.0). Real-tool tests: 5 passed, 3 skipped on Linux.
-   Synthetic multilingual corpus with ground truth: eng Docling 0.034 CER /
-   0.042 WER, eng OCRmyPDF 0.000 WER, eng RapidOCR 0.014 CER, fas Docling 0.020
-   CER, fas OCRmyPDF 0.429 CER, ara about 0.65 CER on both backends. Model IDs,
-   revisions, SHA-256, licenses, cache, opt-in download and offline cached run
-   are recorded in [OCR_LANE.md](docs/reports/readiness/OCR_LANE.md). Limits:
-   synthetic printed single-page text only; no handwriting/low-quality/table
-   claims; no CI OCR lane (large model download).
-8. **Category coverage map (H14-T05)** — [TEST_CATEGORY_MAP.md](docs/reports/readiness/TEST_CATEGORY_MAP.md)
-   maps property, differential, metamorphic, round-trip, schema, stateful,
-   pairwise and random-order tests; added metamorphic extension-detection and
-   all-24-permutations planner-order tests (21 passed in 1.20 s).
-9. **Offline wheelhouse (H17-T03)** — `pip download` from the frozen export
-   built 61 wheels (100 MB); `pip install --no-index --find-links` in a clean
-   venv with space+Persian path passed doctor/inspect/convert/verify/batch/
-   report from site-packages. Linux x86_64 only.
+Earlier-pass work (OCR lane, category map, offline wheelhouse, mutation
+20/20, Atheris fuzz, soak/RLIMIT, benchmark/profile, SBOM) remains in place.
 
-Earlier-pass work (multi-file publish rollback, cross-platform fake tools,
-route matrix, Atheris fuzz, soak/RLIMIT, benchmark/profile, SBOM) remains in
-place.
-
-## 3. Test and quality results (candidate `edf0c74e`; full lane baseline `30bf1e81`)
+## 3. Test and quality results
 
 | Platform / lane | Tests | Passed | Failed | Skipped | Coverage | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| Linux host tools (FFmpeg 7.0.2, 7z 25.01, Pandoc 3.1.11.1) | 257 | 257 | 0 | 6 | 87.78% line (4295/4893) / 77.22% branch (1319/1708) | `artifacts/test-reports/30bf1e81/linux-x86_64/linux-base/20261229T211856Z/` |
-| SIMULATED_WINDOWS contracts | 67 | 67 | 0 | 0 | — | `artifacts/test-reports/30bf1e81/linux-x86_64/simulated-windows/20261229T211856Z/` |
-| Ubuntu CI base | 259 | 259 | 0 | 21 | 84.16% line (4118/4893) / 71.78% branch (1226/1708) | `artifacts/test-reports/ci/edf0c74e/ubuntu-test/` |
-| Ubuntu CI tools-linux | 259 | 259 | 0 | 6 | — | CI run 52630202220 tools-linux job success; route matrix 434/434 on 30bf1e81 |
-| Windows Server 2025 CI base | 259 | 259 | 0 | 33 | 83.71% line (4096/4893) / 71.25% branch (1217/1708) | `artifacts/test-reports/ci/edf0c74e/win-test/` |
-| Linux OCR real-tools lane (venv `/tmp/omni-ocr-venv`) | 8 | 5 | 0 | 3 | — | `artifacts/test-reports/ocr/20261229/real-tools.log`; `real-tools-junit.xml` |
-| Linux content/OCR contract selection | 32 | 32 | 0 | 0 | — | `artifacts/test-reports/ocr/20261229/content-ocr.log` |
-| Windows Server 2025 CI tools | 257 | 257 | 0 | 19 | — | `artifacts/test-reports/ci/30bf1e81/win-tools/`; route matrix 434/434 |
+| Linux host, all tools (`8a908bcd`) | 285 | 282 | 0 | 3 | 88.77% line (4434/4995) / 79.40% branch (1380/1738) | `artifacts/test-reports/local-tools/20261229-alltools/` |
+| Linux OCR real-tools lane (`8a908bcd`, OCR venv) | 9 | 9 | 0 | 0 | — | `artifacts/test-reports/local-tools/20261229-ocr/` |
+| Linux pairwise matrix (`8a908bcd`) | 70 rows | 26 succeeded | 43 expected + 1 blocked | — | pair coverage 100% | `artifacts/test-reports/local-tools/20261229-pairwise/pairwise.json` |
+| Ubuntu CI base (`edf0c74e`) | 259 | 238 | 0 | 21 | 84.16% line (4118/4893) / 71.78% branch (1226/1708) | `artifacts/test-reports/ci/edf0c74e/ubuntu-test/` |
+| Windows Server 2025 CI base (`edf0c74e`) | 259 | 226 | 0 | 33 | 83.71% line (4096/4893) / 71.25% branch (1217/1708) | `artifacts/test-reports/ci/edf0c74e/win-test/` |
+| Ubuntu CI `tools-linux` (`30bf1e81`) | 257 | 251 | 0 | 6 | — | CI run 52616033069; route matrix 434/434 |
+| Windows Server CI `tools-windows` (`30bf1e81`) | 257 | 238 | 0 | 19 | — | CI run 52616033069; route matrix 434/434 |
+| SIMULATED_WINDOWS contracts (`30bf1e81`) | 67 | 67 | 0 | 0 | — | `artifacts/test-reports/30bf1e81/linux-x86_64/simulated-windows/20261229T211856Z/` |
 
-Capabilities (`doctor --json` with FFmpeg, 7z, Pandoc): 434 — 242 supported,
-150 optional, 42 unavailable. Route matrix: 434/434 valid test IDs and passed
-tests, 0 problems on both tools lanes. Skip reasons are listed in
+Capabilities with all host tools (`doctor --json`): 448 — 242 supported, 206
+optional, 0 unavailable; all 10 adapters available. Route matrix: 448
+capabilities and 75 multi-step routes all mapped to passing tests, 0
+problems. The 3 local skips are `pillow-heif` (OCR venv only) and 2
+`OMNIFILE_REAL_OCR=1` model tests (OCR lane passes them). See
 [COMPATIBILITY_MATRIX.md](docs/reports/readiness/COMPATIBILITY_MATRIX.md).
 
-## 4. Mutation check
+## 4. Mutation check (prior pass, unchanged)
 
-20 selected critical mutants (detection, archive path policy, typed option
-parsers, planner, store claim/recovery, publish rollback, PDF verify, probe
-cache). Baseline 13/20; after survivor analysis and 8 new tests, final run
-20/20 killed. Evidence: `artifacts/test-reports/mutation/mutation-20261229c.json`,
-[MUTATION.md](docs/reports/readiness/MUTATION.md). Scope is bounded; it is not
-a whole-codebase mutation score.
+20 selected critical mutants; baseline 13/20; after survivor analysis and new
+tests, final **20/20 killed**. Evidence:
+`artifacts/test-reports/mutation/mutation-20261229c.json`,
+[MUTATION.md](docs/reports/readiness/MUTATION.md). Bounded, not whole-codebase.
 
 ## 5. Security audit
 
-- Bandit 1.9.4 over `omnifile/src` (9,422 LOC): 0 high, 5 medium (4 B608
-  placeholders-only SQL in `store.py`, 1 B314 stdlib ElementTree in
-  `verify.py` with XXE regression test), 6 low (subprocess boundary, best-effort
-  cleanup/cache ignore). All reviewed false positives.
-- pip-audit 2.10.1 over 93 installed distributions: only `pillow 13.0.0`
-  CVE-2026-137940, no fixed release (13.1.0 scheduled 2027-01-02); lock
-  unchanged.
-- detect-secrets 1.5.0 over tracked files: 0 findings in `omnifile/**` and
-  workflow; 53 other flags are upstream Docling/test data and generated
-  readiness hashes.
+- Bandit 1.9.4 over `omnifile/src` (9,590 LOC, 0 nosec): 0 high, 5 medium
+  (4 B608 placeholders-only SQL in `store.py`, 1 B314 stdlib ElementTree in
+  `verify.py` with XXE regression test), 6 low. Reviewed false positives.
+- pip-audit 2.10.1: base venv (106 dists) and OCR venv (124 dists) each show
+  only `pillow 13.0.0` CVE-2026-137940, no fixed release (13.1.0 scheduled
+  2027-01-02). Lock unchanged.
+- detect-secrets 1.5.0: 0 findings in product paths and workflow; only 3
+  generated readiness files flagged (SHA/CI identifiers).
 - SBOM: [docs/oss/SBOM.md](docs/oss/SBOM.md), `artifacts/sbom/packages.json`.
 - Full report: [SECURITY_AUDIT.md](docs/reports/readiness/SECURITY_AUDIT.md).
 
 ## 6. Open quality, security and performance items
 
 - Coverage below the 95% line / 90% branch target on every lane.
+- Pillow CVE-2026-137940 has no fixed release; a waiver or a lock update after
+  13.1.0 is required.
+- Windows 10/11 desktop, CMD matrix, native long-path/UNC/junction/locked-file
+  tests, Windows Job Objects, 7z runtime RAM/disk quotas: not verified or not
+  implemented.
+- LibreOffice, Calibre, OCRmyPDF, Tesseract, `pillow-heif` and OCR models are
+  not installed on Windows CI lanes; Windows offline wheelhouse not tested.
+- OCR quality is measured only on a synthetic single-page printed corpus;
+  Arabic tessdata_fast is poor (CER about 0.65); the OCR lane is not in CI and
+  is Linux-only.
 - Mutation check limited to 20 selected critical mutants.
-- OCR quality measured only on a synthetic printed corpus (eng/fas/ara);
-  Arabic tessdata_fast is poor (CER about 0.65); handwriting, low-quality,
-  rotation, multi-column, tables and reading order were not benchmarked. The
-  OCR lane is Linux-only and not in CI.
-- Real LibreOffice, Calibre, ImageMagick and HEIC/AVIF delegates remain absent
-  on tested lanes; Windows offline wheelhouse not tested.
-- Offline wheelhouse install passed on Linux x86_64 only.
-- Windows Job Objects not implemented; runtime memory/disk quota for 7z not
-  enforced; Windows 10/11 native long-path/UNC/junction/locked-file/CMD tests
-  missing.
-- Benchmark re-run (prior pass): `wav_to_mp3` 0.097→0.991 s, `mp4_to_mkv`
-  0.189→1.08 s, `pdf_text_to_md` 0.249→3.54 s vs Dec 26 baseline; host FFmpeg
-  startup 0.45 s and Docling first import 4.75 s explain most of it. No
-  speedup is claimed.
+- Benchmark re-run from prior pass shows environmental slowdowns vs Dec 26
+  baseline; no speedup is claimed.
 - Human visual review (P07-T04-S02) outstanding.
 
 ## 7. CI and evidence
 
-- Final CI run `52630202220` on `edf0c74e`: 6/6 jobs success — base ubuntu
-  (259 tests, 0 failed, 21 skipped), base windows (259, 0 failed, 33 skipped),
-  tools-linux, tools-windows, build ubuntu, wheel-windows.
-- Prior CI run `52616033069` on `30bf1e81`: 6/6 jobs success (full local lane
-  257 passed / 6 skipped and route matrix artifacts).
+- CI run for `8a908bcd`:
+  https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52656738855
+  (OmniFile CI, 6 jobs).
+- Prior green run `52630202220` on `edf0c74e`: 6/6 jobs success; prior run
+  `52616033069` on `30bf1e81`: 6/6 jobs success.
 - Raw local evidence (not committed): `artifacts/test-reports/`
-  - `30bf1e81/linux-x86_64/{linux-base,simulated-windows}/20261229T211856Z/`
-  - `mutation/mutation-20261229c.json`, `mutation/mutation-20261229.json`
-  - `security/20261229/{bandit,detect-secrets,pip-audit}.json`
-  - `packaging/20261229/` (build.json, smoke JSON, lifecycle.log)
-  - `ci/30bf1e81/{ubuntu-test,win-test,linux-tools,win-tools,dist-windows}/`
-  - `ci/edf0c74e/{ubuntu-test,win-test,dist,dist-windows}/`
-  - `ocr/20261229/` (real-tools JUnit/log, corpus-run results, models.sha256,
-    offline-model-check.log, category.log, content-ocr.log)
-  - `packaging/offline-wheelhouse-20261229/` (wheelhouse hashes, offline smoke)
+  - `local-tools/20261229-alltools/` (full suite, coverage, route-matrix)
+  - `local-tools/20261229-ocr/` (9 real-tool tests)
+  - `local-tools/20261229-pairwise/` (70-row matrix)
+  - `local-tools/recovery-drill/` (recovery drill)
+  - `local-tools/20261229-office/doctor.json` (all tools)
+  - `security/20261229/` (bandit, detect-secrets, pip-audit, pip-audit-ocr)
+  - `ci/edf0c74e/`, `ci/30bf1e81/`, `ocr/20261229/`,
+    `packaging/20261229/`, `packaging/offline-wheelhouse-20261229/`
 - Committed reports: [ROUTE_MATRIX.md](docs/reports/readiness/ROUTE_MATRIX.md),
+  [PAIRWISE_MATRIX.md](docs/reports/readiness/PAIRWISE_MATRIX.md),
+  [DASHBOARD.md](docs/reports/readiness/DASHBOARD.md),
   [COMPATIBILITY_MATRIX.md](docs/reports/readiness/COMPATIBILITY_MATRIX.md),
   [INVENTORY.md](docs/reports/readiness/INVENTORY.md),
   [PROVISION_MANIFEST.md](docs/reports/readiness/PROVISION_MANIFEST.md),
   [SECURITY_AUDIT.md](docs/reports/readiness/SECURITY_AUDIT.md),
+  [OCR_LANE.md](docs/reports/readiness/OCR_LANE.md),
   [MUTATION.md](docs/reports/readiness/MUTATION.md),
   [PACKAGING.md](docs/reports/readiness/PACKAGING.md),
   [RELEASE_GATE.json](docs/reports/readiness/RELEASE_GATE.json),
   [TASK_LEDGER.jsonl](docs/reports/readiness/TASK_LEDGER.jsonl),
-  `H00.md`..`H19.md`, `artifacts/bench/*`, `docs/oss/SBOM.md`.
+  `H00.md`..`H19.md`, `docs/security/THREAT_MODEL.md`, `artifacts/bench/*`,
+  `docs/oss/SBOM.md`.
 
-## 8. Newly passed tasks
+## 8. Newly passed tasks in this pass
 
-Third pass: H05-T01, H14-T01, H14-T03, H17-T01, H17-T02, H19-T05. Fourth
-pass: H09-T01, H09-T02, H09-T03, H09-T04, H09-T05, H14-T05, H17-T03. Ledger
-counts: **49 PASSED, 41 IN_PROGRESS, 0 PENDING, 3 BLOCKED, 1 FAILED, 1 N/A**
-in [TASK_LEDGER.jsonl](docs/reports/readiness/TASK_LEDGER.jsonl). H13-T03
-stays IN_PROGRESS only because Pillow has no fixed release. H18-T01 stays
-IN_PROGRESS because the optional OCR/model lane is not in CI.
+H08-T01, H08-T02, H08-T05, H10-T01, H10-T02, H10-T03, H10-T04, H11-T01,
+H11-T04, H11-T05, H11-T06, H12-T01, H12-T02, H12-T04, H13-T01, H13-T02,
+H15-T01, H15-T04, H18-T04 (19 tasks). Ledger counts: **67 PASSED, 23
+IN_PROGRESS, 0 PENDING, 3 BLOCKED, 1 FAILED, 1 N/A** in
+[TASK_LEDGER.jsonl](docs/reports/readiness/TASK_LEDGER.jsonl). H13-T03 stays
+IN_PROGRESS only because Pillow has no fixed release. H18-T01 stays
+IN_PROGRESS because the optional OCR/model lane is not in CI. H19-T02/T03/T04
+stay IN_PROGRESS until older `docs/reports/*` are fully refreshed.
 
 ## 9. Blocked items and alternatives tried
 
@@ -200,9 +214,8 @@ IN_PROGRESS because the optional OCR/model lane is not in CI.
    and no legal Windows ISO/license. Wine 12/8 hung in `wineboot`. GitHub
    Windows Server 2025 passes but is not a desktop substitute; no self-hosted
    runner or Windows PC.
-2. **Remaining real tools** — LibreOffice, Calibre and ImageMagick are absent
-   on tested lanes; HEIC/AVIF delegates are not verified. OCR tools and models
-   were provisioned in a separate Linux-only lane (not in CI).
+2. **Windows optional tools** — LibreOffice, Calibre, OCRmyPDF, Tesseract,
+   ImageMagick HEIC/AVIF and `pillow-heif` are absent on Windows CI.
 3. **Pillow advisory** — no fixed release exists; lock unchanged.
 4. **Coverage target** — below 95%/90%.
 5. **Human visual review P07-T04-S02** — outstanding; the agent cannot sign it.
@@ -215,9 +228,11 @@ uv sync --frozen
 .venv/bin/ruff format --check src tests scripts
 .venv/bin/ruff check src tests scripts
 .venv/bin/ty check src
-.venv/bin/python scripts/run_lanes.py --lane linux-base --lane simulated-windows
-.venv/bin/python scripts/mutation_check.py --out /tmp/mutation.json
-.venv/bin/python scripts/soak.py --iterations 30 --out /tmp/soak.json
+.venv/bin/python -m pytest -q --timeout=240 --cov=omnifile --cov-branch
+.venv/bin/python scripts/generate_route_matrix.py --junit <junit.xml> --out-json <out.json> --out-md ../docs/reports/readiness/ROUTE_MATRIX.md
+.venv/bin/python scripts/pairwise_matrix.py --out ../artifacts/test-reports/local-tools/20261229-pairwise
+.venv/bin/python scripts/recovery_drill.py --wheel <wheel.whl> --out recovery.json
+.venv/bin/python scripts/generate_dashboard.py --evidence ../artifacts --out-md ../docs/reports/readiness/DASHBOARD.md
 cd ..
 python docs/reports/readiness/generate_ledger.py
 ```

@@ -44,27 +44,36 @@ by default, and must stop runaway tools.
 | Verified capability without test evidence is advertised as supported | `_finalize` downgrades verified capabilities missing `test_id` or validation level to optional; conflicting adapters keep the supported one | `tests/test_registry.py::test_verified_capability_without_test_id_becomes_optional`, `test_conflicting_capabilities_keep_supported_adapter` |
 | Partial publish leaves a mixed or corrupt output set | `_publish_batch` moves existing outputs to backup and restores/removes them if any file fails; temp names are `.omnifile-backup-*`/`.omnifile-publish-*` | `tests/test_windows_contracts.py::test_publish_batch_restores_existing_files_on_later_failure`, `test_publish_batch_removes_new_files_on_failure`, `test_auxiliary_publish_failure_rolls_back_primary_output` |
 | Archive member with `..` that resolves inside destination | Any `..` component is rejected before resolving, even when the result stays inside | `tests/test_archive_adapter.py::test_member_with_dotdot_component_is_rejected_even_when_inside` |
-| Plain-text or truncated magic prefix parsed as a binary container | Structural checks for BMP/MP3/bzip2/ID3; truncated header returns no format | `tests/test_detection.py::test_truncated_id3_header_is_not_mp3`, `test_magic_prefixes_in_plain_text_are_not_binary_formats` |
+| Plain-text or truncated magic prefix parsed as a binary container | Structural checks for BMP/MP3/bzip2/ID3; truncated header returns no format; text sniffing (BOM-aware) runs when no magic matches | `tests/test_detection.py::test_truncated_id3_header_is_not_mp3`, `test_magic_prefixes_in_plain_text_are_not_binary_formats`, `test_container_ambiguity_is_deterministic`, `test_utf16_bom_and_unicode_text_is_detected` |
+| A verified capability claims a test time that no test produced | `CapabilityEvidence` schema records test_id, test_commit, test_os, python_version, tool_version and recorded_at; `last_verified_at` comes only from `recorded` evidence, not from probe time; probe time is stored separately in `last_probed_at` | `tests/test_registry.py` evidence schema tests; `omnifile/src/omnifile/registry.py::_build_evidence` |
+| Disk full or read-only storage during report or manifest write loses a finished job | Report and manifest writes catch `OSError`, emit `REPORT_WRITE_FAILED`/`MANIFEST_WRITE_FAILED` warnings and keep the job status and conversion result | `tests/test_fault_injection.py::test_report_write_failure_keeps_result`, `test_batch_manifest_and_report_write_failure_keep_results` |
+| Termination signal is reported as an internal error or corrupts state | SIGTERM maps to the clean interrupt path (exit code 8, `INTERRUPTED`), state is restored after the run, and resume works | `tests/test_fault_injection.py::test_sigterm_marks_interrupted_and_resume_succeeds` |
+| HEIC/AVIF file accepted without a real decoder | With no Pillow plugin and no ImageMagick delegate, verification either runs `identify -regard-warnings` or returns MAGIC fallback with an explicit `magic only` note; unreadable content is not claimed as reopened | `tests/test_verify.py::test_verify_heic_magic_fallback_without_codec`, `tests/test_real_tools.py::test_real_imagemagick_heic_roundtrip` |
 
 ## Limits of the evidence
 
 - Process-tree termination and cancel were tested on Linux only. The Windows
   branch (`taskkill /T /F`) is not executed here; Windows Job Objects and 7z
   memory/disk quotas are not implemented.
-- LibreOffice, Calibre, OCRmyPDF and Tesseract were tested with fake scripts
-  only. Real FFmpeg, 7z (7-Zip 25.01) and Pandoc 3.1.11.1 run on the Linux host
-  evidence and in Ubuntu/Windows Server CI lanes.
+- On the Linux host, real FFmpeg 7.0.2, 7z 25.01, Pandoc 3.1.11.1, LibreOffice
+  26.2.7.3, Calibre 9.21.0, OCRmyPDF 17.16.0, Tesseract 5.5.6 and ImageMagick
+  7.1.2-31 (HEIC + AVIF) are covered by `tests/test_real_tools.py` and the
+  pairwise matrix. Ubuntu and Windows Server CI lanes have only FFmpeg, 7z,
+  Pandoc and (Ubuntu) ImageMagick; LibreOffice, Calibre, OCRmyPDF and Tesseract
+  use fake tools on those lanes. Windows Server has no ImageMagick, Calibre,
+  LibreOffice or HEIF delegate evidence.
 - `pip-audit` reports Pillow 13.0.0 advisory **CVE-2026-137940**. No fixed
   PyPI release exists on 2026-12-28; Pillow 13.1.0 is scheduled for
   2027-01-02. The upstream fix commit was built as `13.1.0.dev0` and passed the
   PoC and 35 tests; OmniFile and Docling do not call `ImageMath`. The package
   stays pinned to 13.0.0 until the fixed release exists. Details:
   `docs/reports/PILLOW_ADVISORY.md`.
-- Fuzzing is limited to Hypothesis property tests: arbitrary byte input for
-  `detect_format` (no crash) and arbitrary member names for
-  `safe_member_path` (never outside the destination). There is no coverage-
-  guided fuzzing or malware analysis. `max_file_size`, `max_pages` and archive
-  limits are the main resource guards.
+- Fuzzing: Atheris coverage-guided runs covered `detect_format`,
+  `safe_member_path`, `seven_zip_listing` and option parsing (4 targets,
+  20 s each, 0 crashes). This is a bounded campaign, not exhaustive testing and
+  not malware analysis. Hypothesis property tests also cover arbitrary byte
+  input and member names. `max_file_size`, `max_pages` and archive limits are
+  the main resource guards.
 - The optional 7z extraction path runs the external `7z` binary; ZIP/TAR size
   and member checks do not apply to it. 7z extraction is optional and stays
   unverified in the acceptance matrix; its timeout and process-tree kill still

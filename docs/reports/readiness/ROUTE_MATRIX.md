@@ -1,29 +1,34 @@
 # Route Matrix (H10-T05)
 
-- Capabilities: 424
-- Declared test IDs: 424 valid / 424 total
+- Capabilities: 448
+- Declared test IDs: 448 valid / 448 total
 - Supported capabilities without a passing executed test: 0
+- Multi-step planner routes: 75 (0 without a passing test)
 - Problems: 0
 
 ## Status counts
 
 | Status | Count |
 | --- | --- |
-| optional | 128 |
+| optional | 206 |
 | supported | 242 |
-| unavailable | 54 |
 
 ## Executed test result counts
 
 | Result | Count |
 | --- | --- |
-| passed | 424 |
+| passed | 448 |
 
 Full machine-readable data: `route-matrix.json` next to the JUnit
 evidence of this run. The table below lists every capability.
 
 | Capability | Adapter | Status | Declared test | Result | Matches |
 | --- | --- | --- | --- | --- | --- |
+| `archive:7z:tar:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
+| `archive:7z:tar.bz2:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
+| `archive:7z:tar.gz:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
+| `archive:7z:tar.xz:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
+| `archive:7z:zip:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
 | `ffmpeg:aac:flac:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `ffmpeg:aac:m4a:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `ffmpeg:aac:mp3:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
@@ -48,15 +53,17 @@ evidence of this run. The table below lists every capability.
 | `ffmpeg:avi:webm:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `pillow:avif:bmp:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `pillow:avif:gif:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
+| `imagemagick:avif:heic:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
 | `pillow:avif:jpg:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `pillow:avif:png:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `pillow:avif:tiff:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `pillow:avif:webp:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
-| `calibre:azw3:epub:binary_conversion` | calibre | unavailable | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
+| `calibre:azw3:epub:binary_conversion` | calibre | optional | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
 | `pillow:bmp:avif:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `docling:bmp:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:bmp:doctags:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pillow:bmp:gif:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
+| `imagemagick:bmp:heic:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
 | `docling:bmp:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pillow:bmp:jpg:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `docling:bmp:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
@@ -77,27 +84,27 @@ evidence of this run. The table below lists every capability.
 | `docling:csv:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:doc:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:doc:doctags:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:doc:docx:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:doc:docx:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:doc:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:doc:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:doc:md:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:doc:odt:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:doc:pdf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:doc:rtf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:doc:odt:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:doc:pdf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:doc:rtf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:doc:txt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:doc:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:docx:doc:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:docx:doc:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:docx:doclang:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:docx:doctags:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:docx:epub:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
-| `pandoc:docx:html:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:docx:epub:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:docx:html:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:docx:html:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:docx:json:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:docx:md:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:docx:md:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:docx:md:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:docx:odt:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:docx:pdf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:docx:rtf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:docx:odt:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:docx:pdf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:docx:rtf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:docx:txt:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:docx:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:eml:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
@@ -107,16 +114,16 @@ evidence of this run. The table below lists every capability.
 | `docling:eml:md:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:eml:txt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:eml:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `calibre:epub:azw3:binary_conversion` | calibre | unavailable | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
+| `calibre:epub:azw3:binary_conversion` | calibre | optional | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
 | `docling:epub:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:epub:doctags:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:epub:docx:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
-| `pandoc:epub:html:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:epub:docx:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:epub:html:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:epub:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:epub:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:epub:md:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:epub:md:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:epub:md:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `calibre:epub:mobi:binary_conversion` | calibre | unavailable | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
+| `calibre:epub:mobi:binary_conversion` | calibre | optional | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
 | `docling:epub:txt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:epub:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `ffmpeg:flac:aac:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
@@ -129,6 +136,7 @@ evidence of this run. The table below lists every capability.
 | `pillow:gif:bmp:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `docling:gif:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:gif:doctags:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
+| `imagemagick:gif:heic:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
 | `docling:gif:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pillow:gif:jpg:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `docling:gif:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
@@ -138,13 +146,20 @@ evidence of this run. The table below lists every capability.
 | `docling:gif:txt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:gif:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pillow:gif:webp:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
+| `imagemagick:heic:avif:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
+| `imagemagick:heic:bmp:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
+| `imagemagick:heic:gif:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
+| `imagemagick:heic:jpg:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
+| `imagemagick:heic:png:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
+| `imagemagick:heic:tiff:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
+| `imagemagick:heic:webp:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
 | `docling:html:doclang:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:html:doctags:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:html:docx:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
-| `pandoc:html:epub:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:html:docx:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:html:epub:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:html:html:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:html:json:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:html:md:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:html:md:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:html:md:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:html:txt:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:html:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
@@ -153,6 +168,7 @@ evidence of this run. The table below lists every capability.
 | `docling:jpg:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:jpg:doctags:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pillow:jpg:gif:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
+| `imagemagick:jpg:heic:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
 | `docling:jpg:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:jpg:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:jpg:md:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
@@ -171,9 +187,9 @@ evidence of this run. The table below lists every capability.
 | `ffmpeg:m4a:wav:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `docling:md:doclang:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:md:doctags:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `pandoc:md:docx:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
-| `pandoc:md:epub:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
-| `pandoc:md:html:binary_conversion` | pandoc | unavailable | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:md:docx:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:md:epub:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
+| `pandoc:md:html:binary_conversion` | pandoc | optional | `tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert` | passed | 1 |
 | `docling:md:html:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:md:json:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:md:md:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
@@ -199,7 +215,7 @@ evidence of this run. The table below lists every capability.
 | `ffmpeg:mkv:png:frame_extraction` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `ffmpeg:mkv:wav:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `ffmpeg:mkv:webm:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
-| `calibre:mobi:epub:binary_conversion` | calibre | unavailable | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
+| `calibre:mobi:epub:binary_conversion` | calibre | optional | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
 | `ffmpeg:mov:aac:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `ffmpeg:mov:avi:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `ffmpeg:mov:flac:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
@@ -244,9 +260,9 @@ evidence of this run. The table below lists every capability.
 | `docling:odp:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:odp:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:odp:md:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:odp:pdf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:odp:ppt:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:odp:pptx:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:odp:pdf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:odp:ppt:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:odp:pptx:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:odp:txt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:odp:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:ods:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
@@ -254,20 +270,20 @@ evidence of this run. The table below lists every capability.
 | `docling:ods:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:ods:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:ods:md:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:ods:pdf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:ods:pdf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:ods:txt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:ods:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:ods:xls:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:ods:xlsx:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:odt:doc:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:ods:xls:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:ods:xlsx:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:odt:doc:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:odt:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:odt:doctags:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:odt:docx:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:odt:docx:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:odt:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:odt:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:odt:md:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:odt:pdf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:odt:rtf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:odt:pdf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:odt:rtf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:odt:txt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:odt:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `ffmpeg:ogg:aac:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
@@ -282,15 +298,15 @@ evidence of this run. The table below lists every capability.
 | `ffmpeg:opus:mp3:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `ffmpeg:opus:ogg:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
 | `ffmpeg:opus:wav:binary_conversion` | ffmpeg | supported | `tests/test_media_adapter.py` | passed | 12 |
-| `calibre:pdf:azw3:binary_conversion` | calibre | unavailable | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
+| `calibre:pdf:azw3:binary_conversion` | calibre | optional | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
 | `docling:pdf:doclang:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:pdf:doctags:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `calibre:pdf:epub:binary_conversion` | calibre | unavailable | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
+| `calibre:pdf:epub:binary_conversion` | calibre | optional | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
 | `docling:pdf:html:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:pdf:json:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:pdf:md:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `calibre:pdf:mobi:binary_conversion` | calibre | unavailable | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
-| `ocrmypdf:pdf:pdf:binary_conversion` | ocrmypdf | unavailable | `tests/test_optional_adapters.py::test_ocr_fake_tool_searchable_pdf` | passed | 1 |
+| `calibre:pdf:mobi:binary_conversion` | calibre | optional | `tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi` | passed | 1 |
+| `ocrmypdf:pdf:pdf:binary_conversion` | ocrmypdf | optional | `tests/test_optional_adapters.py::test_ocr_fake_tool_searchable_pdf` | passed | 1 |
 | `docling:pdf:txt:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:pdf:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pillow:png:avif:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
@@ -298,6 +314,7 @@ evidence of this run. The table below lists every capability.
 | `docling:png:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:png:doctags:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pillow:png:gif:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
+| `imagemagick:png:heic:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
 | `docling:png:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pillow:png:jpg:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `docling:png:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
@@ -311,9 +328,9 @@ evidence of this run. The table below lists every capability.
 | `docling:ppt:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:ppt:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:ppt:md:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:ppt:odp:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:ppt:pdf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:ppt:pptx:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:ppt:odp:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:ppt:pdf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:ppt:pptx:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:ppt:txt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:ppt:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:pptx:doclang:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
@@ -321,20 +338,20 @@ evidence of this run. The table below lists every capability.
 | `docling:pptx:html:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:pptx:json:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:pptx:md:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:pptx:odp:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:pptx:pdf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:pptx:ppt:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:pptx:odp:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:pptx:pdf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:pptx:ppt:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:pptx:txt:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:pptx:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:rtf:doc:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:rtf:doc:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:rtf:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:rtf:doctags:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:rtf:docx:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:rtf:docx:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:rtf:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:rtf:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:rtf:md:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:rtf:odt:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:rtf:pdf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:rtf:odt:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:rtf:pdf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:rtf:txt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:rtf:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pysubs2:srt:ass:binary_conversion` | pysubs2 | supported | `tests/test_subtitle_adapter.py` | passed | 4 |
@@ -343,18 +360,22 @@ evidence of this run. The table below lists every capability.
 | `pysubs2:ssa:ass:binary_conversion` | pysubs2 | supported | `tests/test_subtitle_adapter.py` | passed | 4 |
 | `pysubs2:ssa:srt:binary_conversion` | pysubs2 | supported | `tests/test_subtitle_adapter.py` | passed | 4 |
 | `pysubs2:ssa:vtt:binary_conversion` | pysubs2 | supported | `tests/test_subtitle_adapter.py` | passed | 4 |
+| `archive:tar:7z:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
 | `archive:tar:tar.bz2:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:tar:tar.gz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:tar:tar.xz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:tar:zip:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.bz2:7z:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
 | `archive:tar.bz2:tar:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:tar.bz2:tar.gz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:tar.bz2:tar.xz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:tar.bz2:zip:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.gz:7z:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
 | `archive:tar.gz:tar:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:tar.gz:tar.bz2:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:tar.gz:tar.xz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:tar.gz:zip:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
+| `archive:tar.xz:7z:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
 | `archive:tar.xz:tar:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:tar.xz:tar.bz2:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:tar.xz:tar.gz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
@@ -364,6 +385,7 @@ evidence of this run. The table below lists every capability.
 | `docling:tiff:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:tiff:doctags:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pillow:tiff:gif:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
+| `imagemagick:tiff:heic:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
 | `docling:tiff:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pillow:tiff:jpg:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `docling:tiff:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
@@ -416,6 +438,7 @@ evidence of this run. The table below lists every capability.
 | `docling:webp:doclang:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:webp:doctags:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pillow:webp:gif:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
+| `imagemagick:webp:heic:binary_conversion` | imagemagick | optional | `tests/test_optional_adapters.py` | passed | 12 |
 | `docling:webp:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `pillow:webp:jpg:binary_conversion` | pillow | supported | `tests/test_image_adapter.py` | passed | 13 |
 | `docling:webp:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
@@ -429,21 +452,22 @@ evidence of this run. The table below lists every capability.
 | `docling:xls:html:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:xls:json:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:xls:md:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:xls:ods:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:xls:pdf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:xls:ods:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:xls:pdf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:xls:txt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:xls:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:xls:xlsx:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:xls:xlsx:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:xlsx:doclang:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:xlsx:doctags:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:xlsx:html:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:xlsx:json:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:xlsx:md:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:xlsx:ods:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
-| `libreoffice:xlsx:pdf:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:xlsx:ods:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:xlsx:pdf:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
 | `docling:xlsx:txt:content_extraction` | docling | supported | `tests/test_content_adapter.py` | passed | 21 |
 | `docling:xlsx:vtt:content_extraction` | docling | optional | `tests/test_content_adapter.py` | passed | 21 |
-| `libreoffice:xlsx:xls:binary_conversion` | libreoffice | unavailable | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `libreoffice:xlsx:xls:binary_conversion` | libreoffice | optional | `tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status` | passed | 1 |
+| `archive:zip:7z:archive_operation` | archive | optional | `tests/test_real_tools.py::test_real_7z_archive_roundtrip` | passed | 1 |
 | `archive:zip:tar:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:zip:tar.bz2:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |
 | `archive:zip:tar.gz:archive_operation` | archive | supported | `tests/test_archive_adapter.py` | passed | 14 |

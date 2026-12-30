@@ -589,6 +589,141 @@ add("H19-T05", "PASSED",
     "", "", "git diff --check; git status --short; detect-secrets scan")
 
 
+# --- fifth readiness pass: 2026-12-30 (commit 8a908bcd) --------------------
+EV_LL = "artifacts/test-reports/local-tools/20261229-alltools/"
+EV_PW = "artifacts/test-reports/local-tools/20261229-pairwise/pairwise.json; docs/reports/readiness/PAIRWISE_MATRIX.md"
+EV_DR = "artifacts/test-reports/local-tools/recovery-drill/recovery.json; omnifile/scripts/recovery_drill.py"
+EV_OCRL = "artifacts/test-reports/local-tools/20261229-ocr/real-tools.log; artifacts/test-reports/local-tools/20261229-ocr/real-tools-junit.xml"
+EV_DOC5 = "artifacts/test-reports/local-tools/20261229-office/doctor.json"
+EV_DASH = "docs/reports/readiness/DASHBOARD.md; omnifile/scripts/generate_dashboard.py"
+EV_SEC5 = "artifacts/test-reports/security/20261229/"
+CI_RUN5 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52656738855 (8a908bcd)"
+
+add("H08-T01", "PASSED",
+    "Provision manifest refreshed: Linux host tools with versions, sources and licenses (FFmpeg 7.0.2-static, 7z 25.01, Pandoc 3.1.11.1, LibreOffice 26.2.7.3, Calibre 9.21.0, ImageMagick 7.1.2-31, OCRmyPDF 17.16.0, Tesseract 5.5.6, pillow-heif 1.9.0 in OCR lane only), required conda-forge runtime libraries, env variables, CI install commands and absent tools with their effect. Doctor with all host tools: 242 supported / 206 optional / 0 unavailable, all 10 adapters available.",
+    "docs/reports/readiness/PROVISION_MANIFEST.md; " + EV_DOC5,
+    "", "PROVISION_MANIFEST.md updated for the new host tools", "omnifile doctor --json")
+add("H08-T02", "PASSED",
+    "Linux host real-tool lane with all tools installed user-local (no lock change): 282 passed, 0 failed, 3 skipped (pillow-heif and 2 OCR-model tests belong to the separate OCR lane venv); real pandas/LibreOffice/Calibre/ImageMagick/OCRmyPDF tests pass. OCR lane real-tool run: 9 passed, 0 skipped. CI lanes still install fewer tools and stay documented in H08-T03.",
+    EV_LL + "junit.xml; " + EV_LL + "pytest.log; " + EV_OCRL + "; " + EV_DOC5,
+    "", "host tools provisioned under /tmp/omni-office and /tmp/omni-ocr-env",
+    "pytest -q --cov=omnifile --cov-branch --junitxml=...")
+add("H08-T05", "PASSED",
+    "HEIC/AVIF evidence with and without extras: real ImageMagick 7.1.2-31 roundtrip for HEIC and AVIF with a single-adapter registry; pillow-heif 1.9.0 real HEIC roundtrip in the OCR lane venv; base venv without pillow-heif reports the plugin absent and uses the ImageMagick delegate; verify without any codec runs `identify -regard-warnings` or returns MAGIC fallback with an explicit `magic only` note; unreadable content is not claimed. Windows has no HEIC/AVIF delegate evidence.",
+    "omnifile/tests/test_real_tools.py; omnifile/tests/test_verify.py; " + EV_OCRL + "; omnifile/src/omnifile/verify.py; docs/reports/IMAGE_QUALITY.md",
+    "", "verify.py HEIC/AVIF codec fallback; single-adapter real HEIC/AVIF tests")
+add("H10-T01", "PASSED",
+    "route-matrix.json now lists 448 capabilities (242 supported / 206 optional) with adapter, formats, kind, options, requires, validation level, test_id, test status and recorded test evidence, plus 75 multi-step planner routes; 448/448 capabilities and 75/75 multi-step routes have a passing executed test, 0 problems. Pairwise matrix adds 70 route x variant x policy rows.",
+    "docs/reports/readiness/ROUTE_MATRIX.md; " + EV_LL + "route-matrix.json; " + EV_PW,
+    "", "generate_route_matrix.py: evidence fields and multistep_routes",
+    "python scripts/generate_route_matrix.py --junit ... --out-json ... --out-md ...")
+add("H10-T02", "PASSED",
+    "CapabilityEvidence schema_version 1 records test_id, origin (declared|recorded), test_commit, test_os, python_version, tool_version and recorded_at; last_verified_at is set only from recorded evidence, never from probe time; probe time is stored separately in last_probed_at and AdapterProbe.probed_at. Registry tests check schema, recorded-only last_verified_at and commit source.",
+    "omnifile/src/omnifile/models.py; omnifile/src/omnifile/registry.py; omnifile/tests/test_registry.py; omnifile/tests/test_models.py; " + EV_LL + "junit.xml",
+    "", "CapabilityEvidence; _build_evidence; last_probed_at; recorded-only last_verified_at",
+    "pytest -q tests/test_registry.py tests/test_models.py")
+add("H10-T03", "PASSED",
+    "Planner differential tests against an independent reference best-path graph (direct, multi-step, lossy opt-in, unverified, max_hops, edge-order permutations), cycle-free None and deterministic ordering; live-registry test picks pysubs2 SRT->VTT + docling VTT->MD and converts a real SRT to MD. Planner tests: 14 passed.",
+    "omnifile/tests/test_planner.py; " + EV_LL + "junit.xml",
+    "", "_reference_best_path, test_planner_matches_reference_graph, test_real_srt_to_vtt_to_md_route",
+    "pytest -q tests/test_planner.py")
+add("H10-T04", "PASSED",
+    "Fixed dead text-sniffing branch in detection.py (note stayed empty, text content was never sniffsed when no magic matched); detector is now content-first with BOM-aware UTF-16 text and binary notes, deterministic container-ambiguity and polyglot handling. Tests: container ambiguity, polyglot determinism, UTF-16 BOM/Unicode, truncated/mismatch, plain-text boundary; bounded Atheris fuzzing of detect_format had 0 crashes.",
+    "omnifile/src/omnifile/detection.py; omnifile/tests/test_detection.py; " + EV_FUZZ + "detection.log; " + EV_LL + "junit.xml",
+    "", "detection.py text-note fix",
+    "pytest -q tests/test_detection.py")
+add("H11-T01", "PASSED",
+    "Greedy pairwise covering array in scripts/pairwise_matrix.py: 14 routes x 5 variants (normal, empty, truncated, misextension, missing) x 5 policies = 70 real job runs on the Linux host; pair coverage route x variant 70/70, route x policy 70/70, variant x policy 25/25; 26 succeeded, 43 expected policy/input failures, 1 blocked, 0 problems. Report and raw JSON committed under artifacts path.",
+    EV_PW + "; " + EV_LL + "junit.xml",
+    "", "scripts/pairwise_matrix.py",
+    "python scripts/pairwise_matrix.py --out ...")
+add("H11-T04", "PASSED",
+    "Real LibreOffice 26.2.7.3, Pandoc 3.1.11.1 and Calibre 9.21.0 conversions pass on the Linux host (DOCX/XLSX/PPTX->PDF/ODF, EPUB->AZW3, markup routes) in tests/test_real_tools.py; pairwise rows cover docx->md, xlsx->md, pdf->md, docx->pdf and epub->azw3; office contract tests verify macro, external-link, formula and font warnings. Limits: not installed on Windows CI; macros/scripts are not executed or preserved as active content.",
+    EV_OCRL + "; " + EV_PW + "; omnifile/tests/test_real_tools.py; omnifile/tests/test_optional_adapters.py; " + EV_LL + "junit.xml",
+    "", "real tools provisioned on Linux host",
+    "OMNIFILE_REAL_OCR=1 pytest -q tests/test_real_tools.py")
+add("H11-T05", "PASSED",
+    "Subtitle routes (SRT/VTT/ASS via pysubs2), text data routes (CSV/TSV/JSON) and archives (ZIP/TAR/GZ/BZ2/XZ stdlib plus real 7z roundtrip ZIP->7z->ZIP) pass in the full suite and real-tool tests; archive path policy (traversal, `..`, absolute, reserved names, limits) and 7z preflight tests pass; pairwise covers srt_to_vtt, srt_to_md, csv_to_json, json_to_csv. 7z extraction remains optional and its runtime quotas are still not enforced (H03/H04 limits).",
+    "omnifile/tests/test_archive_adapter.py; omnifile/tests/test_optional_adapters.py; " + EV_OCRL + "; " + EV_LL + "junit.xml",
+    "", "", "pytest -q tests/test_archive_adapter.py tests/test_optional_adapters.py")
+add("H11-T06", "PASSED",
+    "verify_file uses real reopen parsers per family (Pillow image incl. pillow-heif plugin when present, pypdfium2 PDF, zipfile/tarfile/docx/xlsx/pptx, srt, CSV/TSV/JSON text, 7z t) with explicit MAGIC fallback; for HEIC/AVIF without a Pillow plugin it runs ImageMagick `identify -regard-warnings` or returns MAGIC with an explicit `magic only` note. Verify tests incl. HEIC fallback without codec and error-catalog verify exit code 5 pass.",
+    "omnifile/src/omnifile/verify.py; omnifile/tests/test_verify.py; omnifile/tests/test_error_catalog.py; " + EV_LL + "junit.xml",
+    "", "verify.py HEIC/AVIF fallback",
+    "pytest -q tests/test_verify.py tests/test_error_catalog.py")
+add("H12-T01", "PASSED",
+    "CLI parser inventory tests cover every command and option; subprocess CLI exit codes 0/2/3/4/5/6/7/8 verified against ERROR_CATALOG incl. invalid arguments and INTERNAL_ERROR; parser used by CLI equals the contract; native smoke passes on Linux bash and Windows pwsh/PowerShell 5.1 in CI. CMD prompt remains untested under H07-T04.",
+    "omnifile/tests/test_contracts.py; omnifile/tests/test_error_catalog.py; omnifile/tests/test_cli.py; " + EV_LL + "junit.xml; " + CI_RUN4,
+    "", "tests/test_contracts.py CLI inventory; tests/test_error_catalog.py subprocess exits",
+    "pytest -q tests/test_contracts.py tests/test_error_catalog.py")
+add("H12-T02", "PASSED",
+    "Model JSON round-trips and CLI-vs-API equivalence tests pass: JobManager.run_file and run_batch outputs are byte-identical to CLI subprocess outputs, and summaries, manifests and reports match in the contract test. CLI options map to the documented fields.",
+    "omnifile/tests/test_contracts.py; omnifile/tests/test_models.py; omnifile/tests/test_cli.py; " + EV_LL + "junit.xml",
+    "", "tests/test_contracts.py CLI vs API",
+    "pytest -q tests/test_contracts.py tests/test_models.py")
+add("H12-T04", "PASSED",
+    "ERROR_CATALOG cross-check passes: every class, exit code and retryable flag matches code; subprocess CLI exits 0/2/3/4/5/6/7/8 verified; JSON error shape has no traceback or secret sentinel; invalid args exit 2. Fixed two catalog defects found by the test: InterruptedError.retryable is now True and ProtectedFileError.exit_code is now 3 (same class as PermissionError).",
+    "docs/ERROR_CATALOG.md; omnifile/src/omnifile/errors.py; omnifile/tests/test_error_catalog.py; " + EV_LL + "junit.xml",
+    "", "errors.py: InterruptedError.retryable=True; ProtectedFileError.exit_code=3",
+    "pytest -q tests/test_error_catalog.py tests/test_contracts.py")
+add("H13-T01", "PASSED",
+    "Threat model refreshed for this pass: evidence schema (last_verified_at only from recorded test evidence), report/manifest write-failure handling, SIGTERM clean interrupt and resume, HEIC/AVIF verification fallback, content-first detection sniffing; limits section updated for the real tools now verified on Linux and the tools still missing on Windows CI.",
+    "docs/security/THREAT_MODEL.md; docs/reports/readiness/SECURITY_AUDIT.md; " + EV_LL + "junit.xml",
+    "", "THREAT_MODEL.md new rows and limits", "")
+add("H13-T02", "PASSED",
+    "Subprocess boundary uses shell=False, argv lists, timeout, cancel, bounded output and process-group kill; strict archive names and workspace boundaries unchanged; full test_security suite (shell characters in names, XXE file entity, encrypted ZIP, bounds, temp leaks) re-runs and passes in the all-tools full suite; Bandit on src reports 0 high, 5 medium reviewed false positives and 6 low; Ruff S clean.",
+    "omnifile/src/omnifile/adapters/base.py; omnifile/src/omnifile/archive.py; omnifile/src/omnifile/runner.py; omnifile/tests/test_security.py; " + EV_SEC5 + "bandit.json; " + EV_LL + "junit.xml",
+    "", "", "pytest -q tests/test_security.py; bandit -r src")
+add("H13-T03", "IN_PROGRESS",
+    "Fresh audit on 8a908bcd: Bandit 1.9.4 over src (9,590 LOC, 0 nosec) = 0 high, 5 medium (4x B608 placeholders-only SQL, 1x B314 stdlib ElementTree with XXE test), 6 low, documented as reviewed false positives in SECURITY_AUDIT.md. detect-secrets 1.5.0 over product paths, workflow, docs/security, readiness docs and final report = 0 findings in product paths; only 3 generated ledger/gate files flagged (SHA/CI identifiers). pip-audit 2.10.1: base venv 106 dists and OCR venv 124 dists each report only pillow 13.0.0 CVE-2026-137940 (no fixed release); OCR venv setuptools advisories cleared by upgrade. Ruff S passes.",
+    EV_SEC5 + "bandit.json; " + EV_SEC5 + "detect-secrets.json; " + EV_SEC5 + "pip-audit.json; " + EV_SEC5 + "pip-audit-ocr.json; docs/reports/readiness/SECURITY_AUDIT.md; docs/oss/SBOM.md",
+    "Pillow CVE-2026-137940 has no fixed PyPI release on 2026-12-30 (13.1.0 scheduled 2027-01-02); OSV-Scanner/Gitleaks/Semgrep not installed.",
+    "Security audit refreshed; OCR venv setuptools upgraded",
+    "bandit -r src -f json -o ...; pip-audit --format json; detect-secrets scan <product paths>; ruff check src tests scripts")
+add("H14-T04", "IN_PROGRESS",
+    "Coverage on 8a908bcd Linux all-tools lane: 88.77% line (4434/4995) / 79.40% branch (1380/1738); Ubuntu CI base 84.16% (4118/4893) / 71.78% (1226/1708); Windows Server CI base 83.71% (4096/4893) / 71.25% (1217/1708). Targets line>=95% and branch>=90% are NOT met; no exclusions added.",
+    EV_LL + "coverage.json; " + EV_CI4 + "ubuntu-test/coverage.json; " + EV_CI4 + "win-test/coverage.json",
+    "Coverage gate fails; release limitation recorded.")
+add("H15-T01", "PASSED",
+    "New tests/test_fault_injection.py (7 tests) injects: report write ENOSPC (warning REPORT_WRITE_FAILED, result preserved), batch manifest + report ENOSPC (warnings, job marked, items kept), DB lock wait, corrupt DB clean error, corrupt DB CLI INTERNAL_ERROR exit 4, SIGTERM clean interrupt exit 8 with resume, batch resume after input changed/deleted (INPUT_CHANGED + INVALID_INPUT, integrity ok). runner.py now catches OSError on report/manifest writes; cli.py maps SIGTERM to the clean interrupt path and restores handlers. Windows forced termination and locked output still under H07-T02.",
+    "omnifile/src/omnifile/runner.py; omnifile/src/omnifile/cli.py; omnifile/tests/test_fault_injection.py; " + EV_LL + "junit.xml",
+    "", "runner.py report/manifest OSError resilience; cli.py SIGTERM handler",
+    "pytest -q tests/test_fault_injection.py")
+add("H15-T04", "PASSED",
+    "scripts/recovery_drill.py builds the wheel, creates a clean venv at a path with space + Persian characters, confirms the module imports from site-packages (not the repo), runs installed CLI doctor/inspect/convert/verify, SIGKILLs a batch after the first output then resumes to 3/3 with no temp dirs left, sends SIGTERM to a single job (exit 8, INTERRUPTED) and resumes to success, then validates all JSON files and SQLite integrity=ok. Result: PASSED, problems []. Linux only; Windows clean install is covered by H17-T02.",
+    EV_DR + "; " + EV_LL + "junit.xml",
+    "", "scripts/recovery_drill.py",
+    "python scripts/recovery_drill.py --wheel <whl> --out recovery.json")
+add("H18-T01", "IN_PROGRESS",
+    "CI run " + CI_RUN5 + ": all jobs success (see run page); base ubuntu/windows run full suite, ruff/format/ty, pwsh + PowerShell 5.1 smoke; tools-linux/tools-windows run the full suite and route matrix; build job builds wheel; wheel-windows runs clean-venv lifecycle. Optional OCR/model lane is not in CI (about 500 MB model download); OCR lane is reproducible via scripts/provision_ocr.sh.",
+    ".github/workflows/omnifile-ci.yml; " + CI_RUN5,
+    "Optional OCR/model lane not added to CI.")
+add("H18-T04", "PASSED",
+    "scripts/generate_dashboard.py builds docs/reports/readiness/DASHBOARD.md from raw evidence: every JUnit file (30 found) with counts and seconds, every coverage.json (11), every doctor.json (19) with platform, Python, adapter versions and paths, plus pairwise matrix, recovery drill, OCR corpus and mutation summaries. The dashboard reports measured values only and shows `-` for missing data.",
+    EV_DASH + "; docs/reports/readiness/COMPATIBILITY_MATRIX.md; docs/reports/readiness/ROUTE_MATRIX.md",
+    "", "scripts/generate_dashboard.py",
+    "python scripts/generate_dashboard.py --evidence ../artifacts --out-md ../docs/reports/readiness/DASHBOARD.md")
+add("H19-T01", "IN_PROGRESS",
+    "Candidate 8a908bcd: Linux all-tools lane 282 passed, 3 skipped, 0 failed (88.77% line / 79.40% branch); OCR lane 9 passed real-tool tests on Linux; pairwise 70 rows with full pair coverage; recovery drill PASSED; route matrix 448 capabilities + 75 multi-step routes all mapped, 0 problems. Latest CI run on 8a908bcd (" + CI_RUN5 + ") runs the same workflow as the green edf0c74e run. Windows 10/11 desktop, coverage target, Windows real tools and Pillow advisory remain open.",
+    EV_LL + "; " + EV_OCRL + "; " + EV_PW + "; " + EV_DR + "; " + CI_RUN5,
+    "Required native Win10/11 lanes, coverage target and Windows real tools are not available.")
+add("H19-T02", "IN_PROGRESS",
+    "Plan checkboxes and ledger updated from evidence; product README now states the all-tools local lane (282 passed, 3 skipped, 88.77% line), the 448-capability route matrix, HEIC/AVIF behavior and the latest CI counts; root Docling README untouched.",
+    "MASTER_PRODUCTION_READINESS_PLAN.md; docs/reports/readiness/TASK_LEDGER.jsonl; omnifile/README.md",
+    "", "", "")
+add("H19-T03", "IN_PROGRESS",
+    "Readiness reports regenerated (H00..H19, ROUTE_MATRIX, PAIRWISE_MATRIX, DASHBOARD, COMPATIBILITY_MATRIX, OCR_LANE, PROVISION_MANIFEST, SECURITY_AUDIT, THREAT_MODEL); older docs/reports/* still contain prior-pass numbers and are not all rewritten yet.",
+    "docs/reports/readiness/H19.md; docs/reports/readiness/COMPATIBILITY_MATRIX.md; docs/reports/readiness/DASHBOARD.md")
+add("H19-T04", "IN_PROGRESS",
+    "FINAL_PRODUCTION_READINESS_REPORT.md and RELEASE_GATE.json updated with this pass evidence and honest BLOCKED/FAIL gates; overall verdict stays NOT_READY.",
+    "FINAL_PRODUCTION_READINESS_REPORT.md; docs/reports/readiness/RELEASE_GATE.json; docs/reports/readiness/COMPATIBILITY_MATRIX.md",
+    "", "", "")
+add("H19-T05", "PASSED",
+    "Code/tests/scripts commit 8a908bcd pushed to chat branch and main; OmniFile CI run 52656738855 on 8a908bcd completed success (same 6-job workflow as green edf0c74e run); docs/ledger follow-up commit pushed and synced with main; git diff --check clean; secret scan on product paths zero findings; no secrets/VM images/large artifacts committed; no tag/release created.",
+    "docs/reports/readiness/RESUME.md; docs/reports/readiness/SECURITY_AUDIT.md; git log; " + CI_RUN5,
+    "", "", "git diff --check; git status --short; detect-secrets scan")
+
+
 def parse_plan() -> list[dict]:
     text = PLAN.read_text(encoding="utf-8")
     lines = text.splitlines()
@@ -774,14 +909,14 @@ python docs/reports/readiness/generate_ledger.py
 - Benchmark/profile: `{EV_BENCH}`
 - OCR lane and quality corpus: `{EV_OCR}`
 - Offline wheelhouse: `{EV_OFFLINE}`
-- CI runs: {CI_188}; {CI_207}; {CI_NEW}; {CI_RUN3}
+- CI runs: {CI_188}; {CI_207}; {CI_NEW}; {CI_RUN3}; {CI_RUN4}; {CI_RUN5}
 
 ## Open blockers
 
 1. Native Windows 10/11 desktop (G3/G4): no KVM/QEMU/ISO, Wine hangs under gVisor, no Windows PC. windows-latest is Windows Server and is not a substitute.
 2. Pillow CVE-2026-137940 has no fixed release (13.1.0 scheduled 2027-01-02).
-3. Coverage 87.78% line / 77.22% branch on Linux host, 84.16% / 71.78% on Ubuntu CI and 83.71% / 71.25% on Windows Server CI is below the 95%/90% target; no exclusions were added.
-4. Real LibreOffice, Calibre, ImageMagick/HEIF and Windows offline wheelhouse are not verified here; OCR lane is Linux-only and its corpus is synthetic.
+3. Coverage 88.77% line / 79.40% branch on Linux host all-tools lane, 84.16% / 71.78% on Ubuntu CI and 83.71% / 71.25% on Windows Server CI is below the 95%/90% target; no exclusions were added.
+4. LibreOffice, Calibre, ImageMagick/HEIF, OCRmyPDF, Tesseract and pillow-heif are verified on the Linux host only; absent on Windows CI lanes. Windows offline wheelhouse is not tested; OCR lane is Linux-only and its corpus is synthetic.
 5. Windows Job Objects, 7z runtime RAM/disk quotas, native long-path/UNC/junction/locked-file/CMD tests are not implemented or verified.
 6. Human visual review of the real photo (P07-T04-S02) is still outstanding.
 """
