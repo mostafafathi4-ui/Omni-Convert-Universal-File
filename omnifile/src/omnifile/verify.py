@@ -111,20 +111,66 @@ def verify_file(path: str | Path) -> VerifyResult:
         if family == FormatFamily.IMAGE:
             from PIL import Image
 
-            with Image.open(p) as im:
-                im.verify()
-            with Image.open(p) as im:
-                im.load()
-                result.details.update(
-                    {
-                        "format": im.format,
-                        "size": list(im.size),
-                        "mode": im.mode,
-                        "frames": int(getattr(im, "n_frames", 1)),
-                    }
-                )
-            result.level = ValidationLevel.REOPEN
-            result.passed = True
+            pil_error: Exception | None = None
+            try:
+                import importlib.util
+
+                if importlib.util.find_spec("pillow_heif") is not None:
+                    from omnifile.adapters.image import _register_heif
+
+                    _register_heif()
+                with Image.open(p) as im:
+                    im.verify()
+                with Image.open(p) as im:
+                    im.load()
+                    result.details.update(
+                        {
+                            "format": im.format,
+                            "size": list(im.size),
+                            "mode": im.mode,
+                            "frames": int(getattr(im, "n_frames", 1)),
+                        }
+                    )
+                result.level = ValidationLevel.REOPEN
+                result.passed = True
+            except Exception as exc:
+                pil_error = exc
+            if pil_error is not None:
+                if fmt not in (FormatId.HEIC, FormatId.AVIF):
+                    raise pil_error
+                # HEIC/AVIF need a codec. Use ImageMagick when available,
+                # otherwise report an explicit MAGIC level check.
+                from omnifile.adapters.base import resolve_executable, run_tool
+
+                magick = resolve_executable(None, ("magick", "magick.exe"))
+                if magick is not None:
+                    run = run_tool(
+                        [
+                            str(magick),
+                            "identify",
+                            "-regard-warnings",
+                            "--",
+                            str(p.resolve()),
+                        ],
+                        timeout=60.0,
+                    )
+                    lines = [
+                        line
+                        for line in run.stdout.splitlines()
+                        if line.strip() and not line.startswith("#")
+                    ]
+                    if not lines:
+                        raise ValueError("ImageMagick identify returned no image")
+                    result.details["imagemagick"] = lines[0][:200]
+                    result.level = ValidationLevel.REOPEN
+                    result.passed = True
+                else:
+                    result.level = ValidationLevel.MAGIC
+                    result.passed = True
+                    result.details["note"] = (
+                        f"{fmt.value} magic only (Pillow codec and ImageMagick "
+                        f"are not installed): {pil_error}"
+                    )
         elif family == FormatFamily.SUBTITLE:
             import pysubs2
 

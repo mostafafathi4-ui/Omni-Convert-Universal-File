@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import platform
 import sys
 import time
 from pathlib import Path
@@ -32,6 +33,7 @@ from omnifile.models import (
     SCHEMA_VERSION,
     AdapterProbe,
     Capability,
+    CapabilityEvidence,
     CapabilityStatus,
     FormatId,
     OperationKind,
@@ -156,9 +158,12 @@ class CapabilityRegistry:
                 and now - float(entry["time"]) < ttl
             ):
                 try:
-                    self._probes[adapter.adapter_id] = AdapterProbe.model_validate(
-                        entry.get("probe")
-                    )
+                    cached = AdapterProbe.model_validate(entry.get("probe"))
+                    # A cache hit is not a fresh probe; keep the original
+                    # probe time, or fall back to the cache entry time.
+                    if cached.probed_at is None:
+                        cached.probed_at = now_iso()
+                    self._probes[adapter.adapter_id] = cached
                     continue
                 except Exception:  # noqa: S110 - a corrupt cache entry is ignored
                     pass
@@ -170,6 +175,7 @@ class CapabilityRegistry:
                     available=False,
                     message=f"probe failed: {exc}",
                 )
+            probe.probed_at = now_iso()
             self._probes[adapter.adapter_id] = probe
         self._probed = True
         self._capabilities = None
@@ -180,6 +186,49 @@ class CapabilityRegistry:
     def _ensure_probed(self) -> None:
         if not self._probed:
             self.probe_all()
+
+    @staticmethod
+    def _evidence_context() -> dict[str, str]:
+        """Environment that a test-evidence record is tied to."""
+        return {
+            "test_commit": os.environ.get("OMNIFILE_TEST_COMMIT")
+            or os.environ.get("GITHUB_SHA")
+            or "",
+            "test_os": platform.platform(),
+            "python_version": sys.version.split()[0],
+        }
+
+    @classmethod
+    def _build_evidence(
+        cls, candidate: Capability, probe: AdapterProbe
+    ) -> CapabilityEvidence | None:
+        """Separate declared test IDs from recorded executed-test evidence.
+
+        A positive probe and a declared ``test_id`` never set
+        ``last_verified_at``. Only a ``recorded`` evidence record supplies the
+        test time, commit, OS and tool version.
+        """
+        if not candidate.verified or not candidate.test_id:
+            return None
+        context = cls._evidence_context()
+        recorded = candidate.test_evidence
+        if recorded is None or recorded.test_id != candidate.test_id:
+            return CapabilityEvidence(
+                test_id=candidate.test_id,
+                origin="declared",
+                test_commit=context["test_commit"] or None,
+                test_os=context["test_os"],
+                python_version=context["python_version"],
+                tool_version=probe.version,
+            )
+        fields: dict[str, object] = {
+            "origin": recorded.origin or "recorded",
+            "tool_version": recorded.tool_version or probe.version,
+        }
+        for key in ("test_commit", "test_os", "python_version"):
+            if not getattr(recorded, key):
+                fields[key] = context[key] or None
+        return recorded.model_copy(update=fields)
 
     @staticmethod
     def _rank(capability: Capability) -> tuple[int, int, str]:
@@ -205,6 +254,7 @@ class CapabilityRegistry:
                 caps = []
             for cap in caps:
                 candidate = cap.model_copy(deep=True)
+                candidate.last_probed_at = probe.probed_at
                 # A supported capability must carry a test id and a real
                 # validation level (MASTER_PLAN P16-T01-S02).
                 if candidate.verified and (
@@ -220,7 +270,15 @@ class CapabilityRegistry:
                 elif candidate.verified:
                     candidate.status = CapabilityStatus.SUPPORTED
                     candidate.last_verified_version = probe.version
-                    candidate.last_verified_at = candidate.last_verified_at or now_iso()
+                    evidence = self._build_evidence(candidate, probe)
+                    candidate.test_evidence = evidence
+                    # Probe time is not test time. Only recorded evidence
+                    # gives a verification timestamp.
+                    candidate.last_verified_at = (
+                        evidence.recorded_at
+                        if evidence is not None and evidence.origin == "recorded"
+                        else None
+                    )
                 else:
                     candidate.status = CapabilityStatus.OPTIONAL
                 key = (

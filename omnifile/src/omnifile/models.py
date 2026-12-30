@@ -225,6 +225,24 @@ class RoutePlan(_Model):
     cost_notes: list[str] = Field(default_factory=list)
 
 
+class CapabilityEvidence(_Model):
+    """Versioned record of the test evidence behind a verified capability.
+
+    ``origin`` is ``declared`` when the capability table only names a test, and
+    ``recorded`` when an executed test run supplied commit/OS/time metadata.
+    A probe time is never stored here: see ``Capability.last_probed_at``.
+    """
+
+    schema_version: int = 1
+    test_id: str
+    origin: str = "declared"
+    test_commit: str | None = None
+    test_os: str | None = None
+    python_version: str | None = None
+    tool_version: str | None = None
+    recorded_at: str | None = None
+
+
 class Capability(_Model):
     capability_id: str
     source_format: FormatId
@@ -247,6 +265,8 @@ class Capability(_Model):
     status: CapabilityStatus = CapabilityStatus.OPTIONAL
     last_verified_at: str | None = None
     last_verified_version: str | None = None
+    last_probed_at: str | None = None
+    test_evidence: CapabilityEvidence | None = None
     disabled_reason: str | None = None
 
 
@@ -256,6 +276,7 @@ class AdapterProbe(_Model):
     version: str | None = None
     path: str | None = None
     message: str = ""
+    probed_at: str | None = None
     details: dict[str, Any] = Field(default_factory=dict)
 
 

@@ -90,3 +90,17 @@ def test_verify_rejects_bad_files(tmp_path: Path) -> None:
     fake_docx = write(tmp_path / "fake.docx", b"PK\x03\x04 broken")
     result = verify_file(fake_docx)
     assert result.passed is False
+
+
+def test_verify_heic_magic_fallback_without_codec(tmp_path, monkeypatch) -> None:
+    from omnifile.models import FormatId
+
+    empty_bin = tmp_path / "emptybin"
+    empty_bin.mkdir()
+    monkeypatch.setenv("PATH", str(empty_bin))
+    heic = write(tmp_path / "photo.heic", b"\x00\x00\x00\x18ftypheic" + b"\x00" * 32)
+    result = verify_file(heic)
+    assert result.format == FormatId.HEIC
+    assert result.passed is True
+    assert result.level == ValidationLevel.MAGIC
+    assert "magic only" in result.details["note"]

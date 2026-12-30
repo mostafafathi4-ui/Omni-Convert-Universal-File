@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from hypothesis import given
 from hypothesis import settings as hypothesis_settings
 from hypothesis import strategies as st
@@ -311,6 +313,123 @@ def test_plan_properties(edges, source, target, allow_lossy, max_hops) -> None:
     assert plan.lossiness == aggregate_lossiness(step.lossiness for step in plan.steps)
     if not allow_lossy and plan.lossiness in (Lossiness.LOSSY, Lossiness.UNKNOWN):
         assert plan.allowed is False
+
+
+def _reference_best_path(
+    edges: list[tuple[FormatId, FormatId, Lossiness, str, int]],
+    source: FormatId,
+    target: FormatId,
+    max_hops: int,
+) -> tuple[str, ...] | None:
+    """Brute-force reference model: best simple path by the documented rank."""
+    loss_rank = {
+        Lossiness.LOSSLESS: 0,
+        Lossiness.POTENTIALLY_LOSSY: 1,
+        Lossiness.LOSSY: 2,
+        Lossiness.UNKNOWN: 3,
+    }
+    candidates: list[tuple[tuple, tuple[str, ...]]] = []
+
+    def extend(node: FormatId, visited: set[FormatId], path: list[tuple]) -> None:
+        if len(path) >= max_hops:
+            return
+        for a, b, loss, adapter, priority in edges:
+            if a != node or b == node or b in visited:
+                continue
+            step = (b, loss, adapter, priority)
+            new_path = [*path, step]
+            if b == target:
+                rank = (
+                    len(new_path),
+                    sum(loss_rank[item[1]] for item in new_path),
+                    sum(item[3] for item in new_path),
+                    tuple(item[2] for item in new_path),
+                )
+                candidates.append((rank, tuple(item[2] for item in new_path)))
+            else:
+                extend(b, visited | {b}, new_path)
+
+    extend(source, {source}, [])
+    if not candidates:
+        return None
+    # Planner rank also includes the estimated time before the priority sum.
+    # With the default cost all adapters have the same base time, so the order
+    # of (length, loss, priority, adapter tuple) equals the planner order.
+    candidates.sort(key=lambda item: item[0])
+    return candidates[0][1]
+
+
+def test_planner_matches_reference_graph() -> None:
+    edges_in = [
+        (FormatId.PNG, FormatId.BMP, Lossiness.LOSSLESS, "a", 50),
+        (FormatId.BMP, FormatId.TIFF, Lossiness.LOSSLESS, "b", 50),
+        (FormatId.TIFF, FormatId.GIF, Lossiness.LOSSLESS, "c", 50),
+        (FormatId.PNG, FormatId.TIFF, Lossiness.POTENTIALLY_LOSSY, "d", 50),
+        (FormatId.BMP, FormatId.GIF, Lossiness.LOSSY, "e", 50),
+        (FormatId.PNG, FormatId.GIF, Lossiness.LOSSY, "f", 50),
+    ]
+    caps = [
+        cap(a, b, adapter=adapter, lossiness=loss, priority=priority)
+        for a, b, loss, adapter, priority in edges_in
+    ]
+    registry = StubRegistry(caps)
+    for source in FORMATS:
+        for target in FORMATS:
+            if source == target:
+                continue
+            for max_hops in (1, 2, 3):
+                plan = plan_route(
+                    registry, source, target, allow_lossy=True, max_hops=max_hops
+                )
+                expected = _reference_best_path(edges_in, source, target, max_hops)
+                actual = (
+                    tuple(step.adapter_id for step in plan.steps)
+                    if plan is not None
+                    else None
+                )
+                assert actual == expected, (source, target, max_hops, plan)
+
+
+def test_real_srt_to_vtt_to_md_route(tmp_path: Path) -> None:
+    """The live registry must pick the real SRT -> VTT -> MD multi-step route."""
+    from omnifile.adapters.content import DoclingAdapter
+    from omnifile.adapters.subtitle import SubtitleAdapter
+    from omnifile.config import Settings
+    from omnifile.models import JobStatus
+    from omnifile.registry import CapabilityRegistry
+    from omnifile.runner import JobManager
+    from tests.helpers import make_srt, request
+
+    settings = Settings(
+        storage={
+            "db_path": str(tmp_path / "state.sqlite"),
+            "artifacts_dir": str(tmp_path / "artifacts"),
+            "probe_cache_ttl_seconds": 0,
+        },
+        resources={"timeout_seconds": 120.0, "probe_timeout_seconds": 10.0},
+    )
+    registry = CapabilityRegistry(
+        settings,
+        adapters=[SubtitleAdapter(settings), DoclingAdapter(settings)],
+    )
+    registry.probe_all()
+    plan = plan_route(registry, FormatId.SRT, FormatId.MD)
+    assert plan is not None
+    assert plan.allowed is True
+    assert [
+        (step.source_format, step.target_format, step.adapter_id) for step in plan.steps
+    ] == [
+        (FormatId.SRT, FormatId.VTT, "pysubs2"),
+        (FormatId.VTT, FormatId.MD, "docling"),
+    ]
+    source = make_srt(tmp_path / "captions.srt")
+    output = tmp_path / "captions.md"
+    with JobManager(settings, registry=registry) as manager:
+        result = manager.run_file(request(source, FormatId.MD, output))
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+    assert result.route is not None and len(result.route.steps) == 2
+    text = output.read_text(encoding="utf-8")
+    assert "Hello" in text and "world" in text
 
 
 def test_plan_route_is_deterministic_under_edge_order() -> None:

@@ -966,12 +966,30 @@ class JobManager:
     def _report_path(self, job_id: str) -> Path:
         return self._reports_dir() / f"{job_id}.json"
 
+    @staticmethod
+    def _report_warning(code: str, path: Path, exc: OSError) -> WarningInfo:
+        translated = _translate_fs_error(exc, path)
+        message = translated.message if translated else str(exc)
+        return WarningInfo(
+            code=code,
+            message=f"Result is valid but the {code.split('_', 1)[0].lower()} file was not written: {message}",
+            details={"path": str(path), "error": str(exc)},
+        )
+
     def _finish_single(
         self, job_id: str, seq: int, result: ConversionResult
     ) -> ConversionResult:
         report_path = self._report_path(job_id)
-        result.report_path = str(report_path)
-        self._write_json_atomic(report_path, result.model_dump(mode="json"))
+        try:
+            self._write_json_atomic(report_path, result.model_dump(mode="json"))
+            result.report_path = str(report_path)
+        except OSError as exc:
+            # A report write failure must not hide a finished conversion or
+            # leave the job in RUNNING state.
+            result.report_path = None
+            result.warnings.append(
+                self._report_warning("REPORT_WRITE_FAILED", report_path, exc)
+            )
         self.store.update_job(
             job_id,
             status=result.status.value,
@@ -1147,14 +1165,22 @@ class JobManager:
         output_dir: str,
         target: FormatId,
     ) -> BatchSummary:
-        manifest = self._write_manifest(
-            job_id,
-            input_dir=input_dir,
-            output_dir=output_dir,
-            target=target,
-            status=status,
-            results=results,
-        )
+        manifest_path: str | None = None
+        manifest_warning: WarningInfo | None = None
+        try:
+            manifest = self._write_manifest(
+                job_id,
+                input_dir=input_dir,
+                output_dir=output_dir,
+                target=target,
+                status=status,
+                results=results,
+            )
+            manifest_path = str(manifest)
+        except OSError as exc:
+            manifest_warning = self._report_warning(
+                "MANIFEST_WRITE_FAILED", self._manifests_dir() / f"{job_id}.json", exc
+            )
         items = self.store.get_items(job_id)
         report_path = self._report_path(job_id)
         summary = BatchSummary(
@@ -1174,10 +1200,21 @@ class JobManager:
             ),
             cancelled=sum(1 for i in items if i.status == JobStatus.CANCELLED),
             items=results,
-            manifest_path=str(manifest),
+            manifest_path=manifest_path,
             report_path=str(report_path),
         )
-        self._write_json_atomic(report_path, summary.to_dict())
+        if manifest_warning is not None:
+            for item in summary.items:
+                item.warnings.append(manifest_warning)
+        try:
+            self._write_json_atomic(report_path, summary.to_dict())
+        except OSError as exc:
+            summary.report_path = None
+            report_warning = self._report_warning(
+                "REPORT_WRITE_FAILED", report_path, exc
+            )
+            for item in summary.items:
+                item.warnings.append(report_warning)
         self.store.update_job(
             job_id,
             status=status.value,

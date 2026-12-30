@@ -10,7 +10,9 @@ import argparse
 import json
 import platform
 import shutil
+import signal
 import sys
+import threading
 from contextlib import suppress
 from importlib import metadata
 from pathlib import Path
@@ -728,10 +730,31 @@ def _use_utf8_console() -> None:
             reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
+def _install_sigterm_handler():
+    """Turn SIGTERM into the same clean interrupt path as Ctrl+C.
+
+    The handler is only installed in the main thread and restored in finally.
+    """
+    if threading.current_thread() is not threading.main_thread():
+        return None
+    sigterm = getattr(signal, "SIGTERM", None)
+    if sigterm is None:
+        return None
+
+    def _interrupt(signum, frame):  # signal handler signature
+        raise KeyboardInterrupt
+
+    try:
+        return signal.signal(sigterm, _interrupt)
+    except (ValueError, OSError):  # pragma: no cover - platform dependent
+        return None
+
+
 def main(argv: list[str] | None = None) -> int:
     _use_utf8_console()
     parser = build_parser()
     args = parser.parse_args(argv)
+    previous_sigterm = _install_sigterm_handler()
     try:
         settings = load_settings(args.config)
         setup_logging(settings)
@@ -762,6 +785,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"ERROR [{error.code}]: {error.message}", file=sys.stderr)
         return 4
+    finally:
+        if previous_sigterm is not None:
+            signal.signal(signal.SIGTERM, previous_sigterm)
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -21,7 +21,9 @@ from collections import Counter
 from pathlib import Path
 
 from omnifile.config import Settings
+from omnifile.formats import FORMAT_SPECS
 from omnifile.models import CapabilityStatus
+from omnifile.planner import plan_route
 from omnifile.registry import CapabilityRegistry
 
 TESTS_ROOT = Path(__file__).resolve().parents[1]
@@ -131,6 +133,12 @@ def main() -> int:
             "test_id_error": reason,
             "test_result": joined["result"],
             "test_matches": int(joined["matched"]),
+            "last_probed_at": cap.last_probed_at,
+            "last_verified_at": cap.last_verified_at,
+            "evidence_origin": cap.test_evidence.origin if cap.test_evidence else None,
+            "evidence_tool_version": (
+                cap.test_evidence.tool_version if cap.test_evidence else None
+            ),
         }
         rows.append(row)
         if not valid:
@@ -141,8 +149,81 @@ def main() -> int:
                 f"{joined['result']}"
             )
 
+    # Multi-step routes come from the live planner for every format pair that
+    # has no direct capability. Each step must be a supported edge with a
+    # valid test ID and a passing executed test.
+    direct_pairs = {
+        (cap.source_format, cap.target_format)
+        for cap in capabilities
+        if cap.status in (CapabilityStatus.SUPPORTED, CapabilityStatus.OPTIONAL)
+    }
+    multistep: list[dict[str, object]] = []
+    for source in FORMAT_SPECS:
+        for target in FORMAT_SPECS:
+            if source == target or (source, target) in direct_pairs:
+                continue
+            plan = plan_route(registry, source, target, allow_lossy=True, max_hops=3)
+            if plan is None or len(plan.steps) < 2:
+                continue
+            steps = []
+            step_results = []
+            for step in plan.steps:
+                cap = registry.get(step.capability_id)
+                test_id = cap.test_id if cap is not None else ""
+                valid, reason = (
+                    _check_test_id(test_id) if test_id else (False, "no test_id")
+                )
+                joined = (
+                    _join(test_id, executed)
+                    if valid
+                    else {"result": "no_test", "matched": "0"}
+                )
+                steps.append(
+                    {
+                        "capability_id": step.capability_id,
+                        "source_format": step.source_format.value,
+                        "target_format": step.target_format.value,
+                        "adapter_id": step.adapter_id,
+                        "operation_kind": step.operation_kind.value,
+                        "lossiness": step.lossiness.value,
+                        "metadata_preservation": step.metadata_preservation.value,
+                        "test_id": test_id,
+                        "test_id_valid": valid,
+                        "test_id_error": reason,
+                        "test_result": joined["result"],
+                    }
+                )
+                step_results.append(joined["result"])
+                if not valid:
+                    problems.append(
+                        f"multistep {source.value}->{target.value}: {reason}"
+                    )
+                elif joined["result"] != "passed":
+                    problems.append(
+                        f"multistep {source.value}->{target.value}: step "
+                        f"{step.capability_id} test result is {joined['result']}"
+                    )
+            multistep.append(
+                {
+                    "source_format": source.value,
+                    "target_format": target.value,
+                    "steps": steps,
+                    "allowed": plan.allowed,
+                    "lossiness": plan.lossiness.value,
+                    "metadata_preservation": plan.metadata_preservation.value,
+                    "estimated_seconds": plan.estimated_seconds,
+                    "estimated_memory_mb": plan.estimated_memory_mb,
+                    "warnings": plan.warnings,
+                    "tests_passed": all(result == "passed" for result in step_results),
+                }
+            )
+
     summary = {
         "schema": "omnifile-route-matrix/1",
+        "multistep_routes": len(multistep),
+        "multistep_without_passing_test": sum(
+            1 for route in multistep if not route["tests_passed"]
+        ),
         "probe_versions": {
             adapter_id: {
                 "available": probe.available,
@@ -160,7 +241,7 @@ def main() -> int:
         ),
         "problems": problems,
     }
-    payload = {"summary": summary, "routes": rows}
+    payload = {"summary": summary, "routes": rows, "multistep_routes": multistep}
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
     args.out_json.write_text(
         json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -188,6 +269,8 @@ def main() -> int:
             f"/ {len(rows)} total\n"
             f"- Supported capabilities without a passing executed test: "
             f"{summary['supported_without_passing_test']}\n"
+            f"- Multi-step planner routes: {len(multistep)} "
+            f"({summary['multistep_without_passing_test']} without a passing test)\n"
             f"- Problems: {len(problems)}\n\n"
             "## Status counts\n\n| Status | Count |\n| --- | --- |\n"
             f"{status_lines}\n\n"

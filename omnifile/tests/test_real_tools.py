@@ -100,22 +100,59 @@ def test_real_7z_archive_roundtrip(tmp_path: Path) -> None:
         assert extracted.is_file()
 
 
+def _single_adapter_registry(tmp_path: Path, adapter_cls):
+    settings = _settings(tmp_path)
+    adapter = adapter_cls(settings)
+    registry = CapabilityRegistry(settings, adapters=[adapter])
+    registry.probe_all()
+    return settings, registry
+
+
 def test_real_imagemagick_heic_roundtrip(tmp_path: Path) -> None:
-    settings, registry = _real_registry(tmp_path)
+    from omnifile.adapters.imagemagick import ImageMagickAdapter
+
+    # Use only the ImageMagick adapter so an installed pillow-heif plugin
+    # cannot take over the route; this test covers the delegate path.
+    settings, registry = _single_adapter_registry(tmp_path, ImageMagickAdapter)
     _need("imagemagick", registry)
     formats = registry.probes()["imagemagick"].details.get("formats", [])
+    for codec in ("heic", "avif"):
+        if codec not in formats:
+            continue
+        source = make_png(tmp_path / "source.png")
+        encoded = tmp_path / f"out.{codec}"
+        with JobManager(settings, registry=registry) as manager:
+            result = manager.run_file(request(source, codec, encoded, allow_lossy=True))
+            assert result.status == JobStatus.SUCCEEDED, result.errors
+            assert result.adapter_id == "imagemagick"
+            png = tmp_path / f"back-{codec}.png"
+            result = manager.run_file(request(encoded, "png", png, allow_lossy=True))
+            assert result.status == JobStatus.SUCCEEDED, result.errors
+            assert result.adapter_id == "imagemagick"
+            assert png.read_bytes().startswith(b"\x89PNG")
+        if codec == "heic" and "heic" not in formats:
+            pytest.skip("ImageMagick has no HEIC delegate on this machine")
+
+
+def test_real_pillow_heif_roundtrip(tmp_path: Path) -> None:
+    if importlib.util.find_spec("pillow_heif") is None:
+        pytest.skip("pillow-heif is not installed")
+    from omnifile.adapters.image import ImageAdapter
+
+    settings, registry = _single_adapter_registry(tmp_path, ImageAdapter)
+    formats = registry.probes()["pillow"].details.get("formats", [])
     if "heic" not in formats:
-        pytest.skip("ImageMagick has no HEIC delegate on this machine")
+        pytest.skip("Pillow has no HEIF plugin on this machine")
     source = make_png(tmp_path / "source.png")
     heic = tmp_path / "out.heic"
     with JobManager(settings, registry=registry) as manager:
-        result = manager.run_file(request(source, "heic", heic))
+        result = manager.run_file(request(source, "heic", heic, allow_lossy=True))
         assert result.status == JobStatus.SUCCEEDED, result.errors
-        assert result.adapter_id == "imagemagick"
+        assert result.adapter_id == "pillow"
         png = tmp_path / "back.png"
-        result = manager.run_file(request(heic, "png", png))
+        result = manager.run_file(request(heic, "png", png, allow_lossy=True))
         assert result.status == JobStatus.SUCCEEDED, result.errors
-        assert result.adapter_id == "imagemagick"
+        assert result.adapter_id == "pillow"
         assert png.read_bytes().startswith(b"\x89PNG")
 
 

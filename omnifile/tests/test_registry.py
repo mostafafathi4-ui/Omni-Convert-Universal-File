@@ -56,7 +56,23 @@ def test_dedupe_and_status_invariants(registry: CapabilityRegistry) -> None:
                 capability.last_verified_version
                 == probes[capability.adapter_id].version
             )
-            assert capability.last_verified_at
+            # Probe time and test evidence are separate fields.
+            probe = probes[capability.adapter_id]
+            assert probe.probed_at
+            assert capability.last_probed_at == probe.probed_at
+            evidence = capability.test_evidence
+            assert evidence is not None
+            assert evidence.schema_version == 1
+            assert evidence.test_id == capability.test_id
+            assert evidence.tool_version == probe.version
+            assert evidence.test_os
+            assert evidence.python_version
+            if evidence.origin == "recorded":
+                assert capability.last_verified_at == evidence.recorded_at
+            else:
+                assert evidence.origin == "declared"
+                assert evidence.recorded_at is None
+                assert capability.last_verified_at is None
         if capability.status == CapabilityStatus.OPTIONAL:
             assert capability.verified is False
         if capability.status == CapabilityStatus.UNAVAILABLE:
@@ -309,6 +325,122 @@ def test_verified_capability_without_test_id_becomes_optional() -> None:
     capability = _all(registry, FormatId.PNG, FormatId.JPG)[0]
     assert capability.status == CapabilityStatus.OPTIONAL
     assert capability.verified is False
+
+
+def test_probe_time_does_not_claim_an_executed_test(
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("OMNIFILE_TEST_COMMIT", "abc1234")
+    from omnifile.adapters.base import Adapter, make_probe
+    from omnifile.models import Capability
+
+    class DeclaredAdapter(Adapter):
+        adapter_id = "declared"
+        display_name = "Declared"
+
+        def probe(self, *, timeout=None):
+            return make_probe(self.adapter_id, available=True, version="2.0")
+
+        def capabilities(self, probe):
+            return [
+                Capability(
+                    capability_id="declared:png:jpg:binary_conversion",
+                    source_format=FormatId.PNG,
+                    target_format=FormatId.JPG,
+                    adapter_id="declared",
+                    engine="Declared",
+                    operation_kind=OperationKind.BINARY_CONVERSION,
+                    lossiness=Lossiness.LOSSLESS,
+                    metadata_preservation=MetadataPreservation.PARTIAL,
+                    validation_level=ValidationLevel.MAGIC,
+                    verified=True,
+                    test_id="tests/test_registry.py::test_probe_time_does_not_claim_an_executed_test",
+                )
+            ]
+
+        def convert(self, request, step, ctx):  # pragma: no cover - not called
+            raise NotImplementedError
+
+        def validate(self, path, target, request):  # pragma: no cover
+            raise NotImplementedError
+
+    settings = Settings()
+    registry = CapabilityRegistry(settings, adapters=[DeclaredAdapter(settings)])
+    capability = registry.all_capabilities()[0]
+    probe = registry.probes()["declared"]
+    assert capability.status == CapabilityStatus.SUPPORTED
+    assert capability.last_probed_at == probe.probed_at
+    assert probe.probed_at is not None
+    # A positive probe and a declared test ID do not set test time.
+    assert capability.last_verified_at is None
+    evidence = capability.test_evidence
+    assert evidence is not None
+    assert evidence.schema_version == 1
+    assert evidence.origin == "declared"
+    assert evidence.recorded_at is None
+    assert evidence.test_commit == "abc1234"
+    assert evidence.tool_version == "2.0"
+    assert evidence.test_os
+    assert evidence.python_version
+
+
+def test_recorded_evidence_sets_verified_time() -> None:
+    from omnifile.adapters.base import Adapter, make_probe
+    from omnifile.models import Capability, CapabilityEvidence
+
+    recorded_at = "2026-12-29T10:00:00Z"
+
+    class RecordedAdapter(Adapter):
+        adapter_id = "recorded"
+        display_name = "Recorded"
+
+        def probe(self, *, timeout=None):
+            return make_probe(self.adapter_id, available=True, version="3.1")
+
+        def capabilities(self, probe):
+            return [
+                Capability(
+                    capability_id="recorded:png:jpg:binary_conversion",
+                    source_format=FormatId.PNG,
+                    target_format=FormatId.JPG,
+                    adapter_id="recorded",
+                    engine="Recorded",
+                    operation_kind=OperationKind.BINARY_CONVERSION,
+                    lossiness=Lossiness.LOSSLESS,
+                    metadata_preservation=MetadataPreservation.PARTIAL,
+                    validation_level=ValidationLevel.REOPEN,
+                    verified=True,
+                    test_id="tests/test_registry.py::test_recorded_evidence_sets_verified_time",
+                    test_evidence=CapabilityEvidence(
+                        test_id="tests/test_registry.py::test_recorded_evidence_sets_verified_time",
+                        origin="recorded",
+                        test_commit="def5678",
+                        test_os="Linux-6.8",
+                        python_version="3.12.3",
+                        tool_version="3.1",
+                        recorded_at=recorded_at,
+                    ),
+                )
+            ]
+
+        def convert(self, request, step, ctx):  # pragma: no cover - not called
+            raise NotImplementedError
+
+        def validate(self, path, target, request):  # pragma: no cover
+            raise NotImplementedError
+
+    settings = Settings()
+    registry = CapabilityRegistry(settings, adapters=[RecordedAdapter(settings)])
+    capability = registry.all_capabilities()[0]
+    evidence = capability.test_evidence
+    assert evidence is not None
+    assert evidence.origin == "recorded"
+    assert evidence.test_commit == "def5678"
+    assert evidence.test_os == "Linux-6.8"
+    assert evidence.python_version == "3.12.3"
+    assert evidence.recorded_at == recorded_at
+    assert capability.last_verified_at == recorded_at
+    assert capability.last_probed_at != recorded_at
 
 
 def test_capability_filters(registry: CapabilityRegistry) -> None:

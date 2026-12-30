@@ -105,6 +105,14 @@ ext=${{to%%:*}}
     return path
 
 
+LONG_TIMEOUT_RESOURCES = {
+    "timeout_seconds": 600.0,
+    "probe_timeout_seconds": 10.0,
+    "max_retries": 1,
+    "retry_backoff_seconds": 0.05,
+}
+
+
 def cli_env(tmp_path: Path, tool: Path, **overrides: object) -> tuple[Path, dict]:
     env = os.environ.copy()
     for key in list(env):
@@ -282,7 +290,7 @@ def test_simulation_cancel_running_job_from_second_process(tmp_path: Path) -> No
     log = tmp_path / "tool.log"
     started = tmp_path / "started"
     tool = fake_soffice(tmp_path, log=log, started=started, mode="hang")
-    config, env = cli_env(tmp_path, tool)
+    config, env = cli_env(tmp_path, tool, resources=LONG_TIMEOUT_RESOURCES)
     source = make_docx(tmp_path / "plan.docx")
     out = tmp_path / "out" / "plan.pdf"
     process = start_cli(
@@ -479,7 +487,9 @@ def test_simulation_resume_of_live_job_is_refused(tmp_path: Path) -> None:
     log = tmp_path / "tool.log"
     started = tmp_path / "started"
     tool = fake_soffice(tmp_path, log=log, started=started, mode="hang")
-    config, env = cli_env(tmp_path, tool)
+    # A long tool timeout keeps the job running while several slow CLI
+    # processes list, show, resume and cancel it on a loaded machine.
+    config, env = cli_env(tmp_path, tool, resources=LONG_TIMEOUT_RESOURCES)
     source = make_docx(tmp_path / "plan.docx")
     out = tmp_path / "out" / "plan.pdf"
     process = start_cli(

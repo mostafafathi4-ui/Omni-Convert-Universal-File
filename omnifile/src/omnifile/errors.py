@@ -95,6 +95,7 @@ class CancelledError(OmniFileError):
 class InterruptedError(OmniFileError):
     code = "INTERRUPTED"
     exit_code = 8
+    retryable = True
 
 
 class ValidationFailedError(OmniFileError):
@@ -144,4 +145,4 @@ class ConfigChangedError(OmniFileError):
 
 class ProtectedFileError(OmniFileError):
     code = "PROTECTED_FILE"
-    exit_code = 4
+    exit_code = 3

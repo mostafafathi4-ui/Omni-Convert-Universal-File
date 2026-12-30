@@ -205,6 +205,10 @@ def detect_format(path: str | Path) -> DetectionResult:
         content, note = FormatId.TAR, "tar ustar header"
     elif head.startswith(b"{\\rtf"):
         content, note = FormatId.RTF, "magic {\\rtf"
+    else:
+        # No binary magic matched: sniff the content as text.
+        has_bom = head.startswith((b"\xff\xfe", b"\xfe\xff"))
+        note = "plain text" if (has_bom or b"\x00" not in head) else "binary content"
 
     if content is None and (
         note in ("plain text", "binary content") or note == "OLE2 compound document"
