@@ -2,7 +2,9 @@
 
 Covers missing executables, invalid binaries, nonzero version exits, malformed
 or empty version output, PATH lookup with spaces/Unicode/leading dash in the
-folder name, and isolation of a failing optional adapter from other routes.
+folder name (Unicode folder tests are POSIX-only because the .cmd fake-tool
+launcher cannot resolve a non-ASCII path on Windows), and isolation of a
+failing optional adapter from other routes.
 Real child processes are used through the fake-tool launchers.
 """
 
@@ -152,8 +154,8 @@ raise SystemExit(0)
 """
 
 
-def test_tool_path_with_spaces_unicode_and_leading_dash(tmp_path: Path) -> None:
-    folder = tmp_path / "- ابزار ها with space"  # noqa: RUF001
+def test_tool_path_with_spaces_and_leading_dash(tmp_path: Path) -> None:
+    folder = tmp_path / "- tool folder with space"
     folder.mkdir()
     tool = python_tool(folder, "pandoc", PANDOC_VERSION_ONLY)
     settings = _settings(tmp_path, {"pandoc": str(tool)})
@@ -162,7 +164,45 @@ def test_tool_path_with_spaces_unicode_and_leading_dash(tmp_path: Path) -> None:
     assert probe.version == "pandoc 9.9 fake"
 
 
-def test_path_lookup_finds_tool_in_folder_with_spaces_and_unicode(
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason=(
+        "The .cmd fake-tool launcher cannot resolve a non-ASCII folder on "
+        "Windows; Unicode input paths are covered by test_security.py and runner tests"
+    ),
+)
+def test_tool_path_with_unicode_folder(tmp_path: Path) -> None:
+    folder = tmp_path / "ابزار ها"  # noqa: RUF001
+    folder.mkdir()
+    tool = python_tool(folder, "pandoc", PANDOC_VERSION_ONLY)
+    settings = _settings(tmp_path, {"pandoc": str(tool)})
+    probe = PandocAdapter(settings).probe()
+    assert probe.available is True
+    assert probe.version == "pandoc 9.9 fake"
+
+
+def test_path_lookup_finds_tool_in_folder_with_spaces(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "tool folder"
+    folder.mkdir()
+    python_tool(folder, "soffice", WEIRD_VERSION)
+    monkeypatch.setenv("PATH", str(folder))
+    settings = _settings(tmp_path, {})
+    probe = OfficeAdapter(settings).probe()
+    assert probe.available is True
+    assert probe.path is not None
+    assert str(folder) in probe.path
+
+
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason=(
+        "The .cmd fake-tool launcher cannot resolve a non-ASCII folder on "
+        "Windows; Unicode input paths are covered by test_security.py and runner tests"
+    ),
+)
+def test_path_lookup_finds_tool_in_unicode_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     folder = tmp_path / "ابزار ها"  # noqa: RUF001
