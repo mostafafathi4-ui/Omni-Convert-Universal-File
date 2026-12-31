@@ -307,8 +307,10 @@ The sixth pass closed 13 tasks: H05-T05, H06-T04, H08-T04, H11-T02, H11-T03,
 H12-T03, H13-T03, H13-T04, H18-T01, H19-T02, H19-T03, H19-T04, H19-T05.
 The seventh pass added edge tests and fixed the simulation hang race without
 changing task status; H19-T01 stays IN_PROGRESS with updated results.
-Remaining IN_PROGRESS (10): H03-T07, H04-T03, H04-T05,
-H05-T04, H06-T01, H07-T02, H07-T04, H08-T03, H14-T04, H19-T01.
+Remaining IN_PROGRESS (1): H14-T04 (coverage 95%/90% target not met;
+93.31% line / 86.31% branch on the Linux base lane). All other previously
+open tasks are now BLOCKED with evidence: H03-T07, H04-T03, H04-T05,
+H05-T04, H06-T01, H07-T02, H07-T04, H08-T03, H19-T01.
 BLOCKED (3): H03-T01, H03-T02 (Windows 10/11 desktop), H07-T05; FAILED (1):
 H03-T05 (Wine); NOT_APPLICABLE (1): H03-T06.
 Ledger counts: **80 PASSED, 10 IN_PROGRESS, 0 PENDING, 3 BLOCKED, 1 FAILED,

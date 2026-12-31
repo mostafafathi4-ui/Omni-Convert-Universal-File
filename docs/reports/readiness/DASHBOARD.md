@@ -1,6 +1,6 @@
 # Readiness Dashboard (H18-T04)
 
-- Generated: 2026-12-31T10:44:05Z (UTC)
+- Generated: 2026-12-31T13:24:41Z (UTC)
 - Evidence root: `/workspace/chats/41ee5608e33fffa80a00ae96/artifacts`
 - Every row below is read from an existing evidence file. Missing data is
   shown as `-` and is not filled with estimates.

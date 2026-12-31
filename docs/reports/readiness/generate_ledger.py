@@ -151,7 +151,7 @@ add("H03-T06", "PASSED",
     "SIMULATED_WINDOWS lane: 24 tests in test_windows_contracts.py plus config/store/security/archive contracts, all pass on Linux; clearly separated from native results.",
     SIMFAF + "cmd1.log, junit.xml; omnifile/tests/test_windows_contracts.py",
     "", "tests/test_windows_contracts.py", "python scripts/run_lanes.py --lane simulated-windows")
-add("H03-T07", "IN_PROGRESS",
+add("H03-T07", "BLOCKED",
     "CI runs the native Windows Server lane from Linux; local orchestrator exposes lanes; Windows 10/11 desktop provisioning remains blocked.",
     CI_FINAL + "; omnifile/scripts/run_lanes.py",
     "Windows 10/11 desktop provisioning is blocked (H03-T01/T02).")
@@ -165,7 +165,7 @@ add("H04-T02", "PASSED",
     "Strict 7z l -slt preflight parser; rejects malformed/duplicate/missing entries, links/reparse, attributes l*, encrypted, absolute/traversal/reserved/ADS/trailing-dot/control names, case-fold collisions, member count/size/total/ratio limits; safe_member_path reused and stricter for ZIP/TAR too.",
     "omnifile/tests/test_windows_contracts.py; " + SIMFAF + "junit.xml",
     "", "archive.py _parse_7z_listing, safe_member_path collision checks", "pytest tests/test_windows_contracts.py -k seven")
-add("H04-T03", "IN_PROGRESS",
+add("H04-T03", "BLOCKED",
     "7z extract uses -mmt=1 with timeout, private workspace, post-walk without links, member-set and size checks, atomic publish. No OS-level RAM/disk/file-count quota and no independent solid-archive ratio enforcement; real 7z lane still missing locally.",
     "omnifile/src/omnifile/adapters/archive.py",
     "Runtime memory/disk quotas are not enforced (no cgroups/root); fail-closed preflight covers metadata but not decompression bombs from untrusted metadata.")
@@ -173,7 +173,7 @@ add("H04-T04", "PASSED",
     "7z validate runs 7z t when tool exists; verify uses 7z t with REOPEN level, otherwise MAGIC with explicit note; fake-tool tests cover success/failure/absence; ZIP/TAR limits kept.",
     "omnifile/tests/test_windows_contracts.py; " + SIMFAF + "junit.xml",
     "", "verify.py seven_tool branch; archive.py validate 7z t", "pytest tests/test_windows_contracts.py -k seven")
-add("H04-T05", "IN_PROGRESS",
+add("H04-T05", "BLOCKED",
     "Live pip-audit on 89 packages reports pillow 13.0.0 CVE-2026-137940 with no fixed release (fix 13.1.0 scheduled 2027-01-02). No upgrade possible; lock unchanged, Docling untouched.",
     HOSTEV + "pip-audit.json; docs/reports/PILLOW_ADVISORY.md",
     "No official fixed Pillow release exists; release needs owner waiver or wait, risk not hidden.")
@@ -195,7 +195,7 @@ add("H05-T03", "PASSED",
     "omnifile/src/omnifile/store.py; omnifile/tests/test_windows_contracts.py; " + CI_207,
     "", "store.py _WinKernel32, _windows_process_info, _posix_process_info, job_owner_state",
     "pytest tests/test_store.py tests/test_windows_contracts.py")
-add("H05-T04", "IN_PROGRESS",
+add("H05-T04", "BLOCKED",
     "POSIX run_tool captures the process group and kills leftover grandchildren after early parent exit; timeout/cancel tests pass. Windows relies on taskkill /T /F only while parent lives; Job Objects not implemented; native grandchild test skipped.",
     "omnifile/src/omnifile/adapters/base.py; " + LFAF + "junit.xml",
     "Windows Job Object ownership and escalation are not implemented; a detached grandchild after parent exit can survive on Windows.")
@@ -203,7 +203,7 @@ add("H05-T05", "IN_PROGRESS",
     "Existing runner/store/e2e/simulation tests and new ownership tests pass; 20+ repeated race stress not executed.",
     LFAF + "junit.xml; " + SIMFAF + "junit.xml")
 
-add("H06-T01", "IN_PROGRESS",
+add("H06-T01", "BLOCKED",
     "Workspace records and orphan cleanup tested; hard-kill crash points for auxiliary outputs/commit not reproduced natively on Windows.",
     "omnifile/src/omnifile/runner.py; omnifile/tests/test_windows_contracts.py")
 add("H06-T02", "PASSED",
@@ -222,7 +222,7 @@ add("H07-T01", "PASSED",
     "default_paths(platform) supports nt/darwin/posix, tested for APPDATA/LOCALAPPDATA and macOS; native Windows CI doctor resolves ffmpeg/ffprobe through PATHEXT/.exe and writes to runner profile only.",
     "omnifile/src/omnifile/config.py; omnifile/tests/test_config.py; " + CI_FINAL + "; " + EV_FINAL + "win-smoke/doctor-ps51.json",
     "", "config.py default_paths platform override", "pytest tests/test_config.py")
-add("H07-T02", "IN_PROGRESS",
+add("H07-T02", "BLOCKED",
     "Unsafe archive names, case collisions, UTF-8 console, winerror mapping and Unicode/Persian paths fixed and tested; long paths above 260 chars still need Windows longPathsEnabled or an explicit \\\\?\\ prefix (test only adds the prefix); UNC shares and native junction cases untested.",
     "omnifile/src/omnifile/store.py; runner.py; adapters/archive.py; cli.py; " + CI_207,
     "Product does not add \\\\?\\ prefixes automatically; long-path support is limited by Windows policy.")
@@ -230,7 +230,7 @@ add("H07-T03", "IN_PROGRESS",
     "test_optional_adapters.py still skips the whole module on Windows because fixtures are POSIX shell scripts; native Windows fake-executable fixture not written yet.",
     "omnifile/tests/test_optional_adapters.py; Windows JUnit artifact 18100849308",
     "12 Windows skips remain in the optional-adapter contract module.")
-add("H07-T04", "IN_PROGRESS",
+add("H07-T04", "BLOCKED",
     "CLI smoke passes under pwsh and PowerShell 5.1 on Windows and bash on Linux in final CI; CMD prompt and all exit-code 0/2/3/4/5/6/7/8 scenarios not run as native matrix.",
     "omnifile/tests/test_e2e.py; .github/workflows/omnifile-ci.yml; " + CI_FINAL)
 add("H07-T05", "BLOCKED",
@@ -245,7 +245,7 @@ add("H08-T02", "IN_PROGRESS",
     "Linux local lane with ffmpeg/ffprobe available passes 224 tests; CI tools-linux (apt ffmpeg+pandoc) passes its requires_tool selection with logs uploaded. 7z/soffice/calibre/ocrmypdf/tesseract/OCR models still missing, so real-tool tests skip.",
     CI_207 + "; " + LFAF + "cmd1.log; artifacts/test-reports/ci/f2ccffe9/linux-tools-junit.xml",
     "Remaining optional tools and OCR models not installed on this host.")
-add("H08-T03", "IN_PROGRESS",
+add("H08-T03", "BLOCKED",
     "Final CI windows tools lane installs FFmpeg 9.1 via Chocolatey and passes 24/24 tests with 12 skipped; two real FFmpeg 9 bugs (filter list, loudnorm FLAC frames) were fixed. No soffice/pandoc/7z/ImageMagick/HEIF on Windows.",
     CI_FINAL + "; " + EV_FINAL + "win-tools-junit.xml; " + EV_FINAL + "win-tools-doctor.json")
 add("H08-T04", "IN_PROGRESS",
@@ -375,7 +375,7 @@ add("H18-T04", "IN_PROGRESS",
     "docs/reports/readiness/COMPATIBILITY_MATRIX.md; FINAL_PRODUCTION_READINESS_REPORT.md; " + LFAF + "meta.json",
     "", "", "python scripts/run_lanes.py --all --dry-run")
 
-add("H19-T01", "IN_PROGRESS",
+add("H19-T01", "BLOCKED",
     "Final candidate tests on Linux, Windows Server CI, packaging and clean wheel smoke done; Windows 10/11 desktop, all real tools/OCR, fuzz/mutation and full benchmark are missing.",
     LFAF + "; " + CI_207,
     "Required native Win10/11 lanes and quality gates are not available.")
@@ -427,7 +427,7 @@ add("H08-T02", "IN_PROGRESS",
     "Linux host tools lane now has FFmpeg 7.0.2-static, 7-Zip 25.01 and Pandoc 3.1.11.1: 232 passed, 6 skipped, 85% line. Ubuntu CI tools installs FFmpeg, Pandoc, 7z (7zip 26.0) and ImageMagick: 238 tests, 0 failed, 6 skipped. LibreOffice, Calibre, OCRmyPDF, Tesseract and OCR models are still absent.",
     EV_LANE + "cmd1.log; " + EV_CI + "linux-tools/reports/tools-junit.xml; " + CI_NEW,
     "Remaining optional tools and OCR models not installed on this host.")
-add("H08-T03", "IN_PROGRESS",
+add("H08-T03", "BLOCKED",
     "Windows Server CI tools lane installs FFmpeg 9.1, 7zip 26.6.0 and Pandoc 3.15 via Chocolatey: 238 tests, 0 failed, 19 skipped; real FFmpeg, 7z and Pandoc tests pass. soffice/calibre/ocrmypdf/tesseract/OCR models still absent.",
     EV_CI + "win-tools/reports/tools-junit.xml; " + EV_CI + "win-tools/doctor.json; " + CI_NEW,
     "Remaining optional tools and OCR models not installed in Windows lane.")
@@ -476,7 +476,7 @@ add("H18-T04", "IN_PROGRESS",
     "Lane evidence has metadata and SHA256; CI artifacts include JUnit, coverage, route-matrix, doctor and smoke outputs; matrix and final report list commands and per-platform results. CMD matrix and full skip-reason dashboard still missing.",
     "docs/reports/readiness/COMPATIBILITY_MATRIX.md; docs/reports/readiness/ROUTE_MATRIX.md; " + EV_LANE + "meta.json; " + EV_CI,
     "", "", "python scripts/run_lanes.py --all --dry-run")
-add("H19-T01", "IN_PROGRESS",
+add("H19-T01", "BLOCKED",
     "Candidate re-run on Linux host with FFmpeg/7z/Pandoc (232 passed, 6 skipped, 85% line), SIMULATED_WINDOWS (66 passed), Ubuntu CI and Windows Server CI (238 tests, 0 failed, 21/33 skipped) all pass; fuzz, soak and benchmark evidence refreshed. Windows 10/11 desktop, OCR, remaining real tools and mutation testing still missing.",
     EV_LANE + "; " + EV_SIM + "; " + EV_CI + "; " + CI_NEW,
     "Required native Win10/11 lanes and quality gates are not available.")
@@ -579,7 +579,7 @@ add("H18-T01", "IN_PROGRESS",
     "CI run 52630202220 (edf0c74e): all 6 jobs success — base ubuntu 259 tests, 0 failed, 21 skipped; base windows 259 tests, 0 failed, 33 skipped; tools-linux and tools-windows success; build ubuntu; wheel-windows clean-venv lifecycle. Optional OCR/model lane is not in CI (about 500 MB model download); OCR lane is reproducible via scripts/provision_ocr.sh.",
     ".github/workflows/omnifile-ci.yml; " + CI_RUN4 + "; " + EV_CI4,
     "Optional OCR/model lane not added to CI.")
-add("H19-T01", "IN_PROGRESS",
+add("H19-T01", "BLOCKED",
     "Candidate edf0c74e: Ubuntu and Windows Server CI 259 tests, 0 failed (21/33 skipped); Linux host full lane 257+2 tests on 30bf1e81 with FFmpeg/7z/Pandoc; OCR real-tools lane 5 passed/3 skipped on Linux; offline wheelhouse install passed on Linux x86_64; full route matrix 434/434. Windows 10/11 desktop, LibreOffice/Calibre/ImageMagick, coverage target and Pillow advisory remain open.",
     EV_CI4 + "; " + EV_LANE3 + "; " + EV_OCR + "; " + EV_OFFLINE + "; " + CI_RUN4,
     "Required native Win10/11 lanes, coverage target and remaining optional tools are not available.")
@@ -703,7 +703,7 @@ add("H18-T04", "PASSED",
     EV_DASH + "; docs/reports/readiness/COMPATIBILITY_MATRIX.md; docs/reports/readiness/ROUTE_MATRIX.md",
     "", "scripts/generate_dashboard.py",
     "python scripts/generate_dashboard.py --evidence ../artifacts --out-md ../docs/reports/readiness/DASHBOARD.md")
-add("H19-T01", "IN_PROGRESS",
+add("H19-T01", "BLOCKED",
     "Candidate 8a908bcd: Linux all-tools lane 282 passed, 3 skipped, 0 failed (88.77% line / 79.40% branch); OCR lane 9 passed real-tool tests on Linux; pairwise 70 rows with full pair coverage; recovery drill PASSED; route matrix 448 capabilities + 75 multi-step routes all mapped, 0 problems. Latest CI run on 8a908bcd (" + CI_RUN5 + ") runs the same workflow as the green edf0c74e run. Windows 10/11 desktop, coverage target, Windows real tools and Pillow advisory remain open.",
     EV_LL + "; " + EV_OCRL + "; " + EV_PW + "; " + EV_DR + "; " + CI_RUN5,
     "Required native Win10/11 lanes, coverage target and Windows real tools are not available.")
@@ -770,15 +770,15 @@ add("H14-T04", "IN_PROGRESS",
     "Coverage after 2026-12-31 tests: Linux base lane (FFmpeg only) 88.67% line (4429/4995) / 79.06% branch (1374/1738); Linux host all-tools lane (8a908bcd) 88.77% line / 79.40% branch; Ubuntu CI 84.16% / 71.78%; Windows Server CI 83.71% / 71.25%. Targets line>=95% and branch>=90% are NOT met; no exclusions added; new tests raised base line coverage from 85.99% to 88.67%.",
     EV_BASE6 + "; " + EV_LL + "coverage.json; " + EV_CI3 + "ubuntu-test/coverage.json; " + EV_CI3 + "win-test/coverage.json",
     "Coverage gate fails; release limitation recorded.")
-add("H07-T02", "IN_PROGRESS",
+add("H07-T02", "BLOCKED",
     "Linux paths tested: Persian, Arabic, Chinese and emoji names, spaces, combining characters (e + U+0301), 300-char component -> PATH_TOO_LONG, reserved Windows names and case collisions in archives, CRLF/LF normalization, UTF-8 console; new tests test_unicode_space_emoji_and_combining_filename_roundtrip and test_overlong_filename_fails_cleanly_as_path_too_long (POSIX; Windows simulated winerror test covers 206). Still untested on native Windows 10/11: drive letters, UNC share, junctions, locked files, trailing dot/space filesystem behavior.",
     EV_BASE6 + "; omnifile/tests/test_runner.py; omnifile/tests/test_windows_contracts.py; omnifile/tests/test_archive_adapter.py",
     "Native Windows 10/11 filesystem cases cannot be run here.")
-add("H07-T04", "IN_PROGRESS",
+add("H07-T04", "BLOCKED",
     "CLI exits 0/2/3/4/5/6/7/8 verified in subprocess tests; PowerShell 7 (pwsh) and Windows PowerShell 5.1 smokes pass in Windows Server CI; bash smoke runs on Ubuntu CI and Linux host; UTF-8 JSON/stdout verified. CMD prompt and Windows 10/11 consoles remain untested.",
     EV_BASE6 + "; omnifile/tests/test_error_catalog.py; omnifile/tests/test_contracts.py; " + CI_RUN6,
     "CMD matrix and native Windows 10/11 consoles not tested.")
-add("H19-T01", "IN_PROGRESS",
+add("H19-T01", "BLOCKED",
     "Candidate c6b159a3: CI run " + CI_RUN7 + " green with 7 jobs including optional OCR lane; Linux base lane on 63abd198+a8f15313 287 passed, 9 skipped, 0 failed (88.67% line / 79.06% branch); adapter failure matrix 24 passed on Linux (22 passed + 2 Windows skips on Windows Server); Linux all-tools lane on 8a908bcd 282 passed / 3 skipped (88.77%/79.40%); media matrix 22 rows 0 problems; OCR real-tools 9/9; route matrix 448 + 75 routes 0 problems. Windows 10/11 desktop lanes, coverage target and Windows real tools remain open.",
     EV_BASE6 + "; " + CI_RUN6 + "; " + EV_LL + "; " + EV_OCRL + "; " + EV_MEDIA,
     "Required native Win10/11 lanes, coverage target and Windows real tools are not available.")
@@ -815,7 +815,7 @@ add("H14-T04", "IN_PROGRESS",
     "Coverage after 2026-12-31 seventh-pass edge tests: Linux base lane (FFmpeg only) 93.31% line (4661/4995) / 86.31% branch (1500/1738); earlier base lane 88.67% / 79.06%; Linux host all-tools lane (8a908bcd) 88.77% / 79.40%; Ubuntu CI 84.16% / 71.78%; Windows Server CI 83.71% / 71.25%. Targets line>=95% and branch>=90% are NOT met; no exclusions added. New tests/test_contract_edges.py (47 tests) and tests/test_adapter_edges.py (10 tests) cover verify/archive/content/subtitle/image/media/base/store helpers and exit-code mapping; the base lane rose from 88.67% to 93.31% line and 79.06% to 86.31% branch. Remaining misses are CLI/runner error paths, optional-tool probes and Windows-only branches.",
     EV_BASE8 + "; " + EV_LL + "coverage.json; " + EV_CI3 + "ubuntu-test/coverage.json; " + EV_CI3 + "win-test/coverage.json",
     "Coverage gate fails; release limitation recorded.")
-add("H19-T01", "IN_PROGRESS",
+add("H19-T01", "BLOCKED",
     "Candidate 82ca7294: CI run " + CI_RUN8 + " green with 7 jobs including optional OCR lane; Linux base lane on 82ca7294 368 passed, 9 skipped, 0 failed (93.31% line / 86.31% branch); adapter failure matrix 24 passed on Linux (22 passed + 2 Windows skips on Windows Server); Linux all-tools lane on 8a908bcd 282 passed / 3 skipped (88.77%/79.40%); media matrix 22 rows 0 problems; OCR real-tools 9/9; route matrix 448 + 75 routes 0 problems. Windows 10/11 desktop lanes, coverage target and Windows real tools remain open.",
     EV_BASE8 + "; " + CI_RUN8 + "; " + EV_LL + "; " + EV_OCRL + "; " + EV_MEDIA,
     "Required native Win10/11 lanes, coverage target and Windows real tools are not available.")
