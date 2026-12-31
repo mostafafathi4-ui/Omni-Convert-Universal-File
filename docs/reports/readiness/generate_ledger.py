@@ -808,6 +808,34 @@ add("H11-T02", "PASSED",
     "omnifile/tests/test_image_adapter.py; omnifile/tests/test_verify.py; omnifile/tests/test_real_tools.py; docs/reports/IMAGE_QUALITY.md; artifacts/test-reports/local-tools/20261229-ocr/; " + EV_BASE6,
     "", "existing image tests + PSNR/SSIM and HEIC/AVIF evidence reviewed", "")
 
+EV_BASE8 = "artifacts/test-reports/local-tools/20261231-base12/junit.xml; artifacts/test-reports/local-tools/20261231-base12/coverage.json"
+CI_RUN8 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52947868526 (82ca7294, all 7 jobs success)"
+
+add("H14-T04", "IN_PROGRESS",
+    "Coverage after 2026-12-31 seventh-pass edge tests: Linux base lane (FFmpeg only) 93.31% line (4661/4995) / 86.31% branch (1500/1738); earlier base lane 88.67% / 79.06%; Linux host all-tools lane (8a908bcd) 88.77% / 79.40%; Ubuntu CI 84.16% / 71.78%; Windows Server CI 83.71% / 71.25%. Targets line>=95% and branch>=90% are NOT met; no exclusions added. New tests/test_contract_edges.py (47 tests) and tests/test_adapter_edges.py (10 tests) cover verify/archive/content/subtitle/image/media/base/store helpers and exit-code mapping; the base lane rose from 88.67% to 93.31% line and 79.06% to 86.31% branch. Remaining misses are CLI/runner error paths, optional-tool probes and Windows-only branches.",
+    EV_BASE8 + "; " + EV_LL + "coverage.json; " + EV_CI3 + "ubuntu-test/coverage.json; " + EV_CI3 + "win-test/coverage.json",
+    "Coverage gate fails; release limitation recorded.")
+add("H19-T01", "IN_PROGRESS",
+    "Candidate 82ca7294: CI run " + CI_RUN8 + " green with 7 jobs including optional OCR lane; Linux base lane on 82ca7294 368 passed, 9 skipped, 0 failed (93.31% line / 86.31% branch); adapter failure matrix 24 passed on Linux (22 passed + 2 Windows skips on Windows Server); Linux all-tools lane on 8a908bcd 282 passed / 3 skipped (88.77%/79.40%); media matrix 22 rows 0 problems; OCR real-tools 9/9; route matrix 448 + 75 routes 0 problems. Windows 10/11 desktop lanes, coverage target and Windows real tools remain open.",
+    EV_BASE8 + "; " + CI_RUN8 + "; " + EV_LL + "; " + EV_OCRL + "; " + EV_MEDIA,
+    "Required native Win10/11 lanes, coverage target and Windows real tools are not available.")
+add("H19-T02", "PASSED",
+    "Plan checkboxes and ledger regenerated from evidence; product README now states 368 passed / 9 skipped / 0 failed (93.31% line / 86.31% branch) on 82ca7294, the 448-capability route matrix, optional OCR CI lane and the latest CI runs; root Docling README untouched.",
+    "MASTER_PRODUCTION_READINESS_PLAN.md; docs/reports/readiness/TASK_LEDGER.jsonl; omnifile/README.md; " + CI_RUN8,
+    "", "README and plan refreshed for seventh pass", "")
+add("H19-T03", "PASSED",
+    "Readiness reports regenerated (H00..H19, DASHBOARD, RESUME, COMPATIBILITY_MATRIX, RELEASE_GATE, FINAL report) from seventh-pass evidence; earlier dated sections kept as history. DASHBOARD now includes base12 JUnit and coverage files.",
+    "docs/reports/readiness/H19.md; docs/reports/readiness/DASHBOARD.md; docs/reports/readiness/RESUME.md",
+    "", "generate_dashboard.py and generate_ledger.py rerun", "")
+add("H19-T04", "PASSED",
+    "FINAL_PRODUCTION_READINESS_REPORT.md, COMPATIBILITY_MATRIX.md, RELEASE_GATE.json and OPEN_TASK_CROSSWALK.md updated for seventh pass (candidate 82ca7294); every open limitation listed separately (Windows 10/11 G3/G4 BLOCKED, Wine FAILED, coverage 95%/90% not met at 93.31%/86.31%, Pillow advisory, human review P07-T04-S02, Windows tools, 7z quotas, Windows Job Objects); overall verdict NOT_READY.",
+    "FINAL_PRODUCTION_READINESS_REPORT.md; docs/reports/readiness/RELEASE_GATE.json; docs/reports/readiness/COMPATIBILITY_MATRIX.md; docs/reports/readiness/OPEN_TASK_CROSSWALK.md",
+    "", "final report and gate refreshed", "")
+add("H19-T05", "PASSED",
+    "Code commits 2f5b0433 (edge contract tests plus simulation hang fix) and 82ca7294 (portable Windows fake-tool launcher in the base helper test) pushed to chat branch and main; CI run " + CI_RUN8 + " has all 7 jobs success on 82ca7294 (the earlier run 52946230125 on 2f5b0433 failed only the Windows base/tools tests fixed in 82ca7294); docs/ledger follow-up commit synced to main; git diff --check clean; no secrets, VM images or large artifacts committed; no tag or release created.",
+    "docs/reports/readiness/RESUME.md; docs/reports/readiness/SECURITY_AUDIT.md; git log; " + CI_RUN8,
+    "", "", "git diff --check; git status --short; detect-secrets scan")
+
 
 def parse_plan() -> list[dict]:
     text = PLAN.read_text(encoding="utf-8")
@@ -985,7 +1013,8 @@ python docs/reports/readiness/generate_ledger.py
 
 ## Evidence locations
 
-- Linux full suite: `{EV_LANE}`
+- Linux full suite (latest base12): `{EV_BASE8}`
+- Linux full suite (earlier base): `{EV_LANE}`
 - SIMULATED_WINDOWS contracts: `{EV_SIM}`
 - Host probes / doctor / capabilities / pip-audit: `{HOSTEV}`
 - Tools doctor / host tools: `{EV_TOOLS}`
@@ -994,13 +1023,13 @@ python docs/reports/readiness/generate_ledger.py
 - Benchmark/profile: `{EV_BENCH}`
 - OCR lane and quality corpus: `{EV_OCR}`
 - Offline wheelhouse: `{EV_OFFLINE}`
-- CI runs: {CI_188}; {CI_207}; {CI_NEW}; {CI_RUN3}; {CI_RUN4}; {CI_RUN5}; {CI_RUN6}
+- CI runs: {CI_188}; {CI_207}; {CI_NEW}; {CI_RUN3}; {CI_RUN4}; {CI_RUN5}; {CI_RUN6}; {CI_RUN8}
 
 ## Open blockers
 
 1. Native Windows 10/11 desktop (G3/G4): no KVM/QEMU/ISO, Wine hangs under gVisor, no Windows PC. windows-latest is Windows Server and is not a substitute.
 2. Pillow CVE-2026-137940 has no fixed release (13.1.0 scheduled 2027-01-02).
-3. Coverage 88.77% line / 79.40% branch on Linux host all-tools lane and 88.67% / 79.06% on the 2026-12-31 base lane, 84.16% / 71.78% on Ubuntu CI and 83.71% / 71.25% on Windows Server CI is below the 95%/90% target; no exclusions were added.
+3. Coverage 93.31% line / 86.31% branch on the 2026-12-31 base lane (base12), 88.77% / 79.40% on Linux host all-tools lane, 84.16% / 71.78% on Ubuntu CI and 83.71% / 71.25% on Windows Server CI is below the 95%/90% target; no exclusions were added.
 4. LibreOffice, Calibre, ImageMagick/HEIF and pillow-heif are verified on the Linux host only; absent on Windows CI lanes. Windows offline wheelhouse is not tested; the OCR lane is now a Linux CI job and its corpus is synthetic.
 5. Windows Job Objects, 7z runtime RAM/disk quotas, native long-path/UNC/junction/locked-file/CMD tests are not implemented or verified.
 6. Human visual review of the real photo (P07-T04-S02) is still outstanding.

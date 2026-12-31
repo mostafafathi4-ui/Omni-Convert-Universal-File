@@ -1,13 +1,14 @@
 # OmniFile Engine — Final Production Readiness Report
 
-Date: 2026-12-31 (UTC), sixth readiness pass
+Date: 2026-12-31 (UTC), seventh readiness pass
 Plan: [MASTER_PRODUCTION_READINESS_PLAN.md](MASTER_PRODUCTION_READINESS_PLAN.md)
-Candidate commit: `c6b159a3` on `freebuff/41ee5608e33fffa80a00ae96`
-(baseline `2b758006`; code commits `63abd198`, `a8f15313`, `80149b0d`,
-`c6b159a3`).
+Candidate commit: `82ca7294` on `freebuff/41ee5608e33fffa80a00ae96`
+(synced to `main`; baseline `2b758006`; earlier code commits `63abd198`,
+`a8f15313`, `80149b0d`, `c6b159a3`; seventh-pass code commits `2f5b0433`,
+`82ca7294`).
 Repository: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File
-CI run for `c6b159a3`: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52911156734
-(branch; synced to main with the docs/ledger commit); earlier run
+CI run for `82ca7294`: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52947868526
+(branch; main run `52947916843`); earlier run `52911156734` on `c6b159a3`,
 `52907977078` / `52907997169` on `a8f15313`; see
 `.github/workflows/omnifile-ci.yml`; 7 CI jobs including the optional OCR
 lane.
@@ -15,15 +16,15 @@ lane.
 ## 1. Verdict
 
 **Overall: NOT_READY for general production release.** The Linux host base
-suite with FFmpeg passes **287 tests, 0 failed, 9 skipped** (`63abd198` +
-test fix `a8f15313`), the adapter failure matrix passes **24 tests** on Linux
-(22 passed + 2 Windows skips on Windows Server), the Linux host all-tools
-lane on `8a908bcd` passes **282 tests, 0 failed, 3 skipped**, and the new
-optional OCR job in CI passes its 3 real OCR tests. The optional tools (LibreOffice
+suite with FFmpeg on candidate `82ca7294` passes **368 tests, 0 failed,
+9 skipped**, the adapter failure matrix passes **24 tests** on Linux (22 passed
++ 2 Windows skips on Windows Server), the Linux host all-tools lane on
+`8a908bcd` passes **282 tests, 0 failed, 3 skipped**, and the optional OCR
+job in CI passes its 3 real OCR tests. The optional tools (LibreOffice
 26.2.7.3, Calibre 9.21.0, ImageMagick 7.1.2-31 with HEIC/AVIF, OCRmyPDF
 17.16.0, Tesseract 5.5.6) and `pillow-heif 1.9.0` (OCR venv only) are
 verified on Linux. Windows 10 and Windows 11 desktop gates (G3, G4) are
-**BLOCKED**. Coverage (88.67%/79.06% Linux base, 88.77%/79.40% Linux host
+**BLOCKED**. Coverage (93.31%/86.31% Linux base, 88.77%/79.40% Linux host
 all-tools, 84.16%/71.78% Ubuntu CI, 83.71%/71.25% Windows Server) is below
 95%/90%; Pillow CVE-2026-137940 has no fixed release; Windows Job Objects,
 7z runtime quotas, Windows real tools and the human photo review remain
@@ -31,13 +32,35 @@ open. See [RELEASE_GATE.json](docs/reports/readiness/RELEASE_GATE.json).
 
 | System | Status | Basis |
 | --- | --- | --- |
-| Linux host + Ubuntu CI | READY_WITH_LIMITATIONS | Host base lane (`63abd198`+`a8f15313`): 287 passed / 9 skipped / 0 failed, 88.67% line / 79.06% branch; host all-tools lane (`8a908bcd`): 282 passed / 3 skipped, 88.77%/79.40%; media matrix 22 routes 0 problems; pairwise 70 rows full coverage 0 problems; recovery drill PASSED; OCR lane 9/9 local and CI job success on `a8f15313`; route matrix 448 capabilities + 75 multi-step routes, 0 problems; Ubuntu CI base (`a8f15313`) success |
+| Linux host + Ubuntu CI | READY_WITH_LIMITATIONS | Host base lane (`82ca7294`): 368 passed / 9 skipped / 0 failed, 93.31% line / 86.31% branch; host all-tools lane (`8a908bcd`): 282 passed / 3 skipped, 88.77%/79.40%; media matrix 22 routes 0 problems; pairwise 70 rows full coverage 0 problems; recovery drill PASSED; OCR lane 9/9 local and CI job success on `82ca7294`; route matrix 448 capabilities + 75 multi-step routes, 0 problems; Ubuntu CI base (`82ca7294`) success |
 | Windows Server 2025 CI (`windows-latest`) | READY_WITH_LIMITATIONS | Base on `a8f15313` success (overlong-name test fix; 0 failed); tools-windows on `a8f15313` success; wheel-windows clean venv with Persian+space path, convert/batch/verify/report, sdist install and uninstall/reinstall passed. **Not Windows 10/11 desktop.** |
 | Windows 10 desktop (G3) | BLOCKED / UNVERIFIED | No native host; see section 8 |
 | Windows 11 desktop (G4) | BLOCKED / UNVERIFIED | No native host; see section 8 |
 | Wine lane | FAILED | `wineboot` hangs under gVisor; no Windows result claimed |
 
-## 2. Changes in the sixth pass (commits `63abd198`, `a8f15313`)
+## 2a. Changes in the seventh pass (commits `2f5b0433`, `82ca7294`)
+
+1. **Edge contract tests (H14-T04)** — new `omnifile/tests/test_contract_edges.py`
+   (47 tests) and `omnifile/tests/test_adapter_edges.py` (10 tests) cover
+   verification verdicts (ODF/EPUB/Kindle/RTF/7z/ImageMagick identify/archive
+   errors), 7z listing parser and extracted-tree security checks, ZIP/TAR
+   extraction warnings and limits, text encoding and JSON/CSV edge inputs,
+   content adapter validation verdicts and OCR backend options, subtitle/image/
+   media validation failures, base helper error paths and runner exit-code
+   mapping. Base lane coverage rose from 88.67% / 79.06% to **93.31% line
+   (4661/4995) / 86.31% branch (1500/1738)**; no exclusions added.
+2. **Simulation hang timing fix** — the fake LibreOffice `mode=hang` tool now
+   sleeps 60 s instead of 10 s. On a loaded host the 10 s sleep finished before
+   the second cancellation step, so `test_simulation_resume_of_live_job_is_refused`
+   and the cancel-from-second-process test could race. The new duration
+   removes the race; no assertion was weakened (10/10 simulation tests passed
+   in repeated runs).
+3. **Windows fake-tool launcher fix (`82ca7294`)** — the base helper test uses
+   `python_tool` for the PATH lookup, so the `probe-tool.cmd` launcher resolves
+   on Windows Server. First CI run on `2f5b0433` failed only the Windows base
+   and tools jobs on this test; `82ca7294` passes all 7 jobs.
+
+## 2b. Changes in the sixth pass (commits `63abd198`, `a8f15313`)
 
 1. **Media tolerance matrix (H11-T03)** — new `omnifile/scripts/media_quality.py`:
    22 real FFmpeg routes (WAV/MP3/FLAC/AAC/M4A/OGG/Opus, FLAC->WAV PCM byte
@@ -175,6 +198,7 @@ Earlier-pass work (OCR lane, category map, offline wheelhouse, mutation
 
 | Platform / lane | Tests | Passed | Failed | Skipped | Coverage | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| Linux host, base + FFmpeg (`82ca7294`, seventh pass) | 377 | 368 | 0 | 9 | 93.31% line (4661/4995) / 86.31% branch (1500/1738) | `artifacts/test-reports/local-tools/20261231-base12/` |
 | Linux host, base + FFmpeg (`63abd198` + `a8f15313`) | 296 | 287 | 0 | 9 | 88.67% line (4429/4995) / 79.06% branch (1374/1738) | `artifacts/test-reports/local-tools/20261231-base6/` |
 | Linux host, adapter failure matrix (`c6b159a3`) | 24 | 24 | 0 | 0 | — | `artifacts/test-reports/local-tools/20261231-adapter-failures/junit.xml` |
 | Linux host, FFmpeg media matrix (`63abd198`) | 22 routes | 22 | 0 | 0 | 0 problems | `artifacts/test-reports/local-tools/20261231-media/media-matrix.json` |
@@ -182,6 +206,7 @@ Earlier-pass work (OCR lane, category map, offline wheelhouse, mutation
 | Linux OCR real-tools lane (`8a908bcd`, OCR venv) | 9 | 9 | 0 | 0 | — | `artifacts/test-reports/local-tools/20261229-ocr/` |
 | Ubuntu CI optional OCR lane (`a8f15313`) | 3 | 3 | 0 | 0 | — | CI run 52907977078 / 52907997169, job `ocr-linux` |
 | Ubuntu CI base (`a8f15313`) | — | pass | 0 | — | see CI artifact | CI run 52907977078 / 52907997169 |
+| Windows Server CI base (`82ca7294`) | — | pass | 0 | — | see CI artifact; all 7 jobs pass | CI run 52947868526 / 52947916843 |
 | Windows Server CI base (`a8f15313` and `c6b159a3`) | — | pass | 0 | — | see CI artifact; adapter file 22 passed + 2 skipped on `c6b159a3` | CI runs 52907977078 / 52907997169 / 52911156734 |
 | Linux pairwise matrix (`8a908bcd`) | 70 rows | 26 succeeded | 43 expected + 1 blocked | — | pair coverage 100% | `artifacts/test-reports/local-tools/20261229-pairwise/pairwise.json` |
 | Ubuntu CI base (`edf0c74e`) | 259 | 238 | 0 | 21 | 84.16% line (4118/4893) / 71.78% branch (1226/1708) | `artifacts/test-reports/ci/edf0c74e/ubuntu-test/` |
@@ -222,7 +247,7 @@ tests, final **20/20 killed**. Evidence:
 
 ## 6. Open quality, security and performance items
 
-- Coverage below the 95% line / 90% branch target on every lane.
+- Coverage below the 95% line / 90% branch target on every lane: Linux base 93.31% / 86.31% on `82ca7294`; other lanes measured earlier.
 - Pillow CVE-2026-137940 has no fixed release; a waiver or a lock update after
   13.1.0 is required.
 - Windows 10/11 desktop, CMD matrix, native long-path/UNC/junction/locked-file
@@ -239,17 +264,17 @@ tests, final **20/20 killed**. Evidence:
 
 ## 7. CI and evidence
 
-- CI runs: `52911156734` for candidate `c6b159a3` (branch; main synced
-  with docs commit), `52907977078` (branch) and `52907997169` (main) for
-  `a8f15313`, OmniFile CI, 7 jobs including the optional OCR lane. Run
-  `52906850266` on `63abd198` passed 6 of 7 jobs and failed only the Windows
-  base test fixed in `a8f15313`; run `52910293205` on `80149b0d` passed 6 of
-  7 jobs and failed only the two Windows Unicode tool-folder tests fixed in
-  `c6b159a3`. Docs/ledger follow-up commit re-runs the same workflow.
+- CI runs: `52947868526` for candidate `82ca7294` (branch; main run
+  `52947916843`), OmniFile CI, all 7 jobs success including the optional OCR
+  lane. Earlier: `52911156734` on `c6b159a3`; `52907977078` / `52907997169` on
+  `a8f15313`; run `52946230125` on `2f5b0433` passed 5 of 7 jobs and failed
+  only the Windows base and tools jobs on the new base helper test, fixed in
+  `82ca7294`. Docs/ledger follow-up commit re-runs the same workflow.
 - Prior green run `52630202220` on `edf0c74e`: 6/6 jobs success; prior run
   `52616033069` on `30bf1e81`: 6/6 jobs success.
 - Raw local evidence (not committed): `artifacts/test-reports/`
-  - `local-tools/20261231-base6/` (full base suite + FFmpeg, coverage)
+  - `local-tools/20261231-base12/` (seventh-pass full base suite + FFmpeg, coverage)
+  - `local-tools/20261231-base6/` (sixth-pass full base suite + FFmpeg, coverage)
   - `local-tools/20261231-adapter-failures/junit.xml` (24 adapter tests)
   - `local-tools/20261231-media/media-matrix.json` (22-route media matrix)
   - `security/20261231/` (osv-scanner, pip-audit)
@@ -278,10 +303,11 @@ tests, final **20/20 killed**. Evidence:
 
 ## 8. Task status
 
-This pass closed 13 tasks: H05-T05, H06-T04, H08-T04, H11-T02, H11-T03,
+The sixth pass closed 13 tasks: H05-T05, H06-T04, H08-T04, H11-T02, H11-T03,
 H12-T03, H13-T03, H13-T04, H18-T01, H19-T02, H19-T03, H19-T04, H19-T05.
-H07-T04 and H19-T01 stay IN_PROGRESS with updated results. Earlier pass
-closed 19 tasks. Remaining IN_PROGRESS (10): H03-T07, H04-T03, H04-T05,
+The seventh pass added edge tests and fixed the simulation hang race without
+changing task status; H19-T01 stays IN_PROGRESS with updated results.
+Remaining IN_PROGRESS (10): H03-T07, H04-T03, H04-T05,
 H05-T04, H06-T01, H07-T02, H07-T04, H08-T03, H14-T04, H19-T01.
 BLOCKED (3): H03-T01, H03-T02 (Windows 10/11 desktop), H07-T05; FAILED (1):
 H03-T05 (Wine); NOT_APPLICABLE (1): H03-T06.
@@ -302,9 +328,10 @@ remain open.
 2. **Windows optional tools** — LibreOffice, Calibre, OCRmyPDF, Tesseract,
    ImageMagick HEIC/AVIF and `pillow-heif` are absent on Windows CI.
 3. **Pillow advisory** — no fixed release exists; lock unchanged.
-4. **Coverage target** — below 95%/90%: Linux base 88.67%/79.06%, Linux
+4. **Coverage target** — below 95%/90%: Linux base 93.31%/86.31% on
+   `82ca7294` (seven new edge-test files and the simulation fix); Linux
    all-tools 88.77%/79.40%, Ubuntu CI 84.16%/71.78%, Windows Server
-   83.71%/71.25%.
+   83.71%/71.25% from earlier runs.
 5. **Human visual review P07-T04-S02** — outstanding; the agent cannot sign it.
 6. **Windows Server CI base test failures from this pass** — on `63abd198`
    one base test failed because Windows Server enables long paths; fixed in

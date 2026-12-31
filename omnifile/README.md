@@ -248,20 +248,20 @@ uv run --no-sync pip-audit
 uv run --no-sync python ../artifacts/bench/run_benchmark.py
 ```
 
-Snapshot result (2026-12-31): base lane on Linux with FFmpeg on `PATH`:
-**287 passed, 9 skipped, 0 failed** in 946 s, **88.67% line (4429/4995) /
-79.06% branch (1374/1738)**; the 9 skips are the optional real tools and OCR
-model tests. Host all-tools lane (2026-12-29/30, commit `8a908bcd`): **282
-passed, 3 skipped, 0 failed**, **88.77% line / 79.40% branch**; OCR lane real
--tool tests **9 passed, 0 skipped**. Media tolerance matrix: 22 real FFmpeg
-routes, 0 problems (`../docs/reports/MEDIA_QUALITY.md`). Pairwise matrix: 70
-rows, full pair coverage, 0 problems. Route matrix: 448 capabilities + 75
-multi-step routes, 0 problems. CI run `52656738855` (commit `8a908bcd`) passed
-6/6 jobs; an optional OCR/model job is added to the workflow and its first run
-result is in `../docs/reports/readiness/RESUME.md`. Ruff format/lint and ty are
-clean. Windows 10/11 desktop, LibreOffice/Calibre on Windows, coverage 95%/90%
-and a Pillow advisory fix are still open. The readiness ledger and limits are
-in `../FINAL_PRODUCTION_READINESS_REPORT.md` and
+Snapshot result (2026-12-31, commit `82ca7294`): base lane on Linux with
+FFmpeg on `PATH`: **368 passed, 9 skipped, 0 failed**, **93.31% line
+(4661/4995) / 86.31% branch (1500/1738)**; the 9 skips are the optional real
+tools and OCR model tests. Host all-tools lane (2026-12-29/30, commit
+`8a908bcd`): **282 passed, 3 skipped, 0 failed**, **88.77% line / 79.40%
+branch**; OCR lane real-tool tests **9 passed, 0 skipped**. Media tolerance
+matrix: 22 real FFmpeg routes, 0 problems (`../docs/reports/MEDIA_QUALITY.md`).
+Pairwise matrix: 70 rows, full pair coverage, 0 problems. Route matrix: 448
+capabilities + 75 multi-step routes, 0 problems. OmniFile CI run `52947868526`
+(commit `82ca7294`, branch and main) passed all 7 jobs including the optional
+OCR/model job. Ruff format/lint and ty are clean. Windows 10/11 desktop,
+LibreOffice/Calibre on Windows, coverage 95%/90% and a Pillow advisory fix are
+still open. The readiness ledger and limits are in
+`../FINAL_PRODUCTION_READINESS_REPORT.md` and
 `../docs/reports/readiness/` (see `DASHBOARD.md` and `PAIRWISE_MATRIX.md`).
 Benchmark and regression guard: see `docs/reports/BENCHMARK.md` and
 `docs/reports/REGRESSION_GUARD.md`.

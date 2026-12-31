@@ -1,6 +1,6 @@
 # Readiness Dashboard (H18-T04)
 
-- Generated: 2026-12-31T05:57:08Z (UTC)
+- Generated: 2026-12-31T10:44:05Z (UTC)
 - Evidence root: `/workspace/chats/41ee5608e33fffa80a00ae96/artifacts`
 - Every row below is read from an existing evidence file. Missing data is
   shown as `-` and is not filled with estimates.
@@ -38,7 +38,11 @@
 | `test-reports/local-tools/20261229-office/real-tools-junit.xml` | 8 | 7 | 1 | 0 | 0 | 169.07 | - | - |
 | `test-reports/local-tools/20261231-adapter-failures/junit.xml` | 24 | 24 | 0 | 0 | 0 | 5.39 | - | - |
 | `test-reports/local-tools/20261231-base/junit.xml` | 294 | 283 | 2 | 0 | 9 | 1078.86 | 88.55% (4423/4995) | 79.0% (1373/1738) |
+| `test-reports/local-tools/20261231-base11/junit.xml` | 377 | 368 | 0 | 0 | 9 | 987.54 | 93.37% (4664/4995) | 86.48% (1503/1738) |
+| `test-reports/local-tools/20261231-base12/junit.xml` | 377 | 368 | 0 | 0 | 9 | 909.9 | 93.31% (4661/4995) | 86.31% (1500/1738) |
 | `test-reports/local-tools/20261231-base6/junit.xml` | 296 | 287 | 0 | 0 | 9 | 945.79 | 88.67% (4429/4995) | 79.06% (1374/1738) |
+| `test-reports/local-tools/20261231-base8/junit.xml` | 367 | 358 | 0 | 0 | 9 | 1014.38 | 91.41% (4566/4995) | 83.72% (1455/1738) |
+| `test-reports/local-tools/20261231-base9/junit.xml` | 377 | 367 | 1 | 0 | 9 | 1020.34 | 93.31% (4661/4995) | 86.31% (1500/1738) |
 | `test-reports/ocr/20261229/category-junit.xml` | 21 | 21 | 0 | 0 | 0 | 1.2 | - | - |
 | `test-reports/ocr/20261229/content-ocr-junit.xml` | 32 | 32 | 0 | 0 | 0 | 22.41 | - | - |
 | `test-reports/ocr/20261229/real-tools-junit.xml` | 8 | 5 | 0 | 0 | 3 | 77.31 | - | - |
@@ -62,7 +66,11 @@ targets are NOT met; each number below is the measured value.
 | `test-reports/ffbbb817/linux-x86_64/linux-base/20261229T083301Z/coverage.json` | 87.57% | 4277/4884 | 77.02% | 1314/1706 |
 | `test-reports/local-tools/20261229-alltools/coverage.json` | 88.77% | 4434/4995 | 79.4% | 1380/1738 |
 | `test-reports/local-tools/20261231-base/coverage.json` | 88.55% | 4423/4995 | 79.0% | 1373/1738 |
+| `test-reports/local-tools/20261231-base11/coverage.json` | 93.37% | 4664/4995 | 86.48% | 1503/1738 |
+| `test-reports/local-tools/20261231-base12/coverage.json` | 93.31% | 4661/4995 | 86.31% | 1500/1738 |
 | `test-reports/local-tools/20261231-base6/coverage.json` | 88.67% | 4429/4995 | 79.06% | 1374/1738 |
+| `test-reports/local-tools/20261231-base8/coverage.json` | 91.41% | 4566/4995 | 83.72% | 1455/1738 |
+| `test-reports/local-tools/20261231-base9/coverage.json` | 93.31% | 4661/4995 | 86.31% | 1500/1738 |
 
 ## Tool versions (doctor --json)
 
