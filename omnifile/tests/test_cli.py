@@ -507,3 +507,260 @@ def test_unexpected_cli_error_is_reported_without_traceback(cli, capsys) -> None
     assert "INTERNAL_ERROR" in err
     assert "Traceback" not in err
     assert "Traceback" not in out_text
+
+
+def test_cli_fallback_prints_and_error_details(cli, capsys, monkeypatch) -> None:
+    from omnifile import cli as cli_module
+    from omnifile.config import Settings
+    from omnifile.errors import UsageError
+    from omnifile.models import ConversionResult, ErrorInfo, FormatId, JobStatus
+    from omnifile.runner import BatchSummary
+
+    # Default artifacts directory when the setting is empty.
+    assert cli_module._artifacts_dir(Settings()).name == "artifacts"
+
+    # Doctor output with missing package metadata and failed disk query.
+    def missing_version(name):
+        raise cli_module.metadata.PackageNotFoundError(name)
+
+    def broken_disk(path):
+        raise OSError("disk query failed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(cli_module.metadata, "version", missing_version)
+        patch.setattr(cli_module.shutil, "disk_usage", broken_disk)
+        code, out_text, _ = cli("doctor", capsys=capsys)
+    assert code == 0
+    assert "Docling: not installed" in out_text
+    assert "Disk free: 0.0 GiB" in out_text
+
+    # A file whose format cannot be detected is a usage error.
+    unknown = write(cli.tmp / "mystery.bin", bytes(range(256)) * 4)
+    code, _, err = cli("capabilities", str(unknown), capsys=capsys)
+    assert code == 2
+    assert "Cannot detect format" in err
+
+    # No capability matches the filter.
+    code, payload, _ = cli.json(
+        capsys, "capabilities", "--source", "zip", "--target", "mp3", "--json"
+    )
+    assert code == 0 and payload["capabilities"] == []
+    code, out_text, _ = cli("capabilities", "--source", "zip", "--target", "mp3", capsys=capsys)
+    assert code == 0
+    assert "No capabilities match." in out_text
+
+    # Inspect with an unknown format and non-JSON output.
+    code, out_text, _ = cli("inspect", str(unknown), capsys=capsys)
+    assert code == 0
+    assert "Format: unknown" in out_text
+    assert "no usable target" in out_text
+
+    # Inspect text output with targets and the capability note.
+    md = make_md(cli.tmp / "note.md")
+    code, out_text, _ = cli("inspect", str(md), capsys=capsys)
+    assert code == 0
+    assert "TARGET" in out_text
+    code, out_text, _ = cli(
+        "capabilities", "--source", "png", "--target", "bmp", capsys=capsys
+    )
+    assert code == 0 and "unavailable = required tool is missing" in out_text
+
+    # Duplicate targets from several adapters are shown once.
+    from types import SimpleNamespace
+
+    from omnifile.models import CapabilityStatus, Lossiness, OperationKind
+
+    def dup_caps(*, source=None, target=None):
+        def cap(adapter):
+            return SimpleNamespace(
+                source_format=FormatId.PNG,
+                target_format=FormatId.BMP,
+                operation_kind=OperationKind.BINARY_CONVERSION,
+                adapter_id=adapter,
+                lossiness=Lossiness.LOSSLESS,
+                status=CapabilityStatus.SUPPORTED,
+                verified=True,
+            )
+
+        return [cap("pillow"), cap("other")]
+
+    fake_registry = SimpleNamespace(capabilities_for=dup_caps, probes=lambda: {})
+    with monkeypatch.context() as patch:
+        patch.setattr(cli_module, "_registry", lambda settings: fake_registry)
+        code, out_text, _ = cli("inspect", str(make_png(cli.tmp / "dup.png")), capsys=capsys)
+    assert code == 0
+    assert out_text.count("pillow") == 1
+
+    # Convert non-JSON prints detection warnings.
+    png_as_docx = make_png(cli.tmp / "fake.docx")
+    code, out_text, _ = cli(
+        "convert",
+        str(png_as_docx),
+        "--to",
+        "bmp",
+        "-o",
+        str(cli.tmp / "fake.bmp"),
+        capsys=capsys,
+    )
+    assert code == 0
+    assert "WARNING [FORMAT_MISMATCH]" in out_text
+
+    # Batch exit code and text printer branches.
+    assert cli_module._batch_exit_code(
+        SimpleNamespace(status=JobStatus.CANCELLED)
+    ) == 7
+    assert cli_module._batch_exit_code(
+        SimpleNamespace(status=JobStatus.FAILED)
+    ) == 4
+    with_error = ConversionResult(
+        job_id="j",
+        status=JobStatus.FAILED,
+        errors=[ErrorInfo(code="INVALID_INPUT", message="missing input")],
+    )
+    empty = ConversionResult(job_id="j", status=JobStatus.FAILED)
+    summary = BatchSummary(
+        job_id="j",
+        status=JobStatus.FAILED,
+        total=2,
+        failed=2,
+        items=[with_error, empty],
+    )
+    cli_module._print_batch(summary, False)
+    text = capsys.readouterr().out
+    assert "error: missing input" in text
+
+    # Jobs list with an empty store and jobs show text output.
+    fresh = cli.tmp / "fresh.sqlite"
+    from omnifile.cli import main as cli_main
+
+    config = cli.tmp / "fresh-config.json"
+    write(config, json.dumps({"storage": {"db_path": str(fresh)}}))
+    code = cli_main(["--config", str(config), "jobs", "list"])
+    out_text = capsys.readouterr().out
+    assert code == 0 and "No jobs." in out_text
+
+    source = make_png(cli.tmp / "photo.png")
+    code, payload, _ = cli.json(
+        capsys,
+        "convert",
+        str(source),
+        "--to",
+        "bmp",
+        "-o",
+        str(cli.tmp / "photo.bmp"),
+        "--json",
+    )
+    assert code == 0
+    job_id = payload["job_id"]
+    code, out_text, _ = cli("jobs", "show", job_id, capsys=capsys)
+    assert code == 0
+    assert "SEQ" in out_text and job_id in out_text
+
+    code, payload, _ = cli.json(capsys, "jobs", "cancel", job_id, "--json")
+    assert code == 4
+    assert payload == {"job_id": job_id, "cancel_requested": False}
+
+    # Report without a report file shows the store state.
+    report = cli.tmp / "artifacts" / "reports" / f"{job_id}.json"
+    assert report.is_file()
+    report.unlink()
+    code, out_text, _ = cli("report", job_id, capsys=capsys)
+    assert code == 0
+    assert "No report file on disk" in out_text
+    code, payload, _ = cli.json(capsys, "report", job_id, "--json")
+    assert code == 0
+    assert payload["job"]["id"] == job_id
+
+    # Batch report text output shows the manifest path.
+    batch_out = cli.tmp / "batch-print-out"
+    batch_in = cli.tmp / "batch-print-in"
+    batch_in.mkdir()
+    make_png(batch_in / "x.png")
+    code, payload, _ = cli.json(
+        capsys,
+        "batch",
+        str(batch_in),
+        "--to",
+        "bmp",
+        "--output-dir",
+        str(batch_out),
+        "--json",
+    )
+    assert code == 0
+    batch_job = payload["job_id"]
+    code, out_text, _ = cli("report", batch_job, capsys=capsys)
+    assert code == 0
+    assert "Manifest:" in out_text
+
+    # Resume of a batch job prints the batch summary.
+    (batch_out / "x.bmp").unlink()
+    code, out_text, _ = cli("jobs", "resume", batch_job, capsys=capsys)
+    assert code == 0
+    assert "Items: total=1 succeeded=1" in out_text
+    assert "Manifest:" in out_text
+
+    # Resume prints a single result with outputs and a batch summary.
+    out_file = cli.tmp / "photo.bmp"
+    out_file.unlink()
+    code, out_text, _ = cli("jobs", "resume", job_id, capsys=capsys)
+    assert code == 0
+    assert "Output:" in out_text and "Report:" in out_text
+
+    # Verify text output prints the failure reason.
+    bad = write(cli.tmp / "bad.png", b"not an image")
+    code, out_text, _ = cli("verify", str(bad), capsys=capsys)
+    assert code == 5
+    assert "Passed: False" in out_text
+    assert "Error:" in out_text
+
+    # Unknown jobs action is a usage error.
+    import argparse
+
+    from omnifile.config import Settings as _Settings
+
+    with pytest.raises(UsageError):
+        cli_module.cmd_jobs(
+            argparse.Namespace(jobs_action="bogus", json=False), _Settings()
+        )
+
+    # Error details of a usage error print in non-JSON mode.
+    def usage_with_details(args, settings):
+        raise UsageError("bad thing", details={"key": "value"})
+
+    with monkeypatch.context() as patch:
+        patch.setattr(cli_module, "cmd_verify", usage_with_details)
+        code, out_text, err = cli("verify", str(source), capsys=capsys)
+    assert code == 2
+    assert "ERROR [USAGE_ERROR]: bad thing" in err
+    assert '"key": "value"' in err
+
+    # Console with no reconfigure method is skipped.
+    class NoReconfigure:
+        def write(self, data):
+            return len(data)
+
+        def flush(self):
+            pass
+
+    with monkeypatch.context() as patch:
+        patch.setattr(cli_module.sys, "stdout", NoReconfigure())
+        patch.setattr(cli_module.sys, "stderr", NoReconfigure())
+        cli_module._use_utf8_console()
+
+    # SIGTERM handler: skipped without SIGTERM, and the handler interrupts.
+    with monkeypatch.context() as patch:
+        patch.setattr(cli_module.threading, "current_thread", lambda: "not-main")
+        assert cli_module._install_sigterm_handler() is None
+
+    with monkeypatch.context() as patch:
+        patch.setattr(cli_module, "signal", SimpleNamespace())
+        assert cli_module._install_sigterm_handler() is None
+
+    previous = cli_module._install_sigterm_handler()
+    try:
+        handler = cli_module.signal.getsignal(cli_module.signal.SIGTERM)
+        with pytest.raises(KeyboardInterrupt):
+            handler(None, None)
+    finally:
+        if previous is not None:
+            cli_module.signal.signal(cli_module.signal.SIGTERM, previous)
