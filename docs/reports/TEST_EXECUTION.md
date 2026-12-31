@@ -1,5 +1,38 @@
 # Test Plan and Execution (2026-12-28)
 
+## Current status (2026-12-31)
+
+This section replaces the numbers in the older passes below. Raw evidence is
+under `artifacts/test-reports/local-tools/` (local only) and the readiness
+ledger (`docs/reports/readiness/TASK_LEDGER.jsonl`).
+
+- Linux host all-tools lane (2026-12-29, commit `8a908bcd`): **282 passed,
+  0 failed, 3 skipped** in 1202.65 s; coverage **88.77% line (4434/4995) /
+  79.40% branch (1380/1738)**; skips are `pillow-heif` and two
+  `OMNIFILE_REAL_OCR=1` model tests that belong to the separate OCR lane.
+- OCR lane (`/tmp/omni-ocr-venv`, `OMNIFILE_REAL_OCR=1`): **9 passed, 0 skipped**.
+- Pairwise matrix: 70 rows (14 routes x 5 variants x 5 policies), full pair
+  coverage, 0 problems. Route matrix: 448 capabilities + 75 multi-step routes
+  mapped to passing tests, 0 problems. Recovery drill: PASSED.
+- 2026-12-31 additions (base lane, FFmpeg on `PATH`): workflow E2E, nested batch
+  cancel/resume, config-change resume refusal, crash between publish and store
+  commit, CLI output-corruption rebuild, SQLite v1->v3 migration, Unicode/
+  emoji/combining filename roundtrip, overlong-name `PATH_TOO_LONG`, real
+  FFmpeg codec/decode/duration tolerance test, verify media/7z/XML/RTF/text
+  tests, and `scripts/media_quality.py` (22 real FFmpeg routes, 0 problems).
+  Latest base run numbers are in `docs/reports/readiness/DASHBOARD.md` and the
+  ledger.
+- CI: `OmniFile CI` run `52656738855` on `8a908bcd` passed 6/6 jobs (base
+  Ubuntu/Windows Server, tools Ubuntu/Windows Server, build, wheel-windows);
+  docs commit `48f95b29` runs `52657855111` (branch) and `52657861830` (main)
+  also passed 6/6. An optional OCR lane job is added to the workflow on
+  2026-12-31 (Linux, Torch + Docling OCR models, OCRmyPDF + Tesseract).
+- Still open: native Windows 10/11 desktop, PowerShell 5.1 on Windows 10/11,
+  CMD matrix, coverage 95%/90% target, Windows real tools beyond
+  FFmpeg/7z/Pandoc, Windows Job Objects, 7z runtime quotas, human photo review.
+
+The historical sections below keep their original dates and numbers.
+
 Scope: the OmniFile Engine product layer (`omnifile/`) on Linux x86_64,
 Python 3.12.3, CPU only, one worker. This pass adds subprocess E2E tests and
 fault-injection simulation tests, then runs every test type that is possible

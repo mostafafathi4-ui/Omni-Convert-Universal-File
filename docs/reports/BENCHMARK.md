@@ -1,5 +1,15 @@
 # Benchmark Baseline (PHASE-14)
 
+## Current status (2026-12-31)
+
+The latest guarded run is `artifacts/bench/after-2026-12-29b.json` compared with
+`baseline.json`; two sub-second FFmpeg startup cases (`wav_to_mp3`,
+`mp4_to_mkv`) exceeded the 10% time threshold on the shared VM while direct
+FFmpeg startup itself took 0.45 s, and `pdf_text_to_md` keeps the known one-time
+Docling import (4.75 s of 5.04 s total). No source change in this pass targets
+speed; no speedup is claimed. The 2026-12-26 baseline text below is kept as
+history.
+
 - Date: 2026-12-26
 - Environment: Linux container (gvisor), Python 3.12.3, CPU only, single worker.
 - Script: `artifacts/bench/run_benchmark.py` (sequential, one conversion per

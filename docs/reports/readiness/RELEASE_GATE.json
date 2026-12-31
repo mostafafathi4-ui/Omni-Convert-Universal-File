@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T01:45:00Z",
-  "candidate_commit": "8a908bcd",
+  "updated_at": "2026-12-31T06:05:00Z",
+  "candidate_commit": "c6b159a3",
   "candidate_branch": "freebuff/41ee5608e33fffa80a00ae96",
   "baseline_commit": "2b758006",
   "overall_status": "NOT_READY",
-  "summary": "Linux host all-tools lane on 8a908bcd passes 282 tests, 0 failed, 3 skipped (88.77% line / 79.40% branch); OCR lane 9/9 real-tool tests pass; pairwise matrix 70 rows with full pair coverage and 0 problems; recovery drill PASSED; route matrix 448 capabilities + 75 multi-step routes mapped to passing tests, 0 problems. Real LibreOffice 26.2.7.3, Calibre 9.21.0, ImageMagick 7.1.2-31 (HEIC/AVIF), OCRmyPDF 17.16.0 and Tesseract 5.5.6 are verified on the Linux host only. Windows Server CI remains green on edf0c74e; Windows 10/11 desktop, coverage targets, Windows real tools, 7z runtime quotas, Windows Job Objects and a Pillow advisory fix remain open. Release is not approved.",
+  "summary": "Linux host base lane on 63abd198+a8f15313 passes 287 tests, 0 failed, 9 skipped (88.67% line / 79.06% branch); adapter failure matrix on c6b159a3 passes 24 tests on Linux (22 passed + 2 Windows skips on Windows Server); Linux host all-tools lane on 8a908bcd passes 282 tests, 0 failed, 3 skipped (88.77% / 79.40%); FFmpeg media tolerance matrix 22 routes, 0 problems; OSV-Scanner and pip-audit on the unchanged lock report only pillow 13.0.0 GHSA-rr9w-vmjp-9cg9 (no fixed release on 2026-12-31); CycloneDX 1.5 and SPDX 2.3 SBOM generated (90 packages); optional OCR lane passes as a Linux CI job. CI run 52911156734 on c6b159a3 covers 7 jobs. Windows 10/11 desktop gates, 95%/90% coverage, Windows real tools, 7z runtime quotas, Windows Job Objects and the Pillow advisory remain open. Release is not approved.",
   "gates": {
     "G1_Architecture": {
       "status": "PASSED",
@@ -19,14 +19,15 @@
     "G2_Linux": {
       "status": "PASSED_WITH_LIMITS",
       "evidence": [
+        "artifacts/test-reports/local-tools/20261231-base6/",
+        "artifacts/test-reports/local-tools/20261231-media/media-matrix.json",
         "artifacts/test-reports/local-tools/20261229-alltools/",
         "artifacts/test-reports/local-tools/20261229-ocr/",
         "artifacts/test-reports/local-tools/20261229-pairwise/pairwise.json",
         "artifacts/test-reports/local-tools/recovery-drill/recovery.json",
-        "artifacts/test-reports/ci/edf0c74e/ubuntu-test/",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52656738855"
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52907977078"
       ],
-      "notes": "Linux host all-tools lane: 282 tests, 0 failed, 3 skipped, 88.77% line / 79.40% branch; OCR real-tools 9 passed/0 skipped; pairwise 70 rows full pair coverage 0 problems; recovery drill PASSED (SIGKILL/SIGTERM resume, Persian+space path); route matrix 448 capabilities + 75 multi-step routes, 0 problems. Ubuntu CI base on edf0c74e: 238 passed, 0 failed, 21 skipped, 84.16%/71.78%. Only the Ubuntu family was tested; Fedora/Debian/RHEL matrix was not run."
+      "notes": "Linux host base lane on 63abd198+a8f15313: 287 passed, 0 failed, 9 skipped, 88.67% line / 79.06% branch; host all-tools lane 8a908bcd: 282 passed, 0 failed, 3 skipped, 88.77%/79.40%; media matrix 22 real FFmpeg routes, 0 problems; OCR real-tools lane 9/9 local and optional OCR CI job passes on a8f15313; pairwise 70 rows full pair coverage 0 problems; recovery drill PASSED; route matrix 448 capabilities + 75 multi-step routes, 0 problems. Ubuntu CI base on a8f15313 and c6b159a3 passes; adapter failure matrix 24 Linux tests pass. Only the Ubuntu family was tested; Fedora/Debian/RHEL matrix was not run."
     },
     "G3_Windows_10": {
       "status": "BLOCKED",
@@ -52,9 +53,17 @@
         "artifacts/test-reports/local-tools/recovery-drill/recovery.json",
         "artifacts/test-reports/ci/edf0c74e/win-test/reports/junit.xml",
         "artifacts/test-reports/ci/30bf1e81/linux-tools/reports/route-matrix.json",
-        "artifacts/test-reports/ci/30bf1e81/win-tools/reports/route-matrix.json"
+        "artifacts/test-reports/ci/30bf1e81/win-tools/reports/route-matrix.json",
+        "artifacts/test-reports/local-tools/20261231-base6/junit.xml",
+        "artifacts/test-reports/local-tools/20261231-media/media-matrix.json",
+        "omnifile/tests/test_e2e.py",
+        "omnifile/tests/test_fault_injection.py",
+        "omnifile/tests/test_store.py",
+        "omnifile/tests/test_verify.py",
+        "artifacts/test-reports/local-tools/20261231-adapter-failures/junit.xml",
+        "omnifile/tests/test_adapter_failures.py"
       ],
-      "notes": "Linux all-tools lane: 282 passed, 0 failed, 3 skipped; route matrix 448 capabilities + 75 multi-step routes mapped to passing tests, 0 problems; pairwise 70 rows, 26 succeeded, 43 expected policy/input failures, 1 blocked, 0 problems; recovery drill PASSED; error catalog exit-code matrix 0/2/3/4/5/6/7/8 verified; CLI/API equivalence byte-identical. Windows Server CI on edf0c74e: 238/226 passed, 0 failed, 21/33 skipped. Windows 10/11 desktop evidence is still absent."
+      "notes": "Linux base lane 287 passed / 9 skipped / 0 failed incl. E2E capabilities->inspect->convert->verify->report, nested batch cancel->resume, crash between publish and store commit, CONFIG_CHANGED resume refusal, SQLite v1->v3 migration, Unicode/emoji/combining and overlong names; media matrix 22 routes 0 problems; all-tools lane 282 passed / 3 skipped; route matrix 448 capabilities + 75 routes 0 problems; pairwise 70 rows 0 problems; recovery drill PASSED; error catalog exit-code matrix 0/2/3/4/5/6/7/8 verified; CLI/API equivalence byte-identical. adapter failure matrix 24 Linux tests (22 passed + 2 Windows skips) on c6b159a3; Windows Server 2025 base passes on c6b159a3; Windows 10/11 desktop evidence is still absent."
     },
     "G6_Safety": {
       "status": "PARTIAL",
@@ -67,9 +76,11 @@
         "artifacts/test-reports/security/20261229/detect-secrets.json",
         "omnifile/tests/test_fault_injection.py",
         "omnifile/tests/test_error_catalog.py",
-        "omnifile/tests/test_concurrency.py"
+        "omnifile/tests/test_concurrency.py",
+        "artifacts/test-reports/security/20261231/osv-scanner.json",
+        "artifacts/test-reports/security/20261231/pip-audit.json"
       ],
-      "notes": "Bandit: 0 high, 5 medium reviewed false positives (placeholders-only SQL, stdlib ElementTree with XXE test), 6 low documented. detect-secrets: 0 findings in product paths. pip-audit: base and OCR venvs each only pillow CVE-2026-137940, no fixed release; OCR venv setuptools advisories cleared. Fault injection (ENOSPC report/manifest, DB lock/corrupt DB, SIGTERM, resume input change), claim race, dead-owner recovery, PID reuse and foreign-host owner tested. Runtime memory/disk quotas for 7z and Windows Job Objects not implemented."
+      "notes": "Bandit: 0 high, 5 medium reviewed false positives (placeholders-only SQL, stdlib ElementTree with XXE test), 6 low documented. detect-secrets: 0 findings in product paths. pip-audit (base venv) and OSV-Scanner 2.8.1 on uv.lock (91 packages): only pillow 13.0.0 CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9, no fixed release on 2026-12-31 (13.1.0 scheduled 2027-01-02); OCR venv advisories cleared. Fault injection (ENOSPC report/manifest, DB lock/corrupt DB, SIGTERM, resume input change), claim race, dead-owner recovery, PID reuse and foreign-host owner tested. Runtime memory/disk quotas for 7z and Windows Job Objects not implemented."
     },
     "G7_Quality": {
       "status": "FAILED",
@@ -82,9 +93,10 @@
         "docs/reports/readiness/MUTATION.md",
         "docs/reports/readiness/OCR_LANE.md",
         "docs/reports/readiness/TEST_CATEGORY_MAP.md",
-        "docs/reports/readiness/DASHBOARD.md"
+        "docs/reports/readiness/DASHBOARD.md",
+        "artifacts/test-reports/local-tools/20261231-base6/coverage.json"
       ],
-      "notes": "Coverage: Linux all-tools 88.77% line / 79.40% branch, Ubuntu CI 84.16% / 71.78%, Windows Server 83.71% / 71.25%; targets 95%/90% not met. Atheris fuzzing (4 targets, bounded, 0 crashes); targeted mutation check 20/20 killed; category coverage map with metamorphic and order tests; pairwise matrix 70 rows. OCR quality measured only on a synthetic printed corpus: eng/fas Docling CER 0.034/0.020, fas OCRmyPDF 0.429, ara about 0.65 with tessdata_fast; no handwriting/low-quality/table claims. Human photo review outstanding."
+      "notes": "Coverage: Linux base 88.67% line / 79.06% branch (4429/4995, 1374/1738), Linux all-tools 88.77% / 79.40%, Ubuntu CI 84.16% / 71.78%, Windows Server 83.71% / 71.25%; targets 95%/90% not met. Atheris fuzzing (4 targets, bounded, 0 crashes); targeted mutation check 20/20 killed; category coverage map with metamorphic and order tests; pairwise matrix 70 rows; media tolerance matrix 22 routes 0 problems. OCR quality measured only on a synthetic printed corpus: eng/fas Docling CER 0.034/0.020, fas OCRmyPDF 0.429, ara about 0.65 with tessdata_fast; no handwriting/low-quality/table claims. Human photo review outstanding."
     },
     "G8_Reliability": {
       "status": "PARTIAL",
@@ -114,11 +126,12 @@
       "status": "PARTIAL",
       "evidence": [
         "omnifile/scripts/run_lanes.py",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52656738855",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52630202220",
-        "artifacts/test-reports/ci/edf0c74e/"
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52911156734",
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52907977078",
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52907997169",
+        ".github/workflows/omnifile-ci.yml"
       ],
-      "notes": "Local orchestrator records metadata/SHA256 and never counts BLOCKED as success; CI run 52630202220 (edf0c74e) has 6/6 jobs success: base ubuntu/windows (259 tests, 0 failed), tools-linux/tools-windows, build ubuntu, wheel-windows. CI run 52656738855 runs the same workflow on 8a908bcd. Optional OCR/model lane is not in CI; its evidence is local Linux only."
+      "notes": "CI run 52911156734 on c6b159a3 (synced to main with docs commit) and runs 52907977078/52907997169 on a8f15313 run the same workflow with 7 jobs: base Ubuntu/Windows Server, tools Ubuntu/Windows Server, optional OCR lane (Ubuntu, 3 real OCR tests), build Ubuntu, wheel-windows. Runs 52906850266 (63abd198) and 52910293205 (80149b0d) passed 6/7 jobs; Windows base failures were test-harness issues fixed in a8f15313 and c6b159a3. Local orchestrator records metadata/SHA256 and never counts BLOCKED as success. Only the Ubuntu family was tested; OCR lane is Linux-only."
     },
     "G11_Governance": {
       "status": "PARTIAL",
@@ -126,9 +139,11 @@
         "THIRD_PARTY_NOTICES.md",
         "docs/oss/SBOM.md",
         "artifacts/sbom/packages.json",
-        "docs/reports/readiness/PROVISION_MANIFEST.md"
+        "docs/reports/readiness/PROVISION_MANIFEST.md",
+        "artifacts/sbom/omnifile-engine-0.1.0.cdx.json",
+        "artifacts/sbom/omnifile-engine-0.1.0.spdx.json"
       ],
-      "notes": "No secrets or VM images committed; SBOM unchanged (lock unchanged); security audit and provision manifest refreshed; product-path secret scan clean. Open Pillow advisory needs an owner waiver or fixed release. Human review outstanding. No tags or releases created."
+      "notes": "No secrets or VM images committed; lock unchanged and SBOM extended with CycloneDX 1.5 and SPDX 2.3 files (90 packages) generated from packages.json; security audit and provision manifest refreshed; product-path secret scan clean. Open Pillow advisory needs an owner waiver or fixed release. Human review outstanding. No tags or releases created."
     }
   },
   "os_status": {
@@ -141,13 +156,15 @@
   "open_limitations": [
     "Windows 10/11 desktop not verified (G3/G4).",
     "pillow 13.0.0 CVE-2026-137940 has no fixed release yet (waiver needed).",
-    "Coverage below 95% line / 90% branch target on all lanes (Linux all-tools 88.77%/79.40%).",
+    "Coverage below 95% line / 90% branch target on all lanes (Linux base 88.67%/79.06%, Linux all-tools 88.77%/79.40%, Ubuntu CI 84.16%/71.78%, Windows Server 83.71%/71.25%).",
     "Mutation check covers 20 selected critical mutants only, not full codebase.",
     "Windows offline wheelhouse not tested; Linux x86_64 offline wheelhouse passed.",
     "LibreOffice, Calibre, ImageMagick HEIC/AVIF, OCRmyPDF, Tesseract, pillow-heif and OCR models are verified on the Linux host only; absent on Windows CI lanes.",
-    "Windows 10/11 native long-path/UNC/junction/locked-file verification missing; CMD prompt not tested.",
+    "Windows 10/11 native long-path/UNC/junction/locked-file verification missing; CMD prompt not tested. Windows Server CI enables long paths, so the real 300-char component test is POSIX-only; the fake-tool .cmd launcher cannot resolve non-ASCII folders, so 2 Unicode tool-folder tests skip on Windows while Unicode input paths remain covered.",
     "Windows Job Objects not implemented for child process tree ownership; runtime memory/disk quotas for 7z not enforced.",
     "Benchmark shows environmental slowdowns vs Dec 26 baseline; no performance claim.",
-    "Human visual review P07-T04-S02 outstanding; OCR quality is measured only on a synthetic printed single-page corpus."
+    "Human visual review P07-T04-S02 outstanding; OCR quality is measured only on a synthetic printed single-page corpus.",
+    "Benchmark re-run shows environmental slowdowns vs Dec 26 baseline; no speedup is claimed.",
+    "OCR quality corpus is synthetic single-page printed text; optional OCR lane is Linux-only CI job."
   ]
 }

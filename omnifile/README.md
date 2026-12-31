@@ -118,11 +118,12 @@ passing test (0 problems).
 ## Important limits
 
 - **Windows 10/11 desktop is not verified.** GitHub `windows-latest`
-  (Windows Server 2025) ran the full suite (257 tests in the tools lane, 19
-  skipped: 13 POSIX signal-simulation tests, 4 missing real tools, 2 OCR
-  model tests) on `edf0c74e`, FFmpeg/7z/Pandoc real tool tests, route matrix and PowerShell
-  5.1/pwsh smoke in `omnifile-ci.yml`; that is not Windows 10/11 desktop
-  evidence. Long paths above 260 characters still need Windows policy or a
+  (Windows Server 2025) runs the base suite, the tools lane (FFmpeg/7z/Pandoc
+  real tool tests and route matrix), the wheel lifecycle job and PowerShell
+  5.1/pwsh smoke in `omnifile-ci.yml` (CI run `52656738855` on `8a908bcd`,
+  6/6 jobs success); that is Windows Server CI, not Windows 10/11 desktop
+  evidence. The POSIX-only simulation tests and the OCR model tests skip on
+  Windows. Long paths above 260 characters still need Windows policy or a
   `\\?\` prefix. Optional-adapter contract tests and fake 7z tests now run
   on Windows.
 - **Scanned PDF / OCR** needs the optional OCR lane. The native PDF profile
@@ -247,22 +248,21 @@ uv run --no-sync pip-audit
 uv run --no-sync python ../artifacts/bench/run_benchmark.py
 ```
 
-Snapshot result (2026-12-30, Linux host with all tools above plus the OCR
-venv): full suite **282 passed, 3 skipped, 0 failed** in 1202 s,
-**88.77% line (4434/4995) / 79.40% branch (1380/1738)**, Ruff format/lint and
-ty clean. The 3 skips need `pillow-heif` or the `OMNIFILE_REAL_OCR=1` OCR
-models, which live only in the separate OCR lane. OCR lane real-tool tests:
-**9 passed, 0 skipped**. Pairwise matrix: 70 rows (14 routes x 5 variants x 5
-policies), full pair coverage, 0 problems. Latest CI run
-(`52630202220`, commit `edf0c74e`) passes all 6 jobs: Ubuntu CI `base` 238
-passed / 21 skipped (84.16% line), Ubuntu `tools-linux` 257 tests 0 failed / 6
-skipped, route matrix 434/434; Windows Server 2025 `base` 226 passed / 33
-skipped (83.71% line), `tools-windows` 257 tests 0 failed / 19 skipped, route
-matrix 434/434; build and `wheel-windows` pass. Windows 10/11 desktop,
-LibreOffice/Calibre on Windows, coverage 95%/90% and a Pillow advisory fix are
-still open. The readiness ledger and limits are in
-`../FINAL_PRODUCTION_READINESS_REPORT.md` and `../docs/reports/readiness/`
-(see `DASHBOARD.md` and `PAIRWISE_MATRIX.md`).
+Snapshot result (2026-12-31): base lane on Linux with FFmpeg on `PATH`:
+**287 passed, 9 skipped, 0 failed** in 946 s, **88.67% line (4429/4995) /
+79.06% branch (1374/1738)**; the 9 skips are the optional real tools and OCR
+model tests. Host all-tools lane (2026-12-29/30, commit `8a908bcd`): **282
+passed, 3 skipped, 0 failed**, **88.77% line / 79.40% branch**; OCR lane real
+-tool tests **9 passed, 0 skipped**. Media tolerance matrix: 22 real FFmpeg
+routes, 0 problems (`../docs/reports/MEDIA_QUALITY.md`). Pairwise matrix: 70
+rows, full pair coverage, 0 problems. Route matrix: 448 capabilities + 75
+multi-step routes, 0 problems. CI run `52656738855` (commit `8a908bcd`) passed
+6/6 jobs; an optional OCR/model job is added to the workflow and its first run
+result is in `../docs/reports/readiness/RESUME.md`. Ruff format/lint and ty are
+clean. Windows 10/11 desktop, LibreOffice/Calibre on Windows, coverage 95%/90%
+and a Pillow advisory fix are still open. The readiness ledger and limits are
+in `../FINAL_PRODUCTION_READINESS_REPORT.md` and
+`../docs/reports/readiness/` (see `DASHBOARD.md` and `PAIRWISE_MATRIX.md`).
 Benchmark and regression guard: see `docs/reports/BENCHMARK.md` and
 `docs/reports/REGRESSION_GUARD.md`.
 Run `python ../artifacts/bench/compare_benchmark.py ../artifacts/bench/baseline.json

@@ -1,6 +1,6 @@
 # Readiness Dashboard (H18-T04)
 
-- Generated: 2026-12-30T01:38:41Z (UTC)
+- Generated: 2026-12-31T05:57:08Z (UTC)
 - Evidence root: `/workspace/chats/41ee5608e33fffa80a00ae96/artifacts`
 - Every row below is read from an existing evidence file. Missing data is
   shown as `-` and is not filled with estimates.
@@ -36,6 +36,9 @@
 | `test-reports/local-tools/20261229-alltools/junit.xml` | 285 | 282 | 0 | 0 | 3 | 1202.16 | 88.77% (4434/4995) | 79.4% (1380/1738) |
 | `test-reports/local-tools/20261229-ocr/real-tools-junit.xml` | 9 | 9 | 0 | 0 | 0 | 193.68 | - | - |
 | `test-reports/local-tools/20261229-office/real-tools-junit.xml` | 8 | 7 | 1 | 0 | 0 | 169.07 | - | - |
+| `test-reports/local-tools/20261231-adapter-failures/junit.xml` | 24 | 24 | 0 | 0 | 0 | 5.39 | - | - |
+| `test-reports/local-tools/20261231-base/junit.xml` | 294 | 283 | 2 | 0 | 9 | 1078.86 | 88.55% (4423/4995) | 79.0% (1373/1738) |
+| `test-reports/local-tools/20261231-base6/junit.xml` | 296 | 287 | 0 | 0 | 9 | 945.79 | 88.67% (4429/4995) | 79.06% (1374/1738) |
 | `test-reports/ocr/20261229/category-junit.xml` | 21 | 21 | 0 | 0 | 0 | 1.2 | - | - |
 | `test-reports/ocr/20261229/content-ocr-junit.xml` | 32 | 32 | 0 | 0 | 0 | 22.41 | - | - |
 | `test-reports/ocr/20261229/real-tools-junit.xml` | 8 | 5 | 0 | 0 | 3 | 77.31 | - | - |
@@ -58,6 +61,8 @@ targets are NOT met; each number below is the measured value.
 | `test-reports/faf04012/linux-x86_64/linux-base/20261229T004030Z/coverage.json` | 87.1% | 4226/4852 | 76.18% | 1286/1688 |
 | `test-reports/ffbbb817/linux-x86_64/linux-base/20261229T083301Z/coverage.json` | 87.57% | 4277/4884 | 77.02% | 1314/1706 |
 | `test-reports/local-tools/20261229-alltools/coverage.json` | 88.77% | 4434/4995 | 79.4% | 1380/1738 |
+| `test-reports/local-tools/20261231-base/coverage.json` | 88.55% | 4423/4995 | 79.0% | 1373/1738 |
+| `test-reports/local-tools/20261231-base6/coverage.json` | 88.67% | 4429/4995 | 79.06% | 1374/1738 |
 
 ## Tool versions (doctor --json)
 
@@ -280,26 +285,6 @@ targets are NOT met; each number below is the measured value.
 | ffmpeg | True | 9.1-essentials_build-www.gyan.dev | C:\ProgramData\chocolatey\bin\ffmpeg.EXE |
 | ocrmypdf | False | - | - |
 | imagemagick | False | Version: ImageMagick 7.1.2-25 Q16-HDRI x64 04a04ea:20260604 https://imagemagick. | C:\Program Files\ImageMagick-7.1.2-Q16-HDRI\magick.EXE |
-
-### `test-reports/ci/edf0c74e/dist/smoke/doctor.json`
-
-- Platform: Linux-7.0.0-1024-azure-x86_64-with-glibc2.43
-- Python: 3.12.16; OmniFile: 0.1.0; Docling: 2.159.2
-- Capability counts: {"disabled": 0, "optional": 138, "supported": 135, "unavailable": 161}
-
-| Adapter | Available | Version | Path |
-| --- | --- | --- | --- |
-| docling | True | 2.159.2 | - |
-| pillow | True | 13.0.0 | - |
-| pysubs2 | True | 1.9.1 | - |
-| archive | True | stdlib | /usr/bin/7z |
-| textdata | True | 3.12.16 | - |
-| libreoffice | False | - | - |
-| pandoc | False | - | - |
-| calibre | False | - | - |
-| ffmpeg | False | - | - |
-| ocrmypdf | False | - | - |
-| imagemagick | False | - | - |
 
 ### `test-reports/ci/edf0c74e/dist-windows/smoke/doctor.json`
 

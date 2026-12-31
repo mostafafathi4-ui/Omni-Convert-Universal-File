@@ -80,3 +80,27 @@ Static analysis: zero high/critical. Secret scan of product paths: clean.
 Open advisory: Pillow CVE-2026-137940 has no fixed release, so H13-T03 stays
 **IN_PROGRESS** with a documented fix plan. No unresolved high/critical static
 finding exists.
+
+## 2026-12-31 refresh (OSV-Scanner and SBOM formats)
+
+Source files in `omnifile/src` did not change since the fourth pass, so the
+Bandit 1.9.4 result above still applies to the same code.
+
+| Tool | Version | Scope | Result | Raw evidence |
+| --- | --- | --- | --- | --- |
+| OSV-Scanner | 2.8.1 (linux_amd64, `/tmp`) | `omnifile/uv.lock` (91 packages) | 1 advisory: pillow 13.0.0 `GHSA-rr9w-vmjp-9cg9` / `CVE-2026-137940`; 0 other advisories | `artifacts/test-reports/security/20261231/osv-scanner.json` |
+| pip-audit | 2.10.1 | current `omnifile/.venv` (base lane, 89 locked + dev) | 1 advisory: pillow 13.0.0 `CVE-2026-137940`, no fix version listed | `artifacts/test-reports/security/20261231/pip-audit.json` |
+| PyPI release check | JSON API | `pillow` | latest release still `13.0.0`; fixed 13.1.0 not published on 2026-12-31 | `https://pypi.org/pypi/pillow/json` |
+| SBOM generator | `omnifile/scripts/generate_sbom.py` | `artifacts/sbom/packages.json` (90 dists) | CycloneDX 1.5 (90 components) and SPDX 2.3 (90 packages) written | `artifacts/sbom/omnifile-engine-0.1.0.cdx.json`, `artifacts/sbom/omnifile-engine-0.1.0.spdx.json` |
+| Ruff (S rules) | 0.17.2 | `src`, `tests`, `scripts` | clean | `.venv/bin/ruff check src tests scripts` |
+
+OSV-Scanner confirms the same single Pillow advisory as pip-audit. No optional
+OCR or model package is in `uv.lock`; the OCR lane pins
+(`omnifile/requirements-ocr.txt`) and external tool versions/licenses are
+inventoried in `docs/reports/readiness/PROVISION_MANIFEST.md`. Trivy is not
+applicable: the product does not ship a container image. Gitleaks and Semgrep
+were not installed; detect-secrets and Ruff S rules cover those checks.
+
+The SBOM source (`packages.json`) is still the 2026-12-29 snapshot over the
+same 91-package lock (90 distributions plus host-only `atheris`), so the
+CycloneDX and SPDX files match the lock.

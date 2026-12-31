@@ -1,5 +1,17 @@
 # Image Quality Report (PHASE-07, P07-T04-S02)
 
+## Current status (2026-12-31)
+
+- PSNR/SSIM guards on the synthetic high-frequency pattern still pass on both
+  the JPEG (Pillow) and AVIF paths (`tests/test_image_adapter.py`).
+- Real ImageMagick 7.1.2-31 HEIC/AVIF roundtrip and `pillow-heif` 1.9.0 HEIC
+  roundtrip pass on the Linux host; HEIC/AVIF without a codec falls back to
+  ImageMagick `identify -regard-warnings` or a MAGIC check with an explicit
+  `magic only` note (`tests/test_verify.py`).
+- `P07-T04-S02` stays `[!]`: no human reviewed a real photo sample, and no
+  Windows 10/11 HEIC/AVIF evidence exists. The 2026-12-27 text below is kept
+  as history.
+
 Lossy image routes are measured with PSNR and global SSIM on a synthetic
 high-frequency RGB pattern (96x96, three channels, 0-255 range). The sample is
 generated in `omnifile/tests/test_image_adapter.py`; it contains no third-party

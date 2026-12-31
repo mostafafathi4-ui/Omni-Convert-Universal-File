@@ -51,6 +51,19 @@ Results with the patched wheel in the OmniFile test environment:
 - The environment was restored with `uv sync --frozen` (lock stays at Pillow
   `13.0.0`).
 
+## Re-check 2026-12-31
+
+- PyPI JSON API: latest `pillow` release is still `13.0.0`. Fixed release
+  `13.1.0` is not published yet.
+- `pip-audit` 2.10.1 on the locked base venv: only `pillow 13.0.0`
+  `CVE-2026-137940`, no fix version listed
+  (`artifacts/test-reports/security/20261231/pip-audit.json`).
+- `OSV-Scanner` 2.8.1 on `omnifile/uv.lock` (91 packages): only `pillow 13.0.0`
+  `GHSA-rr9w-vmjp-9cg9`
+  (`artifacts/test-reports/security/20261231/osv-scanner.json`).
+- Decision unchanged: lock stays at `13.0.0`; the owner must accept the low
+  exposure or wait for the fixed release.
+
 ## Decision and next step
 
 - The product lock stays at Pillow `13.0.0` (PyPI latest, no fixed release).

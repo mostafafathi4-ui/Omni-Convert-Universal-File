@@ -1,10 +1,22 @@
 # Acceptance Matrix (snapshot)
 
-Generated from the live Capability Registry on this machine (Linux container, Python 3.12.3).
-Run `omnifile capabilities --json` to get the current matrix on any machine.
-A capability is **supported** only when its adapter probe is available and its automated tests exist and pass.
-External tools that are absent on the snapshot machine are listed as **unavailable** and are not supported there.
-Validation is the level implemented by the adapter `validate()` method and stored in `Capability.validation_level`.
+Generated from the live Capability Registry on 2026-12-31 (Linux x86_64 host,
+Python 3.12.3) **without optional external tools** on `PATH` except FFmpeg
+7.0.2-static. Run `omnifile capabilities --json` to get the current matrix on
+any machine.
+
+A capability is **supported** only when its adapter probe is available and its
+automated tests exist and pass. External tools that are absent on the snapshot
+machine are listed as **unavailable** and are not supported there.
+Validation is the level implemented by the adapter `validate()` method and
+stored in `Capability.validation_level`.
+
+Counts on this base snapshot: optional=128, supported=242, unavailable=54 (11 adapters).
+With all optional host tools installed, the same code reports 448 capabilities
+(242 supported / 206 optional / 0 unavailable). The full all-tools matrix,
+multi-step routes and recorded test evidence are in
+`docs/reports/readiness/ROUTE_MATRIX.md` and the pairwise matrix in
+`docs/reports/readiness/PAIRWISE_MATRIX.md`.
 
 ## Adapter probes
 
@@ -20,10 +32,9 @@ Validation is the level implemented by the adapter `validate()` method and store
 | calibre | no | - | Calibre ebook-convert was not found. Install Calibre to enable ebook conversions. |
 | ffmpeg | yes | 7.0.2-static | FFmpeg and ffprobe are available. |
 | ocrmypdf | no | - | OCR tools were not found: ocrmypdf, tesseract. Install OCRmyPDF and Tesseract to create searchable PDF files. |
+| imagemagick | no | - | ImageMagick (magick) was not found. |
 
 ## Capabilities
-
-Status counts without optional tools: supported=242, optional=128, unavailable=54, disabled=0 (11 adapters). With all optional tools on PATH (LibreOffice 25.8.6.2, Pandoc 3.15, Calibre 9.21.0, OCRmyPDF 17.16.0, Tesseract 5.5.6, Ghostscript 10.08.0, ImageMagick 7.1.2-31, 7-Zip 26.06, FFmpeg 7.0.2): supported=242, optional=206, unavailable=0, disabled=0. See `docs/reports/REAL_TOOLS.md`.
 
 | Source | Target | Operation | Adapter | Version | Lossiness | Metadata | Validation | Status | Verified | Test ID |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -38,6 +49,7 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | ass | vtt | binary_conversion | pysubs2 | 1.9.1 | lossy | partial | reopen | supported | yes | tests/test_subtitle_adapter.py |
 | avi | aac | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | avi | flac | binary_conversion | ffmpeg | 7.0.2-static | lossless | partial | reopen | supported | yes | tests/test_media_adapter.py |
+| avi | jpg | frame_extraction | ffmpeg | 7.0.2-static | potentially_lossy | none | reopen | supported | yes | tests/test_media_adapter.py |
 | avi | m4a | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | avi | mkv | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | avi | mov | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
@@ -45,16 +57,17 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | avi | mp4 | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | avi | ogg | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | avi | opus | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
+| avi | png | frame_extraction | ffmpeg | 7.0.2-static | potentially_lossy | none | reopen | supported | yes | tests/test_media_adapter.py |
 | avi | wav | binary_conversion | ffmpeg | 7.0.2-static | lossless | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | avi | webm | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
-| avif | bmp | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | optional | no | tests/test_image_adapter.py |
-| avif | gif | binary_conversion | pillow | 13.0.0 | lossy | partial | reopen | optional | no | tests/test_image_adapter.py |
-| avif | jpg | binary_conversion | pillow | 13.0.0 | lossy | partial | reopen | optional | no | tests/test_image_adapter.py |
-| avif | png | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | optional | no | tests/test_image_adapter.py |
-| avif | tiff | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | optional | no | tests/test_image_adapter.py |
-| avif | webp | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | optional | no | tests/test_image_adapter.py |
-| azw3 | epub | binary_conversion | calibre | - | potentially_lossy | partial | magic | unavailable | no | tests/test_calibre_adapter.py |
-| bmp | avif | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | optional | no | tests/test_image_adapter.py |
+| avif | bmp | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
+| avif | gif | binary_conversion | pillow | 13.0.0 | lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
+| avif | jpg | binary_conversion | pillow | 13.0.0 | lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
+| avif | png | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
+| avif | tiff | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
+| avif | webp | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
+| azw3 | epub | binary_conversion | calibre | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi |
+| bmp | avif | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
 | bmp | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | bmp | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | bmp | gif | binary_conversion | pillow | 13.0.0 | lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
@@ -78,27 +91,27 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | csv | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | doc | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | doc | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| doc | docx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| doc | docx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | doc | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | doc | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | doc | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| doc | odt | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| doc | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| doc | rtf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| doc | odt | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| doc | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| doc | rtf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | doc | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | doc | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| docx | doc | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| docx | doc | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | docx | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | docx | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
-| docx | epub | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_pandoc_adapter.py |
-| docx | html | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_pandoc_adapter.py |
+| docx | epub | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert |
+| docx | html | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert |
 | docx | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | docx | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
-| docx | md | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_pandoc_adapter.py |
+| docx | md | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert |
 | docx | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
-| docx | odt | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| docx | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| docx | rtf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| docx | odt | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| docx | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| docx | rtf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | docx | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | docx | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | eml | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
@@ -108,16 +121,16 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | eml | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | eml | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | eml | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| epub | azw3 | binary_conversion | calibre | - | potentially_lossy | partial | magic | unavailable | no | tests/test_calibre_adapter.py |
+| epub | azw3 | binary_conversion | calibre | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi |
 | epub | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | epub | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| epub | docx | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_pandoc_adapter.py |
-| epub | html | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_pandoc_adapter.py |
+| epub | docx | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert |
+| epub | html | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert |
 | epub | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | epub | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| epub | md | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_pandoc_adapter.py |
+| epub | md | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert |
 | epub | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| epub | mobi | binary_conversion | calibre | - | potentially_lossy | partial | magic | unavailable | no | tests/test_calibre_adapter.py |
+| epub | mobi | binary_conversion | calibre | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi |
 | epub | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | epub | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | flac | aac | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
@@ -126,7 +139,7 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | flac | ogg | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | flac | opus | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | flac | wav | binary_conversion | ffmpeg | 7.0.2-static | lossless | partial | reopen | supported | yes | tests/test_media_adapter.py |
-| gif | avif | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | optional | no | tests/test_image_adapter.py |
+| gif | avif | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
 | gif | bmp | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
 | gif | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | gif | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
@@ -141,15 +154,15 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | gif | webp | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
 | html | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | html | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
-| html | docx | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_pandoc_adapter.py |
-| html | epub | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_pandoc_adapter.py |
+| html | docx | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert |
+| html | epub | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert |
 | html | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | html | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
-| html | md | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_pandoc_adapter.py |
+| html | md | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert |
 | html | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | html | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | html | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| jpg | avif | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | optional | no | tests/test_image_adapter.py |
+| jpg | avif | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
 | jpg | bmp | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
 | jpg | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | jpg | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
@@ -172,9 +185,9 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | m4a | wav | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | md | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | md | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
-| md | docx | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_pandoc_adapter.py |
-| md | epub | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_pandoc_adapter.py |
-| md | html | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_pandoc_adapter.py |
+| md | docx | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert |
+| md | epub | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert |
+| md | html | binary_conversion | pandoc | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_pandoc_fake_tool_capabilities_and_convert |
 | md | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | md | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | md | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
@@ -190,24 +203,28 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | mkv | aac | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mkv | avi | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mkv | flac | binary_conversion | ffmpeg | 7.0.2-static | lossless | partial | reopen | supported | yes | tests/test_media_adapter.py |
+| mkv | jpg | frame_extraction | ffmpeg | 7.0.2-static | potentially_lossy | none | reopen | supported | yes | tests/test_media_adapter.py |
 | mkv | m4a | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mkv | mov | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mkv | mp3 | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mkv | mp4 | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mkv | ogg | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mkv | opus | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
+| mkv | png | frame_extraction | ffmpeg | 7.0.2-static | potentially_lossy | none | reopen | supported | yes | tests/test_media_adapter.py |
 | mkv | wav | binary_conversion | ffmpeg | 7.0.2-static | lossless | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mkv | webm | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
-| mobi | epub | binary_conversion | calibre | - | potentially_lossy | partial | magic | unavailable | no | tests/test_calibre_adapter.py |
+| mobi | epub | binary_conversion | calibre | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi |
 | mov | aac | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mov | avi | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mov | flac | binary_conversion | ffmpeg | 7.0.2-static | lossless | partial | reopen | supported | yes | tests/test_media_adapter.py |
+| mov | jpg | frame_extraction | ffmpeg | 7.0.2-static | potentially_lossy | none | reopen | supported | yes | tests/test_media_adapter.py |
 | mov | m4a | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mov | mkv | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mov | mp3 | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mov | mp4 | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mov | ogg | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mov | opus | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
+| mov | png | frame_extraction | ffmpeg | 7.0.2-static | potentially_lossy | none | reopen | supported | yes | tests/test_media_adapter.py |
 | mov | wav | binary_conversion | ffmpeg | 7.0.2-static | lossless | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mov | webm | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mp3 | aac | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
@@ -219,12 +236,14 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | mp4 | aac | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mp4 | avi | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mp4 | flac | binary_conversion | ffmpeg | 7.0.2-static | lossless | partial | reopen | supported | yes | tests/test_media_adapter.py |
+| mp4 | jpg | frame_extraction | ffmpeg | 7.0.2-static | potentially_lossy | none | reopen | supported | yes | tests/test_media_adapter.py |
 | mp4 | m4a | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mp4 | mkv | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mp4 | mov | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mp4 | mp3 | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mp4 | ogg | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mp4 | opus | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
+| mp4 | png | frame_extraction | ffmpeg | 7.0.2-static | potentially_lossy | none | reopen | supported | yes | tests/test_media_adapter.py |
 | mp4 | wav | binary_conversion | ffmpeg | 7.0.2-static | lossless | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | mp4 | webm | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | msg | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
@@ -239,9 +258,9 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | odp | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | odp | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | odp | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| odp | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| odp | ppt | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| odp | pptx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| odp | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| odp | ppt | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| odp | pptx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | odp | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | odp | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | ods | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
@@ -249,20 +268,20 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | ods | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | ods | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | ods | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| ods | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| ods | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | ods | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | ods | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| ods | xls | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| ods | xlsx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| odt | doc | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| ods | xls | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| ods | xlsx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| odt | doc | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | odt | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | odt | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| odt | docx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| odt | docx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | odt | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | odt | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | odt | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| odt | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| odt | rtf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| odt | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| odt | rtf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | odt | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | odt | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | ogg | aac | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
@@ -277,18 +296,18 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | opus | mp3 | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | opus | ogg | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | opus | wav | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
-| pdf | azw3 | binary_conversion | calibre | - | lossy | partial | magic | unavailable | no | tests/test_calibre_adapter.py |
+| pdf | azw3 | binary_conversion | calibre | - | lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi |
 | pdf | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | pdf | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
-| pdf | epub | binary_conversion | calibre | - | lossy | partial | magic | unavailable | no | tests/test_calibre_adapter.py |
+| pdf | epub | binary_conversion | calibre | - | lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi |
 | pdf | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | pdf | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | pdf | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
-| pdf | mobi | binary_conversion | calibre | - | lossy | partial | magic | unavailable | no | tests/test_calibre_adapter.py |
-| pdf | pdf | binary_conversion | ocrmypdf | - | potentially_lossy | partial | magic | unavailable | no | tests/test_ocr_adapter.py |
+| pdf | mobi | binary_conversion | calibre | - | lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_calibre_fake_tool_epub_to_mobi |
+| pdf | pdf | binary_conversion | ocrmypdf | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_ocr_fake_tool_searchable_pdf |
 | pdf | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | pdf | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| png | avif | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | optional | no | tests/test_image_adapter.py |
+| png | avif | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
 | png | bmp | binary_conversion | pillow | 13.0.0 | lossless | partial | reopen | supported | yes | tests/test_image_adapter.py |
 | png | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | png | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
@@ -306,9 +325,9 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | ppt | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | ppt | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | ppt | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| ppt | odp | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| ppt | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| ppt | pptx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| ppt | odp | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| ppt | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| ppt | pptx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | ppt | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | ppt | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | pptx | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
@@ -316,20 +335,20 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | pptx | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | pptx | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | pptx | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
-| pptx | odp | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| pptx | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| pptx | ppt | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| pptx | odp | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| pptx | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| pptx | ppt | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | pptx | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | pptx | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| rtf | doc | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| rtf | doc | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | rtf | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | rtf | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| rtf | docx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| rtf | docx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | rtf | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | rtf | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | rtf | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| rtf | odt | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| rtf | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| rtf | odt | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| rtf | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | rtf | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | rtf | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | srt | ass | binary_conversion | pysubs2 | 1.9.1 | potentially_lossy | partial | reopen | supported | yes | tests/test_subtitle_adapter.py |
@@ -354,7 +373,7 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | tar.xz | tar.bz2 | archive_operation | archive | 3.12.3 | lossless | partial | reopen | supported | yes | tests/test_archive_adapter.py |
 | tar.xz | tar.gz | archive_operation | archive | 3.12.3 | lossless | partial | reopen | supported | yes | tests/test_archive_adapter.py |
 | tar.xz | zip | archive_operation | archive | 3.12.3 | lossless | partial | reopen | supported | yes | tests/test_archive_adapter.py |
-| tiff | avif | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | optional | no | tests/test_image_adapter.py |
+| tiff | avif | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
 | tiff | bmp | binary_conversion | pillow | 13.0.0 | lossless | partial | reopen | supported | yes | tests/test_image_adapter.py |
 | tiff | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | tiff | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
@@ -396,6 +415,7 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | webm | aac | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | webm | avi | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | webm | flac | binary_conversion | ffmpeg | 7.0.2-static | lossless | partial | reopen | supported | yes | tests/test_media_adapter.py |
+| webm | jpg | frame_extraction | ffmpeg | 7.0.2-static | potentially_lossy | none | reopen | supported | yes | tests/test_media_adapter.py |
 | webm | m4a | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | webm | mkv | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | webm | mov | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
@@ -403,8 +423,9 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | webm | mp4 | binary_conversion | ffmpeg | 7.0.2-static | potentially_lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | webm | ogg | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
 | webm | opus | binary_conversion | ffmpeg | 7.0.2-static | lossy | partial | reopen | supported | yes | tests/test_media_adapter.py |
+| webm | png | frame_extraction | ffmpeg | 7.0.2-static | potentially_lossy | none | reopen | supported | yes | tests/test_media_adapter.py |
 | webm | wav | binary_conversion | ffmpeg | 7.0.2-static | lossless | partial | reopen | supported | yes | tests/test_media_adapter.py |
-| webp | avif | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | optional | no | tests/test_image_adapter.py |
+| webp | avif | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
 | webp | bmp | binary_conversion | pillow | 13.0.0 | potentially_lossy | partial | reopen | supported | yes | tests/test_image_adapter.py |
 | webp | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | webp | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
@@ -422,21 +443,21 @@ Status counts without optional tools: supported=242, optional=128, unavailable=5
 | xls | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | xls | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | xls | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| xls | ods | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| xls | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| xls | ods | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| xls | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | xls | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
 | xls | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| xls | xlsx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| xls | xlsx | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | xlsx | doclang | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | xlsx | doctags | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | xlsx | html | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | xlsx | json | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | xlsx | md | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
-| xlsx | ods | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
-| xlsx | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| xlsx | ods | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
+| xlsx | pdf | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | xlsx | txt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | supported | yes | tests/test_content_adapter.py |
 | xlsx | vtt | content_extraction | docling | 2.159.2 | potentially_lossy | partial | reopen | optional | no | tests/test_content_adapter.py |
-| xlsx | xls | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_office_adapter.py |
+| xlsx | xls | binary_conversion | libreoffice | - | potentially_lossy | partial | magic | unavailable | no | tests/test_optional_adapters.py::test_office_fake_tool_convert_and_optional_status |
 | zip | tar | archive_operation | archive | 3.12.3 | lossless | partial | reopen | supported | yes | tests/test_archive_adapter.py |
 | zip | tar.bz2 | archive_operation | archive | 3.12.3 | lossless | partial | reopen | supported | yes | tests/test_archive_adapter.py |
 | zip | tar.gz | archive_operation | archive | 3.12.3 | lossless | partial | reopen | supported | yes | tests/test_archive_adapter.py |

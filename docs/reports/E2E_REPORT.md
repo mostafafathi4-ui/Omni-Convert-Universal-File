@@ -1,5 +1,19 @@
 # E2E Report (PHASE-16)
 
+## Current status (2026-12-31)
+
+- End-to-end coverage is now in `omnifile/tests/test_e2e.py` (real subprocess
+  CLI, isolated config/XDG/cwd), `tests/test_simulation.py` and
+  `tests/test_fault_injection.py` (crash, signal, DB lock, ENOSPC, resume).
+- New in the 2026-12-31 pass: full `capabilities -> inspect -> convert ->
+  verify -> report` flow and corrupted-output verify exit 5; nested batch
+  `cancel -> resume -> report`; config-change refusal on resume (`CONFIG_CHANGED`,
+  exit 4); recovery after a simulated crash between publish and store commit;
+  CLI rebuild after output corruption. Details and evidence paths are in
+  `docs/reports/TEST_EXECUTION.md` (2026-12-31 section) and the readiness
+  ledger (`H12-T03`, `H06-T04`).
+- Sections below are earlier passes kept as history.
+
 - Date: 2026-12-26
 - Machine: Linux container (gvisor), Python 3.12.3, FFmpeg 7.0.2-static.
 - Branch: `freebuff/41ee5608e33fffa80a00ae96` (worktree on base `cc6981bf`, no

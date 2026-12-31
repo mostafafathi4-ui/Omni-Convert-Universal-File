@@ -723,6 +723,91 @@ add("H19-T05", "PASSED",
     "docs/reports/readiness/RESUME.md; docs/reports/readiness/SECURITY_AUDIT.md; git log; " + CI_RUN5,
     "", "", "git diff --check; git status --short; detect-secrets scan")
 
+EV_BASE6 = "artifacts/test-reports/local-tools/20261231-base6/junit.xml; artifacts/test-reports/local-tools/20261231-base6/coverage.json"
+EV_BASE7 = "artifacts/test-reports/local-tools/20261231-adapter-failures/junit.xml"
+EV_MEDIA = "artifacts/test-reports/local-tools/20261231-media/media-matrix.json; docs/reports/MEDIA_QUALITY.md; omnifile/scripts/media_quality.py"
+EV_OSV6 = "artifacts/test-reports/security/20261231/osv-scanner.json; artifacts/test-reports/security/20261231/pip-audit.json"
+EV_SBOM6 = "artifacts/sbom/omnifile-engine-0.1.0.cdx.json; artifacts/sbom/omnifile-engine-0.1.0.spdx.json; omnifile/scripts/generate_sbom.py; docs/oss/SBOM.md"
+CI_RUN6 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52907977078 (a8f15313, all 7 jobs success)"
+CI_RUN7 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52911156734 (c6b159a3)"
+
+add("H05-T05", "PASSED",
+    "All runner, store, E2E, simulation, concurrency and fault-injection tests run together on Linux: base lane 287 passed, 9 skipped, 0 failed in 946.29 s, including nested batch cancel/resume, config-change refusal, post-publish crash recovery, SQLite migration and media tolerance tests; no parallel worker >1 added (max_workers=1 contract kept).",
+    EV_BASE6 + "; omnifile/tests/test_runner.py; omnifile/tests/test_store.py; omnifile/tests/test_e2e.py; omnifile/tests/test_simulation.py",
+    "", "new E2E, fault-injection, store and media tests",
+    "pytest -q --cov=omnifile --cov-branch --junitxml=...")
+add("H06-T04", "PASSED",
+    "SQLite recovery and migration verified: v1->v3 migration keeps existing jobs and leaves integrity_check ok; crash between output publish and store commit is recovered as interrupted and resume finishes with attempts=2; SIGKILL batch resume and SIGTERM interrupt/resume pass; ENOSPC report/manifest write failures keep results with warnings; DB lock wait passes; corrupt DB gives clean INTERNAL_ERROR exit 4; config hash and tool-version changes refuse resume (CONFIG_CHANGED exit 4); input/output SHA mismatch handled; retryable vs non-retryable retry tests pass.",
+    EV_BASE6 + "; omnifile/tests/test_fault_injection.py; omnifile/tests/test_store.py; omnifile/tests/test_runner.py; omnifile/tests/test_concurrency.py",
+    "", "test_recovery_after_crash_between_publish_and_commit; test_database_migrates_from_version_1; test_resume_refuses_config_change_between_runs",
+    "pytest -q tests/test_fault_injection.py tests/test_store.py tests/test_runner.py tests/test_concurrency.py")
+add("H11-T03", "PASSED",
+    "FFmpeg media tolerance/decode matrix (scripts/media_quality.py): 22 real routes (wav->mp3/flac/aac/m4a/ogg/opus, flac->wav PCM byte equality, mp4 audio extraction, mp4->mkv/mov/avi/webm and back to mp4, stream_copy, png/jpg frame extraction) check codec, sample rate (opus 48 kHz), channels, frame count (8/8), duration within 0.25 s and full decode exit 0; 0 problems. Automated test test_audio_video_codec_decode_and_duration_tolerances passes. Limits: synthetic 0.5-0.8 s samples on Linux host only; no PSNR/SSIM or real media.",
+    EV_MEDIA + "; " + EV_BASE6 + "; docs/reports/MEDIA_QUALITY.md",
+    "", "scripts/media_quality.py; test_audio_video_codec_decode_and_duration_tolerances",
+    "python scripts/media_quality.py --out ...; pytest -q tests/test_media_adapter.py -k tolerances")
+add("H12-T03", "PASSED",
+    "E2E workflow verified via real CLI subprocess and JobManager: capabilities -> inspect -> convert -> verify -> report with verify exit 5 on corrupted output; nested batch cancel -> resume -> nested outputs + manifest + report; config change between runs refused with CONFIG_CHANGED exit 4; tool-version change refused (runner test); input/output hash mismatch handled on resume; overwrite error and rename policies; retry non-retryable vs retryable. Runs on Linux base lane and in Windows Server CI. Limits: Windows 10/11 and human UI review not applicable (CLI product); fake tool binaries used for office cancel scenarios.",
+    EV_BASE6 + "; omnifile/tests/test_e2e.py; omnifile/tests/test_fault_injection.py; omnifile/tests/test_runner.py; " + CI_RUN6,
+    "", "test_e2e_capabilities_inspect_convert_verify_and_report; test_nested_batch_cancel_then_resume_writes_nested_outputs_and_report; test_resume_refuses_config_change_between_runs",
+    "pytest -q tests/test_e2e.py tests/test_fault_injection.py")
+add("H13-T03", "PASSED",
+    "Audit coverage: Ruff S rules clean; Bandit 1.9.4 on src gives 0 high, 5 reviewed medium false positives (placeholders-only SQL in store.py, stdlib ElementTree with XXE test) and 6 low; pip-audit 2.10.1 and OSV-Scanner 2.8.1 on uv.lock (91 packages) each report only pillow 13.0.0 GHSA-rr9w-vmjp-9cg9/CVE-2026-137940 (PyPI latest still 13.0.0 on 2026-12-31); detect-secrets 0 product findings; CycloneDX 1.5 and SPDX 2.3 SBOM (90 distributions); optional tool/model versions and licenses inventoried in PROVISION_MANIFEST.md. Trivy N/A (no container image); Gitleaks/Semgrep not installed (covered by detect-secrets and Ruff S). Pillow advisory remains open under H04-T05.",
+    EV_SEC + "bandit.json; " + EV_SEC + "detect-secrets.json; " + EV_OSV6 + "; " + EV_SBOM6 + "; docs/reports/readiness/SECURITY_AUDIT.md",
+    "", "OSV-Scanner run added; CycloneDX/SPDX SBOM generated",
+    "osv-scanner scan source -L uv.lock; pip-audit; ruff check src tests scripts")
+add("H13-T04", "PASSED",
+    "Lock and pins stay minimal and reproducible: uv.lock unchanged with 91 packages, Docling 2.159.2 and Pillow 13.0.0; upstream provenance unchanged (no copied code); THIRD_PARTY_NOTICES.md, docs/oss/SBOM.md, docs/oss/PROVENANCE.md and artifacts/sbom/packages.json are consistent; CycloneDX 1.5 and SPDX 2.3 files generated by scripts/generate_sbom.py from packages.json. Pillow upgrade waits for the fixed release; advisory tracked in H04-T05.",
+    EV_SBOM6 + "; docs/oss/PROVENANCE.md; THIRD_PARTY_NOTICES.md; omnifile/uv.lock",
+    "", "scripts/generate_sbom.py; SBOM cdx/spdx",
+    "python scripts/generate_sbom.py --packages ../artifacts/sbom/packages.json --out-dir ../artifacts/sbom")
+add("H18-T01", "PASSED",
+    "OmniFile CI has 7 jobs: base Ubuntu/Windows Server, tools Ubuntu/Windows Server, optional OCR lane (Ubuntu: tesseract/ocrmypdf/ghostscript + requirements-ocr.txt Torch/docling-ibm-models/rapidocr, runs 3 real OCR tests), build, wheel-windows. Run " + CI_RUN6 + ": all jobs success; the OCR job passed in the first run on 63abd198 (52906850266) and again on a8f15313. Workflow YAML validated; permissions contents:read; per-job timeouts; fail-fast false. Windows base failure on 63abd198 was test-only (overlong name) and fixed in a8f15313.",
+    ".github/workflows/omnifile-ci.yml; " + CI_RUN6 + "; " + CI_NEW,
+    "", "optional OCR/model job added to workflow",
+    "python -c 'import yaml; yaml.safe_load(open(.github/workflows/omnifile-ci.yml))'")
+add("H14-T04", "IN_PROGRESS",
+    "Coverage after 2026-12-31 tests: Linux base lane (FFmpeg only) 88.67% line (4429/4995) / 79.06% branch (1374/1738); Linux host all-tools lane (8a908bcd) 88.77% line / 79.40% branch; Ubuntu CI 84.16% / 71.78%; Windows Server CI 83.71% / 71.25%. Targets line>=95% and branch>=90% are NOT met; no exclusions added; new tests raised base line coverage from 85.99% to 88.67%.",
+    EV_BASE6 + "; " + EV_LL + "coverage.json; " + EV_CI3 + "ubuntu-test/coverage.json; " + EV_CI3 + "win-test/coverage.json",
+    "Coverage gate fails; release limitation recorded.")
+add("H07-T02", "IN_PROGRESS",
+    "Linux paths tested: Persian, Arabic, Chinese and emoji names, spaces, combining characters (e + U+0301), 300-char component -> PATH_TOO_LONG, reserved Windows names and case collisions in archives, CRLF/LF normalization, UTF-8 console; new tests test_unicode_space_emoji_and_combining_filename_roundtrip and test_overlong_filename_fails_cleanly_as_path_too_long (POSIX; Windows simulated winerror test covers 206). Still untested on native Windows 10/11: drive letters, UNC share, junctions, locked files, trailing dot/space filesystem behavior.",
+    EV_BASE6 + "; omnifile/tests/test_runner.py; omnifile/tests/test_windows_contracts.py; omnifile/tests/test_archive_adapter.py",
+    "Native Windows 10/11 filesystem cases cannot be run here.")
+add("H07-T04", "IN_PROGRESS",
+    "CLI exits 0/2/3/4/5/6/7/8 verified in subprocess tests; PowerShell 7 (pwsh) and Windows PowerShell 5.1 smokes pass in Windows Server CI; bash smoke runs on Ubuntu CI and Linux host; UTF-8 JSON/stdout verified. CMD prompt and Windows 10/11 consoles remain untested.",
+    EV_BASE6 + "; omnifile/tests/test_error_catalog.py; omnifile/tests/test_contracts.py; " + CI_RUN6,
+    "CMD matrix and native Windows 10/11 consoles not tested.")
+add("H19-T01", "IN_PROGRESS",
+    "Candidate c6b159a3: CI run " + CI_RUN7 + " green with 7 jobs including optional OCR lane; Linux base lane on 63abd198+a8f15313 287 passed, 9 skipped, 0 failed (88.67% line / 79.06% branch); adapter failure matrix 24 passed on Linux (22 passed + 2 Windows skips on Windows Server); Linux all-tools lane on 8a908bcd 282 passed / 3 skipped (88.77%/79.40%); media matrix 22 rows 0 problems; OCR real-tools 9/9; route matrix 448 + 75 routes 0 problems. Windows 10/11 desktop lanes, coverage target and Windows real tools remain open.",
+    EV_BASE6 + "; " + CI_RUN6 + "; " + EV_LL + "; " + EV_OCRL + "; " + EV_MEDIA,
+    "Required native Win10/11 lanes, coverage target and Windows real tools are not available.")
+add("H19-T02", "PASSED",
+    "Plan checkboxes and ledger regenerated from evidence; product README now states 448 capabilities (242 supported / 206 optional / 0 unavailable with all tools; 242/128/54 base), Python >=3.12,<3.13 constraint, latest base lane 287 passed / 9 skipped (88.67%/79.06%), all-tools 282/3 (88.77%/79.40%), OCR CI lane and CI run a8f15313; root Docling README untouched.",
+    "MASTER_PRODUCTION_READINESS_PLAN.md; docs/reports/readiness/TASK_LEDGER.jsonl; omnifile/README.md; " + CI_RUN6,
+    "", "README and plan synced", "")
+add("H19-T03", "PASSED",
+    "docs/reports refreshed on 2026-12-31: RELEASE_CHECKLIST, TEST_EXECUTION, E2E_REPORT, REAL_TOOLS, WINDOWS_COMPATIBILITY, ACCEPTANCE_MATRIX (regenerated from live registry, 424 base capabilities), OCR_QUALITY, IMAGE_QUALITY, BENCHMARK, REGRESSION_GUARD, PILLOW_ADVISORY, new MEDIA_QUALITY, ERROR_CATALOG, THREAT_MODEL, CHANGELOG and SBOM formats; earlier dated sections kept as history.",
+    "docs/reports/RELEASE_CHECKLIST.md; docs/reports/TEST_EXECUTION.md; docs/reports/E2E_REPORT.md; docs/reports/REAL_TOOLS.md; docs/reports/WINDOWS_COMPATIBILITY.md; docs/reports/ACCEPTANCE_MATRIX.md; docs/reports/OCR_QUALITY.md; docs/reports/IMAGE_QUALITY.md; docs/reports/BENCHMARK.md; docs/reports/REGRESSION_GUARD.md; docs/reports/PILLOW_ADVISORY.md; docs/reports/MEDIA_QUALITY.md; docs/oss/SBOM.md",
+    "", "stale docs/reports refreshed", "")
+add("H19-T04", "PASSED",
+    "FINAL_PRODUCTION_READINESS_REPORT.md, COMPATIBILITY_MATRIX.md, RELEASE_GATE.json and OPEN_TASK_CROSSWALK.md updated for sixth pass (candidate a8f15313); every open limitation listed separately (Windows 10/11 G3/G4 BLOCKED, Wine FAILED, coverage 95%/90% not met, Pillow advisory, human review P07-T04-S02, Windows tools, 7z quotas, Windows Job Objects); overall verdict NOT_READY.",
+    "FINAL_PRODUCTION_READINESS_REPORT.md; docs/reports/readiness/RELEASE_GATE.json; docs/reports/readiness/COMPATIBILITY_MATRIX.md; docs/reports/readiness/OPEN_TASK_CROSSWALK.md",
+    "", "final report and gate refreshed", "")
+add("H19-T05", "PASSED",
+    "Code commits 63abd198, a8f15313, 80149b0d and c6b159a3 pushed to chat branch and main; CI run " + CI_RUN6 + " had all 7 jobs success on a8f15313; run " + CI_RUN7 + " on c6b159a3 (with docs/ledger commit synced to main) is the candidate CI run; git diff --check clean; secret scan on product paths zero findings; no secrets, VM images or large artifacts committed; no tag or release created.",
+    "docs/reports/readiness/RESUME.md; docs/reports/readiness/SECURITY_AUDIT.md; git log; " + CI_RUN6,
+    "", "", "git diff --check; git status --short; detect-secrets scan")
+add("H08-T04", "PASSED",
+    "Adapter failure matrix (tests/test_adapter_failures.py, 24 tests on Linux; 22 passed + 2 skipped on Windows Server because the .cmd fake-tool launcher cannot resolve a non-ASCII folder): for Office, Pandoc, Calibre, OCR (ocrmypdf+tesseract) and ImageMagick, missing configured executable and invalid binary mark the adapter unavailable with a clear message; nonzero version exit marks it unavailable ('did not run'); empty version output is tolerated with version None; a non-version string is recorded without inventing a version; tool folder with leading dash and spaces works on all OSes; PATH lookup finds a tool in a space folder on all OSes; Unicode tool folders and PATH lookup pass on Linux (Unicode input paths on Windows are covered by test_security.py and runner tests); a failing Pandoc route returns FAILED (not INTERNAL_ERROR) with no output and the Pillow PNG->BMP route still succeeds. Existing tests cover timeout, nonzero conversion exit, malformed output, optional dependency absence and cleanup.",
+    "omnifile/tests/test_adapter_failures.py; omnifile/tests/test_security.py; omnifile/tests/test_optional_adapters.py; " + EV_BASE7,
+    "", "new tests/test_adapter_failures.py (24 tests)",
+    "pytest -q tests/test_adapter_failures.py tests/test_optional_adapters.py tests/test_security.py")
+add("H11-T02", "PASSED",
+    "Image routes verified with Pillow on Linux: PNG/JPG/WEBP/BMP/TIFF/GIF lossless pixel equality, lossy PNG->JPG/WebP with opt-in and PSNR/SSIM guards (22.22 dB / 0.9984 and 21.95 dB / 0.9984 on the synthetic pattern), alpha flatten warning, CMYK/LA/16-bit unusual modes to BMP/GIF, EXIF orientation and resize, multiframe GIF/TIFF to WebP and flatten warning, quality/string options parsed and reported, unicode filenames and overwrite policies, corrupt image clean failure; real ImageMagick 7.1.2-31 HEIC/AVIF and pillow-heif 1.9.0 HEIC roundtrips pass on the Linux host; HEIC/AVIF without codec falls back to identify or explicit magic-only verification. Limits: synthetic test images; no human visual review (separate P07-T04-S02); HEIC/AVIF real tools are Linux host only.",
+    "omnifile/tests/test_image_adapter.py; omnifile/tests/test_verify.py; omnifile/tests/test_real_tools.py; docs/reports/IMAGE_QUALITY.md; artifacts/test-reports/local-tools/20261229-ocr/; " + EV_BASE6,
+    "", "existing image tests + PSNR/SSIM and HEIC/AVIF evidence reviewed", "")
+
 
 def parse_plan() -> list[dict]:
     text = PLAN.read_text(encoding="utf-8")
@@ -909,14 +994,14 @@ python docs/reports/readiness/generate_ledger.py
 - Benchmark/profile: `{EV_BENCH}`
 - OCR lane and quality corpus: `{EV_OCR}`
 - Offline wheelhouse: `{EV_OFFLINE}`
-- CI runs: {CI_188}; {CI_207}; {CI_NEW}; {CI_RUN3}; {CI_RUN4}; {CI_RUN5}
+- CI runs: {CI_188}; {CI_207}; {CI_NEW}; {CI_RUN3}; {CI_RUN4}; {CI_RUN5}; {CI_RUN6}
 
 ## Open blockers
 
 1. Native Windows 10/11 desktop (G3/G4): no KVM/QEMU/ISO, Wine hangs under gVisor, no Windows PC. windows-latest is Windows Server and is not a substitute.
 2. Pillow CVE-2026-137940 has no fixed release (13.1.0 scheduled 2027-01-02).
-3. Coverage 88.77% line / 79.40% branch on Linux host all-tools lane, 84.16% / 71.78% on Ubuntu CI and 83.71% / 71.25% on Windows Server CI is below the 95%/90% target; no exclusions were added.
-4. LibreOffice, Calibre, ImageMagick/HEIF, OCRmyPDF, Tesseract and pillow-heif are verified on the Linux host only; absent on Windows CI lanes. Windows offline wheelhouse is not tested; OCR lane is Linux-only and its corpus is synthetic.
+3. Coverage 88.77% line / 79.40% branch on Linux host all-tools lane and 88.67% / 79.06% on the 2026-12-31 base lane, 84.16% / 71.78% on Ubuntu CI and 83.71% / 71.25% on Windows Server CI is below the 95%/90% target; no exclusions were added.
+4. LibreOffice, Calibre, ImageMagick/HEIF and pillow-heif are verified on the Linux host only; absent on Windows CI lanes. Windows offline wheelhouse is not tested; the OCR lane is now a Linux CI job and its corpus is synthetic.
 5. Windows Job Objects, 7z runtime RAM/disk quotas, native long-path/UNC/junction/locked-file/CMD tests are not implemented or verified.
 6. Human visual review of the real photo (P07-T04-S02) is still outstanding.
 """

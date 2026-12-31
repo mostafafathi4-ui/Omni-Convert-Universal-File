@@ -1,5 +1,13 @@
 # Regression Guard and Optimization Report (PHASE-14)
 
+## Current status (2026-12-31)
+
+Guard status is unchanged from the 2026-12-29 re-check: `compare_benchmark.py`
+against `baseline.json` flags two sub-second FFmpeg startup cases and the known
+first-call Docling import on this noisy shared VM; no conversion source changed
+in the 2026-12-31 pass, and the regression threshold/known-regression file is
+unchanged. Earlier passes below are kept as history.
+
 - Date: 2026-12-26 (second pass)
 - Environment: Linux container (gvisor), Python 3.12.3, CPU only, one worker.
 - Baseline: `artifacts/bench/baseline.json` (first pass).

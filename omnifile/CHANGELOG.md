@@ -2,6 +2,26 @@
 
 All notable changes for the OmniFile Engine product layer (`omnifile/`).
 
+## [Unreleased] - 2026-12-31 readiness pass
+
+### Added
+
+- `scripts/media_quality.py`: 22-route FFmpeg audio/video/frame tolerance and
+  full-decode matrix (codec, sample rate, duration delta, frame count, PCM
+  equality for FLAC -> WAV); report in `docs/reports/MEDIA_QUALITY.md`.
+- `scripts/generate_sbom.py` and generated CycloneDX 1.5 and SPDX 2.3 SBOM
+  files under `artifacts/sbom/` (90 distributions each).
+- Optional OCR lane job in `.github/workflows/omnifile-ci.yml` (Linux, Torch
+  and Docling OCR models, OCRmyPDF + Tesseract) next to the base, tools,
+  build and Windows wheel jobs.
+- Tests: full CLI capabilities/inspect/convert/verify/report flow and failed
+  verify exit 5; nested batch cancel -> resume -> report; `CONFIG_CHANGED`
+  refusal on resume; recovery after a crash between publish and store commit;
+  CLI rebuild after output corruption; SQLite v1 -> v3 migration; Unicode,
+  Persian, emoji and combining filename roundtrip; overlong name
+  `PATH_TOO_LONG`; FFmpeg codec/decode/duration tolerances; verify media, 7z
+  magic-only, XML, RTF, text, subtitle and corrupt archive cases.
+
 ## [Unreleased] - 2026-12-29 readiness pass
 
 ### Added

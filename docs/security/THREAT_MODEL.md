@@ -47,8 +47,12 @@ by default, and must stop runaway tools.
 | Plain-text or truncated magic prefix parsed as a binary container | Structural checks for BMP/MP3/bzip2/ID3; truncated header returns no format; text sniffing (BOM-aware) runs when no magic matches | `tests/test_detection.py::test_truncated_id3_header_is_not_mp3`, `test_magic_prefixes_in_plain_text_are_not_binary_formats`, `test_container_ambiguity_is_deterministic`, `test_utf16_bom_and_unicode_text_is_detected` |
 | A verified capability claims a test time that no test produced | `CapabilityEvidence` schema records test_id, test_commit, test_os, python_version, tool_version and recorded_at; `last_verified_at` comes only from `recorded` evidence, not from probe time; probe time is stored separately in `last_probed_at` | `tests/test_registry.py` evidence schema tests; `omnifile/src/omnifile/registry.py::_build_evidence` |
 | Disk full or read-only storage during report or manifest write loses a finished job | Report and manifest writes catch `OSError`, emit `REPORT_WRITE_FAILED`/`MANIFEST_WRITE_FAILED` warnings and keep the job status and conversion result | `tests/test_fault_injection.py::test_report_write_failure_keeps_result`, `test_batch_manifest_and_report_write_failure_keep_results` |
-| Termination signal is reported as an internal error or corrupts state | SIGTERM maps to the clean interrupt path (exit code 8, `INTERRUPTED`), state is restored after the run, and resume works | `tests/test_fault_injection.py::test_sigterm_marks_interrupted_and_resume_succeeds` |
+| Termination signal is reported as an internal error or corrupts state | SIGTERM maps to the clean interrupt path (exit code 8, `INTERRUPTED`), state is restored after the run, and resume works | `tests/test_fault_injection.py::test_sigterm_marks_interrupted_and_resume_finishes` |
 | HEIC/AVIF file accepted without a real decoder | With no Pillow plugin and no ImageMagick delegate, verification either runs `identify -regard-warnings` or returns MAGIC fallback with an explicit `magic only` note; unreadable content is not claimed as reopened | `tests/test_verify.py::test_verify_heic_magic_fallback_without_codec`, `tests/test_real_tools.py::test_real_imagemagick_heic_roundtrip` |
+| Process dies after output publish but before the store commit | On next start the dead owner is recovered as `interrupted`; resume reruns the item, keeps a valid output and leaves the DB integrity check clean | `tests/test_fault_injection.py::test_recovery_after_crash_between_publish_and_commit` |
+| Resume runs with changed configuration or tool version | Config hash and recorded adapter versions are checked; resume is refused with `CONFIG_CHANGED` (exit 4) and no output is written | `tests/test_runner.py::test_resume_refuses_when_config_changes`, `test_resume_refuses_when_tool_version_changes`, `tests/test_fault_injection.py::test_resume_refuses_config_change_between_runs` |
+| Nested batch cancel leaves queued or stale outputs | Cancel marks the running item and remaining items cancelled; resume after cancel finishes all nested items with manifest and report | `tests/test_fault_injection.py::test_nested_batch_cancel_then_resume_writes_nested_outputs_and_report` |
+| Old SQLite schema cannot be opened after upgrade | Migrations v1 -> v2 -> v3 are transactional and idempotent; existing jobs survive migration and integrity check stays ok | `tests/test_store.py::test_database_migrates_from_version_1` |
 
 ## Limits of the evidence
 
@@ -62,9 +66,9 @@ by default, and must stop runaway tools.
   Pandoc and (Ubuntu) ImageMagick; LibreOffice, Calibre, OCRmyPDF and Tesseract
   use fake tools on those lanes. Windows Server has no ImageMagick, Calibre,
   LibreOffice or HEIF delegate evidence.
-- `pip-audit` reports Pillow 13.0.0 advisory **CVE-2026-137940**. No fixed
-  PyPI release exists on 2026-12-28; Pillow 13.1.0 is scheduled for
-  2027-01-02. The upstream fix commit was built as `13.1.0.dev0` and passed the
+- `pip-audit` and `OSV-Scanner` 2.8.1 report one Pillow 13.0.0 advisory
+  **CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9** (checked again 2026-12-31). No
+  fixed PyPI release exists; Pillow 13.1.0 is scheduled for 2027-01-02. The upstream fix commit was built as `13.1.0.dev0` and passed the
   PoC and 35 tests; OmniFile and Docling do not call `ImageMath`. The package
   stays pinned to 13.0.0 until the fixed release exists. Details:
   `docs/reports/PILLOW_ADVISORY.md`.

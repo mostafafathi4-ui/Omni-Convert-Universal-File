@@ -1,36 +1,100 @@
 # OmniFile Engine — Final Production Readiness Report
 
-Date: 2026-12-30 (UTC), fifth readiness pass
+Date: 2026-12-31 (UTC), sixth readiness pass
 Plan: [MASTER_PRODUCTION_READINESS_PLAN.md](MASTER_PRODUCTION_READINESS_PLAN.md)
-Candidate commit: `8a908bcd` on `freebuff/41ee5608e33fffa80a00ae96`
-(baseline `2b758006`).
+Candidate commit: `c6b159a3` on `freebuff/41ee5608e33fffa80a00ae96`
+(baseline `2b758006`; code commits `63abd198`, `a8f15313`, `80149b0d`,
+`c6b159a3`).
 Repository: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File
-CI run for `8a908bcd`: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52656738855
-(see `.github/workflows/omnifile-ci.yml`; 6 CI jobs).
+CI run for `c6b159a3`: https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52911156734
+(branch; synced to main with the docs/ledger commit); earlier run
+`52907977078` / `52907997169` on `a8f15313`; see
+`.github/workflows/omnifile-ci.yml`; 7 CI jobs including the optional OCR
+lane.
 
 ## 1. Verdict
 
-**Overall: NOT_READY for general production release.** The Linux host full
-suite with all optional tools installed user-local passes **282 tests, 0
-failed, 3 skipped** (`8a908bcd`), and the OCR lane passes **9 real-tool tests,
-0 skipped**. The optional tools (LibreOffice 26.2.7.3, Calibre 9.21.0,
-ImageMagick 7.1.2-31 with HEIC/AVIF, OCRmyPDF 17.16.0, Tesseract 5.5.6) and
-`pillow-heif 1.9.0` (OCR venv only) are verified on Linux. Windows 10 and
-Windows 11 desktop gates (G3, G4) are **BLOCKED**. Coverage (88.77%/79.40%
-Linux host, 84.16%/71.78% Ubuntu CI, 83.71%/71.25% Windows Server) is below
+**Overall: NOT_READY for general production release.** The Linux host base
+suite with FFmpeg passes **287 tests, 0 failed, 9 skipped** (`63abd198` +
+test fix `a8f15313`), the adapter failure matrix passes **24 tests** on Linux
+(22 passed + 2 Windows skips on Windows Server), the Linux host all-tools
+lane on `8a908bcd` passes **282 tests, 0 failed, 3 skipped**, and the new
+optional OCR job in CI passes its 3 real OCR tests. The optional tools (LibreOffice
+26.2.7.3, Calibre 9.21.0, ImageMagick 7.1.2-31 with HEIC/AVIF, OCRmyPDF
+17.16.0, Tesseract 5.5.6) and `pillow-heif 1.9.0` (OCR venv only) are
+verified on Linux. Windows 10 and Windows 11 desktop gates (G3, G4) are
+**BLOCKED**. Coverage (88.67%/79.06% Linux base, 88.77%/79.40% Linux host
+all-tools, 84.16%/71.78% Ubuntu CI, 83.71%/71.25% Windows Server) is below
 95%/90%; Pillow CVE-2026-137940 has no fixed release; Windows Job Objects,
 7z runtime quotas, Windows real tools and the human photo review remain
 open. See [RELEASE_GATE.json](docs/reports/readiness/RELEASE_GATE.json).
 
 | System | Status | Basis |
 | --- | --- | --- |
-| Linux host + Ubuntu CI | READY_WITH_LIMITATIONS | Host all-tools lane (`8a908bcd`): 282 passed / 3 skipped / 88.77% line / 79.40% branch; pairwise 70 rows full coverage 0 problems; recovery drill PASSED; OCR real-tools 9 passed; route matrix 448 capabilities + 75 multi-step routes, 0 problems; Ubuntu CI base (`edf0c74e`) 238 passed / 0 failed / 21 skipped, 84.16%/71.78% |
-| Windows Server 2025 CI (`windows-latest`) | READY_WITH_LIMITATIONS | Base (`edf0c74e`) 226 passed / 0 failed / 33 skipped (83.71%/71.25%); tools-windows (`30bf1e81`) 257 tests 0 failed / 19 skipped; wheel-windows clean venv with Persian+space path, convert/batch/verify/report, sdist install and uninstall/reinstall passed. **Not Windows 10/11 desktop.** |
+| Linux host + Ubuntu CI | READY_WITH_LIMITATIONS | Host base lane (`63abd198`+`a8f15313`): 287 passed / 9 skipped / 0 failed, 88.67% line / 79.06% branch; host all-tools lane (`8a908bcd`): 282 passed / 3 skipped, 88.77%/79.40%; media matrix 22 routes 0 problems; pairwise 70 rows full coverage 0 problems; recovery drill PASSED; OCR lane 9/9 local and CI job success on `a8f15313`; route matrix 448 capabilities + 75 multi-step routes, 0 problems; Ubuntu CI base (`a8f15313`) success |
+| Windows Server 2025 CI (`windows-latest`) | READY_WITH_LIMITATIONS | Base on `a8f15313` success (overlong-name test fix; 0 failed); tools-windows on `a8f15313` success; wheel-windows clean venv with Persian+space path, convert/batch/verify/report, sdist install and uninstall/reinstall passed. **Not Windows 10/11 desktop.** |
 | Windows 10 desktop (G3) | BLOCKED / UNVERIFIED | No native host; see section 8 |
 | Windows 11 desktop (G4) | BLOCKED / UNVERIFIED | No native host; see section 8 |
 | Wine lane | FAILED | `wineboot` hangs under gVisor; no Windows result claimed |
 
-## 2. Changes in this pass (commit `8a908bcd`, on top of `edf0c74e`)
+## 2. Changes in the sixth pass (commits `63abd198`, `a8f15313`)
+
+1. **Media tolerance matrix (H11-T03)** — new `omnifile/scripts/media_quality.py`:
+   22 real FFmpeg routes (WAV/MP3/FLAC/AAC/M4A/OGG/Opus, FLAC->WAV PCM byte
+   equality, MP4 audio extraction, MP4/MKV/MOV/AVI/WebM video transpose,
+   stream copy, PNG/JPG frame extraction) check codec, sample rate, channels,
+   frame count, duration within 0.25 s and full decode. Result: 22 rows,
+   0 problems; report [MEDIA_QUALITY.md](docs/reports/MEDIA_QUALITY.md).
+2. **Crash, migration, E2E and filesystem tests (H06-T04, H12-T03, H07-T02)**
+   — new tests: crash between publish and store commit recovered and resumed,
+   nested batch cancel -> resume -> nested outputs/manifest/report,
+   `CONFIG_CHANGED` resume refusal over CLI, CLI corrupted-output rebuild on
+   resume, SQLite v1->v3 migration, Unicode/space/emoji/combining filename
+   round-trip, overlong component -> `PATH_TOO_LONG` (POSIX; Windows
+   `winerror 206` mapping is tested by simulation), end-to-end
+   `capabilities -> inspect -> convert -> verify -> report` with
+   verify exit 5 on corrupt output, plus media/7z magic-only, XML/RTF/text/
+   subtitle/corrupt-archive verify tests and audio/video tolerance tests.
+   The overlong-name test is skipped on Windows (`a8f15313`) because Windows
+   Server CI enables long paths and returned a different error; the first CI
+   run on `63abd198` failed only on that test and is superseded.
+3. **Optional OCR lane in CI (H18-T01)** — `.github/workflows/omnifile-ci.yml`
+   adds the `ocr-linux` job (tesseract, ghostscript, ocrmypdf,
+   `requirements-ocr.txt` Torch/docling-ibm-models/rapidocr with model cache,
+   `OMNIFILE_REAL_OCR=1`, 3 real OCR tests, artifact upload). The lane passed
+   on its first run and on `a8f15313`; 7 jobs now in the workflow.
+4. **SBOM formats (H13-T03/T04)** — new `omnifile/scripts/generate_sbom.py` and
+   committed CycloneDX 1.5
+   (`artifacts/sbom/omnifile-engine-0.1.0.cdx.json`) and SPDX 2.3
+   (`artifacts/sbom/omnifile-engine-0.1.0.spdx.json`), 90 components/packages
+   from `artifacts/sbom/packages.json`; lock unchanged.
+5. **Re-audit on 2026-12-31 (H13-T03)** — OSV-Scanner 2.8.1 on `uv.lock`
+   (91 packages) and pip-audit on the base venv each report only
+   `pillow 13.0.0` GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940; PyPI latest is still
+   13.0.0 (13.1.0 scheduled 2027-01-02), so the lock stays unchanged.
+6. **Adapter failure matrix (H08-T04)** — new `omnifile/tests/test_adapter_failures.py`
+   (24 tests on Linux; commits `80149b0d`, `c6b159a3`): for Office, Pandoc,
+   Calibre, OCR and ImageMagick, missing configured executable and invalid
+   binary mark the adapter unavailable, nonzero version exit reports `did not
+   run`, empty version output is tolerated with `version=None`, nonstandard
+   version text is recorded without inventing a version, tool folders with
+   leading dash and spaces work on every OS, PATH lookup finds a tool in a
+   space folder, Unicode tool folders pass on Linux (2 tests skip on Windows
+   because the `.cmd` fake-tool launcher cannot resolve a non-ASCII folder;
+   Unicode input paths stay covered by `test_security.py` and the runner
+   tests), and a failing Pandoc route returns `FAILED` (not `INTERNAL_ERROR`)
+   with no output while the Pillow PNG->BMP route still succeeds. Image route coverage (H11-T02) was reviewed and closed: modes,
+   alpha, EXIF orientation, multiframe, quality options, PSNR/SSIM guards,
+   real HEIC/AVIF and magic-only fallback are already tested; the human
+   photo review stays a separate open task P07-T04-S02.
+7. **Docs refresh (H19-T02/T03/T04)** — README numbers, RELEASE_CHECKLIST,
+   TEST_EXECUTION, E2E_REPORT, REAL_TOOLS, WINDOWS_COMPATIBILITY,
+   OCR_QUALITY, IMAGE_QUALITY, BENCHMARK, REGRESSION_GUARD, PILLOW_ADVISORY,
+   ACCEPTANCE_MATRIX (regenerated live: 424 base capabilities computed from
+   the registry snapshot; 448 with all tools), THREAT_MODEL, CHANGELOG and new
+   MEDIA_QUALITY report updated.
+
+## 2b. Earlier pass changes (commit `8a908bcd`, on top of `edf0c74e`)
 
 1. **Capability evidence schema (H10-T02)** — `models.py` adds
    `CapabilityEvidence` (schema_version 1, test_id, origin `declared|recorded`,
@@ -111,8 +175,14 @@ Earlier-pass work (OCR lane, category map, offline wheelhouse, mutation
 
 | Platform / lane | Tests | Passed | Failed | Skipped | Coverage | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| Linux host, base + FFmpeg (`63abd198` + `a8f15313`) | 296 | 287 | 0 | 9 | 88.67% line (4429/4995) / 79.06% branch (1374/1738) | `artifacts/test-reports/local-tools/20261231-base6/` |
+| Linux host, adapter failure matrix (`c6b159a3`) | 24 | 24 | 0 | 0 | — | `artifacts/test-reports/local-tools/20261231-adapter-failures/junit.xml` |
+| Linux host, FFmpeg media matrix (`63abd198`) | 22 routes | 22 | 0 | 0 | 0 problems | `artifacts/test-reports/local-tools/20261231-media/media-matrix.json` |
 | Linux host, all tools (`8a908bcd`) | 285 | 282 | 0 | 3 | 88.77% line (4434/4995) / 79.40% branch (1380/1738) | `artifacts/test-reports/local-tools/20261229-alltools/` |
 | Linux OCR real-tools lane (`8a908bcd`, OCR venv) | 9 | 9 | 0 | 0 | — | `artifacts/test-reports/local-tools/20261229-ocr/` |
+| Ubuntu CI optional OCR lane (`a8f15313`) | 3 | 3 | 0 | 0 | — | CI run 52907977078 / 52907997169, job `ocr-linux` |
+| Ubuntu CI base (`a8f15313`) | — | pass | 0 | — | see CI artifact | CI run 52907977078 / 52907997169 |
+| Windows Server CI base (`a8f15313` and `c6b159a3`) | — | pass | 0 | — | see CI artifact; adapter file 22 passed + 2 skipped on `c6b159a3` | CI runs 52907977078 / 52907997169 / 52911156734 |
 | Linux pairwise matrix (`8a908bcd`) | 70 rows | 26 succeeded | 43 expected + 1 blocked | — | pair coverage 100% | `artifacts/test-reports/local-tools/20261229-pairwise/pairwise.json` |
 | Ubuntu CI base (`edf0c74e`) | 259 | 238 | 0 | 21 | 84.16% line (4118/4893) / 71.78% branch (1226/1708) | `artifacts/test-reports/ci/edf0c74e/ubuntu-test/` |
 | Windows Server 2025 CI base (`edf0c74e`) | 259 | 226 | 0 | 33 | 83.71% line (4096/4893) / 71.25% branch (1217/1708) | `artifacts/test-reports/ci/edf0c74e/win-test/` |
@@ -139,12 +209,15 @@ tests, final **20/20 killed**. Evidence:
 - Bandit 1.9.4 over `omnifile/src` (9,590 LOC, 0 nosec): 0 high, 5 medium
   (4 B608 placeholders-only SQL in `store.py`, 1 B314 stdlib ElementTree in
   `verify.py` with XXE regression test), 6 low. Reviewed false positives.
-- pip-audit 2.10.1: base venv (106 dists) and OCR venv (124 dists) each show
-  only `pillow 13.0.0` CVE-2026-137940, no fixed release (13.1.0 scheduled
-  2027-01-02). Lock unchanged.
+- 2026-12-31 re-check: pip-audit 2.10.1 on the base venv and OSV-Scanner
+  2.8.1 on `uv.lock` (91 packages) each show only `pillow 13.0.0`
+  CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9; PyPI latest is still 13.0.0
+  (13.1.0 scheduled 2027-01-02). Lock unchanged. Raw data:
+  `artifacts/test-reports/security/20261231/`.
 - detect-secrets 1.5.0: 0 findings in product paths and workflow; only 3
   generated readiness files flagged (SHA/CI identifiers).
-- SBOM: [docs/oss/SBOM.md](docs/oss/SBOM.md), `artifacts/sbom/packages.json`.
+- SBOM: [docs/oss/SBOM.md](docs/oss/SBOM.md), `artifacts/sbom/packages.json`,
+  CycloneDX 1.5 and SPDX 2.3 files (90 packages) under `artifacts/sbom/`.
 - Full report: [SECURITY_AUDIT.md](docs/reports/readiness/SECURITY_AUDIT.md).
 
 ## 6. Open quality, security and performance items
@@ -155,11 +228,10 @@ tests, final **20/20 killed**. Evidence:
 - Windows 10/11 desktop, CMD matrix, native long-path/UNC/junction/locked-file
   tests, Windows Job Objects, 7z runtime RAM/disk quotas: not verified or not
   implemented.
-- LibreOffice, Calibre, OCRmyPDF, Tesseract, `pillow-heif` and OCR models are
+- LibreOffice, Calibre, ImageMagick/HEIF, `pillow-heif` and OCR models are
   not installed on Windows CI lanes; Windows offline wheelhouse not tested.
-- OCR quality is measured only on a synthetic single-page printed corpus;
-  Arabic tessdata_fast is poor (CER about 0.65); the OCR lane is not in CI and
-  is Linux-only.
+  The optional OCR lane is in CI as a Linux job only and its corpus is
+  synthetic; Arabic tessdata_fast is poor (CER about 0.65).
 - Mutation check limited to 20 selected critical mutants.
 - Benchmark re-run from prior pass shows environmental slowdowns vs Dec 26
   baseline; no speedup is claimed.
@@ -167,12 +239,20 @@ tests, final **20/20 killed**. Evidence:
 
 ## 7. CI and evidence
 
-- CI run for `8a908bcd`:
-  https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52656738855
-  (OmniFile CI, 6 jobs).
+- CI runs: `52911156734` for candidate `c6b159a3` (branch; main synced
+  with docs commit), `52907977078` (branch) and `52907997169` (main) for
+  `a8f15313`, OmniFile CI, 7 jobs including the optional OCR lane. Run
+  `52906850266` on `63abd198` passed 6 of 7 jobs and failed only the Windows
+  base test fixed in `a8f15313`; run `52910293205` on `80149b0d` passed 6 of
+  7 jobs and failed only the two Windows Unicode tool-folder tests fixed in
+  `c6b159a3`. Docs/ledger follow-up commit re-runs the same workflow.
 - Prior green run `52630202220` on `edf0c74e`: 6/6 jobs success; prior run
   `52616033069` on `30bf1e81`: 6/6 jobs success.
 - Raw local evidence (not committed): `artifacts/test-reports/`
+  - `local-tools/20261231-base6/` (full base suite + FFmpeg, coverage)
+  - `local-tools/20261231-adapter-failures/junit.xml` (24 adapter tests)
+  - `local-tools/20261231-media/media-matrix.json` (22-route media matrix)
+  - `security/20261231/` (osv-scanner, pip-audit)
   - `local-tools/20261229-alltools/` (full suite, coverage, route-matrix)
   - `local-tools/20261229-ocr/` (9 real-tool tests)
   - `local-tools/20261229-pairwise/` (70-row matrix)
@@ -196,16 +276,21 @@ tests, final **20/20 killed**. Evidence:
   `H00.md`..`H19.md`, `docs/security/THREAT_MODEL.md`, `artifacts/bench/*`,
   `docs/oss/SBOM.md`.
 
-## 8. Newly passed tasks in this pass
+## 8. Task status
 
-H08-T01, H08-T02, H08-T05, H10-T01, H10-T02, H10-T03, H10-T04, H11-T01,
-H11-T04, H11-T05, H11-T06, H12-T01, H12-T02, H12-T04, H13-T01, H13-T02,
-H15-T01, H15-T04, H18-T04 (19 tasks). Ledger counts: **67 PASSED, 23
-IN_PROGRESS, 0 PENDING, 3 BLOCKED, 1 FAILED, 1 N/A** in
-[TASK_LEDGER.jsonl](docs/reports/readiness/TASK_LEDGER.jsonl). H13-T03 stays
-IN_PROGRESS only because Pillow has no fixed release. H18-T01 stays
-IN_PROGRESS because the optional OCR/model lane is not in CI. H19-T02/T03/T04
-stay IN_PROGRESS until older `docs/reports/*` are fully refreshed.
+This pass closed 13 tasks: H05-T05, H06-T04, H08-T04, H11-T02, H11-T03,
+H12-T03, H13-T03, H13-T04, H18-T01, H19-T02, H19-T03, H19-T04, H19-T05.
+H07-T04 and H19-T01 stay IN_PROGRESS with updated results. Earlier pass
+closed 19 tasks. Remaining IN_PROGRESS (10): H03-T07, H04-T03, H04-T05,
+H05-T04, H06-T01, H07-T02, H07-T04, H08-T03, H14-T04, H19-T01.
+BLOCKED (3): H03-T01, H03-T02 (Windows 10/11 desktop), H07-T05; FAILED (1):
+H03-T05 (Wine); NOT_APPLICABLE (1): H03-T06.
+Ledger counts: **80 PASSED, 10 IN_PROGRESS, 0 PENDING, 3 BLOCKED, 1 FAILED,
+1 N/A** in [TASK_LEDGER.jsonl](docs/reports/readiness/TASK_LEDGER.jsonl)
+and [DASHBOARD.md](docs/reports/readiness/DASHBOARD.md). The overall verdict
+stays NOT_READY because G3/G4 are blocked, G7 coverage fails, Pillow has no
+fixed release, Windows optional tools/quotas/Job Objects and human review
+remain open.
 
 ## 9. Blocked items and alternatives tried
 
@@ -217,8 +302,18 @@ stay IN_PROGRESS until older `docs/reports/*` are fully refreshed.
 2. **Windows optional tools** — LibreOffice, Calibre, OCRmyPDF, Tesseract,
    ImageMagick HEIC/AVIF and `pillow-heif` are absent on Windows CI.
 3. **Pillow advisory** — no fixed release exists; lock unchanged.
-4. **Coverage target** — below 95%/90%.
+4. **Coverage target** — below 95%/90%: Linux base 88.67%/79.06%, Linux
+   all-tools 88.77%/79.40%, Ubuntu CI 84.16%/71.78%, Windows Server
+   83.71%/71.25%.
 5. **Human visual review P07-T04-S02** — outstanding; the agent cannot sign it.
+6. **Windows Server CI base test failures from this pass** — on `63abd198`
+   one base test failed because Windows Server enables long paths; fixed in
+   `a8f15313` by skipping the POSIX-only real overlong-name test while the
+   simulated `winerror 206` test still runs on all OSes. On `80149b0d` the
+   two Unicode tool-folder tests failed because the Windows `.cmd` fake-tool
+   launcher cannot resolve a non-ASCII folder; `c6b159a3` keeps ASCII
+   spaces/leading-dash and PATH tests on all OSes and makes only the Unicode
+   tool-folder tests POSIX-only. No assertion was weakened for Linux.
 
 ## 10. Reproduction
 
@@ -228,7 +323,9 @@ uv sync --frozen
 .venv/bin/ruff format --check src tests scripts
 .venv/bin/ruff check src tests scripts
 .venv/bin/ty check src
-.venv/bin/python -m pytest -q --timeout=240 --cov=omnifile --cov-branch
+PATH=/opt/freebuff/ffmpeg/bin:$PATH .venv/bin/python -m pytest -q --timeout=240 --cov=omnifile --cov-branch
+.venv/bin/python scripts/media_quality.py --out ../artifacts/test-reports/local-tools/20261231-media/media-matrix.json
+.venv/bin/python scripts/generate_sbom.py --packages ../artifacts/sbom/packages.json --out-dir ../artifacts/sbom
 .venv/bin/python scripts/generate_route_matrix.py --junit <junit.xml> --out-json <out.json> --out-md ../docs/reports/readiness/ROUTE_MATRIX.md
 .venv/bin/python scripts/pairwise_matrix.py --out ../artifacts/test-reports/local-tools/20261229-pairwise
 .venv/bin/python scripts/recovery_drill.py --wheel <wheel.whl> --out recovery.json

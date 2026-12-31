@@ -1,5 +1,16 @@
 # OCR quality report (2026-12-27)
 
+## Current status (2026-12-31)
+
+The measured synthetic-corpus results below stand. The newer expanded OCR lane
+run (2026-12-29/30, `docs/reports/readiness/OCR_LANE.md`) adds English,
+Persian and Arabic synthetic pages through the OCRmyPDF adapter and the Docling
+standard pipeline: eng CER 0.034 and fas CER 0.020 with Docling +
+`tesseract_cli`, OCRmyPDF `fas` CER 0.429, Arabic about 0.65 with
+`tessdata_fast`. The corpus is synthetic clean printed text only; no
+handwriting, low-quality scan, table or multi-column claim is made. The
+2026-12-27 section below is kept as history.
+
 ## Method
 
 Synthetic single-page documents were rendered at about 216 dpi, converted to

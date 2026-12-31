@@ -1,5 +1,19 @@
 # Real external tools and OCR verification (2026-12-27)
 
+## Current status (2026-12-31)
+
+The latest full real-tool evidence is the Linux host all-tools lane of
+2026-12-29/30 (commit `8a908bcd`): 282 passed, 0 failed, 3 skipped with
+LibreOffice 26.2.7.3, Calibre 9.21.0, ImageMagick 7.1.2-31 (HEIC + AVIF),
+Pandoc 3.1.11.1, 7-Zip 25.01, FFmpeg 7.0.2-static, OCRmyPDF 17.16.0 and
+Tesseract 5.5.6 installed under `/tmp` (not in lock or wheel). The separate OCR
+lane passed 9/9 real-tool tests. New in this pass: HEIC/AVIF single-adapter
+ImageMagick roundtrip and `pillow-heif` 1.9.0 roundtrip, and a 22-route FFmpeg
+tolerance/decode matrix (`docs/reports/MEDIA_QUALITY.md`,
+`scripts/media_quality.py`, 0 problems). Windows Server CI installs only
+FFmpeg, 7z and Pandoc. The 2026-12-27 environment table and checks below are
+kept as history.
+
 ## Environment
 
 Linux x86_64, Ubuntu 24.04, Python 3.12. No root access was needed. Tools

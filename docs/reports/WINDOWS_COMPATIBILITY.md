@@ -1,8 +1,28 @@
-# Windows Compatibility Report (PHASE-15) — BLOCKED
+# Windows Compatibility Report (PHASE-15) — BLOCKED (Windows 10/11 desktop)
 
-Status: **not tested on Windows**. All evidence in this repository comes from a
-Linux container (Python 3.12.3). No Windows 10/11 machine, no PowerShell 5.1
-and no UNC/network path were available.
+Status: **Windows 10/11 desktop is not tested; Windows Server 2025 CI is**.
+All local evidence comes from a Linux container (Python 3.12.3). No Windows
+10/11 machine, no Windows 10/11 PowerShell 5.1 and no UNC/network path were
+available.
+
+## Update 2026-12-31
+
+- GitHub Actions now runs the `OmniFile CI` workflow. Run `52656738855` on
+  commit `8a908bcd` passed 6/6 jobs, including `Base (windows-latest, Python
+  3.12)`, `External tools (windows-latest, Python 3.12)` and
+  `Build wheel and clean install (windows-latest, Python 3.12)`. The base job
+  runs Ruff, ty, the full pytest suite, a `pwsh` smoke and a **Windows
+  PowerShell 5.1** smoke; the tools job installs FFmpeg 9.1, 7zip and Pandoc
+  via Chocolatey and runs the tools suite and route matrix; the wheel job
+  installs the wheel into a path with Persian text and spaces, runs
+  batch/report, uninstall/reinstall and sdist checks.
+- `windows-latest` is Windows Server 2025, not Windows 10 or Windows 11
+  desktop. It satisfies a supplementary Windows Server lane only (G3/G4 stay
+  BLOCKED).
+- Optional tools other than FFmpeg/7z/Pandoc (LibreOffice, Calibre, ImageMagick
+  HEIC/AVIF, OCRmyPDF/Tesseract) and OCR models are absent on Windows CI.
+- The GitHub Actions billing block noted below is no longer present.
+- The earlier text below (billing block, no CI runs) is kept as history.
 
 ## What exists for Windows in the code
 
