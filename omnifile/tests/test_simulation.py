@@ -47,7 +47,7 @@ def fake_soffice(
     mode=ok: convert after a short pause and write a valid minimal PDF.
     mode=fail: write partial output, print to stderr and exit 3.
     mode=slow_once: the first conversion hangs for 10 s, later ones are fast.
-    mode=hang: every conversion sleeps for 10 s.
+    mode=hang: every conversion sleeps for 60 s (or 30 s when child_pid is set).
     """
     path = directory / "soffice"
     marker = f"touch {shlex.quote(str(started))}" if started else ":"
@@ -74,7 +74,7 @@ def fake_soffice(
             (f"{child}\nprintf '%%PDF-1.4\\n%% fake office\\n' > \"$out/$stem.$ext\"\n")
             if child_pid
             else (
-                "sleep 10\n"
+                "sleep 60\n"
                 "printf '%%PDF-1.4\\n%% fake office\\n' > \"$out/$stem.$ext\"\n"
             )
         )
