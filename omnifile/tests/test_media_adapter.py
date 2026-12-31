@@ -259,6 +259,68 @@ def test_video_codec_preset_crf_options(manager, tmp_path: Path) -> None:
     assert streams["audio"]["codec_name"] == "aac"
 
 
+@requires_ffmpeg
+def test_audio_video_codec_decode_and_duration_tolerances(
+    manager, tmp_path: Path
+) -> None:
+    wav = make_wav(tmp_path / "tone.wav")
+    source_duration = float(_ffprobe(wav)["format"]["duration"])
+    expected_audio = {
+        "mp3": "mp3",
+        "flac": "flac",
+        "aac": "aac",
+        "m4a": "aac",
+        "ogg": "vorbis",
+        "opus": "opus",
+    }
+    for target, codec in expected_audio.items():
+        out = tmp_path / f"tone.{target}"
+        result = manager.run_file(request(wav, target, out, allow_lossy=True))
+        assert result.status == JobStatus.SUCCEEDED, (target, result.errors)
+        info = _ffprobe(out)
+        audio = _streams(info)["audio"]
+        assert audio["codec_name"] == codec, target
+        assert abs(float(info["format"]["duration"]) - source_duration) <= 0.25, target
+        assert int(audio["sample_rate"]) == (48000 if target == "opus" else 44100)
+        decode = subprocess.run(
+            [str(FFMPEG), "-v", "error", "-nostdin", "-i", str(out), "-f", "null", "-"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert decode.returncode == 0, (target, decode.stderr)
+
+    source = _make_video(tmp_path / "clip.mp4")
+    source_info = _ffprobe(source)
+    source_duration = float(source_info["format"]["duration"])
+    expected_video = {
+        "mkv": ("h264", "aac"),
+        "mov": ("h264", "aac"),
+        "avi": ("mpeg4", "mp3"),
+        "webm": ("vp9", "opus"),
+    }
+    for target, (vcodec, acodec) in expected_video.items():
+        out = tmp_path / f"clip.{target}"
+        result = manager.run_file(request(source, target, out))
+        assert result.status == JobStatus.SUCCEEDED, (target, result.errors)
+        info = _ffprobe(out)
+        streams = _streams(info)
+        assert streams["video"]["codec_name"] == vcodec, target
+        assert streams["audio"]["codec_name"] == acodec, target
+        assert (
+            int(streams["video"]["width"]),
+            int(streams["video"]["height"]),
+        ) == (64, 48)
+        assert abs(float(info["format"]["duration"]) - source_duration) <= 0.25
+        decode = subprocess.run(
+            [str(FFMPEG), "-v", "error", "-nostdin", "-i", str(out), "-f", "null", "-"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert decode.returncode == 0, (target, decode.stderr)
+
+
 def _make_multitrack_video(path: Path, srt: Path) -> Path:
     subprocess.run(
         [

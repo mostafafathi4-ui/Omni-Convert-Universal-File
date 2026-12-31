@@ -104,3 +104,59 @@ def test_verify_heic_magic_fallback_without_codec(tmp_path, monkeypatch) -> None
     assert result.passed is True
     assert result.level == ValidationLevel.MAGIC
     assert "magic only" in result.details["note"]
+
+
+def test_verify_media_and_7z_magic_only(tmp_path, monkeypatch) -> None:
+    from omnifile.models import FormatId
+    from tests.helpers import make_wav
+
+    wav = make_wav(tmp_path / "tone.wav")
+    result = verify_file(wav)
+    assert result.passed is True
+    assert result.level == ValidationLevel.MAGIC
+    assert "ffprobe" in result.details["note"]
+
+    empty_bin = tmp_path / "emptybin"
+    empty_bin.mkdir()
+    monkeypatch.setenv("PATH", str(empty_bin))
+    seven = write(tmp_path / "a.7z", b"7z\xbc\xaf\x27\x1c" + b"\x00" * 32)
+    result = verify_file(seven)
+    assert result.format == FormatId.SEVEN_ZIP
+    assert result.passed is True
+    assert result.level == ValidationLevel.MAGIC
+    assert "magic only" in result.details["note"]
+
+
+def test_verify_xml_rtf_text_subtitle_and_office_errors(tmp_path: Path) -> None:
+    xml = write(tmp_path / "a.xml", "<root><item>1</item></root>")
+    result = verify_file(xml)
+    assert result.passed is True and result.level == ValidationLevel.REOPEN
+    bad_xml = write(tmp_path / "bad.xml", "<root><item></root>")
+    assert verify_file(bad_xml).passed is False
+
+    rtf = write(tmp_path / "a.rtf", "{\\rtf1\\ansi test}")
+    result = verify_file(rtf)
+    assert result.passed is True and result.level == ValidationLevel.MAGIC
+
+    for name, content in (
+        ("a.txt", "hello world"),
+        ("a.md", "# Title\n\nBody\n"),
+        ("a.html", "<html><body><p>Hi</p></body></html>"),
+        ("a.vtt", "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHi\n"),
+    ):
+        result = verify_file(write(tmp_path / name, content))
+        assert result.passed is True, (name, result.error)
+        assert result.level == ValidationLevel.REOPEN
+
+    bad_docx = write(tmp_path / "missing-member.docx", "placeholder")
+    assert verify_file(bad_docx).passed is False
+
+    import zipfile
+
+    corrupt = tmp_path / "corrupt.zip"
+    with zipfile.ZipFile(corrupt, "w") as archive:
+        archive.writestr("a.txt", "alpha")
+    data = bytearray(corrupt.read_bytes())
+    data[-10] ^= 0xFF
+    corrupt.write_bytes(bytes(data))
+    assert verify_file(corrupt).passed is False

@@ -252,6 +252,44 @@ def test_e2e_batch_mixed_inputs_and_manifest(cli: Cli, tmp_path: Path) -> None:
     assert len(shown["items"]) == 3
 
 
+def test_e2e_capabilities_inspect_convert_verify_and_report(
+    cli: Cli, tmp_path: Path
+) -> None:
+    source = make_png(tmp_path / "photo.png")
+    code, caps, err = cli.json("capabilities", str(source), "--json")
+    assert code == 0, err
+    assert caps["source"] == "png"
+    bmp_caps = [c for c in caps["capabilities"] if c["target_format"] == "bmp"]
+    assert any(
+        c["adapter_id"] == "pillow"
+        and c["status"] == "supported"
+        and c["verified"] is True
+        for c in bmp_caps
+    )
+    code, formats, err = cli.json("formats", "list", "--json")
+    assert code == 0, err
+    assert any(item["format"] == "png" for item in formats["formats"])
+
+    out = tmp_path / "photo.bmp"
+    code, converted, err = cli.json(
+        "convert", str(source), "--to", "bmp", "-o", str(out), "--json"
+    )
+    assert code == 0, err
+    code, report, err = cli.json("report", converted["job_id"], "--json")
+    assert code == 0, err
+    assert report["status"] == "succeeded"
+    assert report["outputs"][0]["sha256"]
+    code, verified, err = cli.json("verify", str(out), "--json")
+    assert code == 0, err
+    assert verified["passed"] is True
+
+    # A corrupted output fails verify with the documented exit code.
+    out.write_bytes(b"BM" + b"broken" * 10)
+    code, failed, err = cli.json("verify", str(out), "--json")
+    assert code == 5, err
+    assert failed["passed"] is False
+
+
 def _ffprobe(path: Path) -> dict:
     completed = subprocess.run(
         [

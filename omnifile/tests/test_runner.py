@@ -689,6 +689,36 @@ def test_resume_refuses_live_owner_and_recovers_after_exit(
         assert out.is_file() and out.read_bytes().startswith(b"BM")
 
 
+def test_unicode_space_emoji_and_combining_filename_roundtrip(
+    manager: JobManager, tmp_path: Path
+) -> None:
+    source = tmp_path / "گزارش نهایی ۱ 🚀 e\u0301.png"  # noqa: RUF001 - Persian digit test
+    make_png(source)
+    out = tmp_path / "خروجی نهایی e\u0301 🚀.bmp"
+    result = manager.run_file(request(source, "bmp", out))
+    assert result.status == JobStatus.SUCCEEDED, result.errors
+    assert out.read_bytes().startswith(b"BM")
+    report = json.loads(Path(result.report_path or "").read_text(encoding="utf-8"))
+    assert report["outputs"][0]["path"] == str(out)
+
+
+def test_overlong_filename_fails_cleanly_as_path_too_long(
+    manager: JobManager, tmp_path: Path
+) -> None:
+    source = make_png(tmp_path / "source.png")
+    out = tmp_path / ("x" * 300 + ".bmp")
+    result = manager.run_file(request(source, "bmp", out))
+    assert result.status == JobStatus.FAILED
+    assert result.errors[0].code == "PATH_TOO_LONG"
+    assert exit_code_for_result(result) == 4
+    # A name above NAME_MAX cannot be stat'ed; no entry with that name exists.
+    try:
+        exists = out.exists()
+    except OSError:
+        exists = False
+    assert not exists
+
+
 def test_batch_resume_keeps_the_original_quality_profile(
     manager: JobManager, tmp_path: Path
 ) -> None:

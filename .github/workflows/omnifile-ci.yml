@@ -180,6 +180,46 @@ jobs:
             omnifile/reports/route-matrix.md
           if-no-files-found: ignore
 
+  ocr-linux:
+    name: Optional OCR lane (ubuntu-latest, Python 3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.14.0"
+          enable-cache: true
+      - name: Install OCR binaries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng ghostscript ocrmypdf
+      - name: Sync locked environment
+        run: uv sync --frozen
+      - name: Install optional OCR packages into the test venv
+        run: uv pip install --python .venv/bin/python -r requirements-ocr.txt
+      - name: Real OCR tests (Docling OCR models and OCRmyPDF)
+        env:
+          OMNIFILE_REAL_OCR: "1"
+          HF_HOME: ${{ runner.temp }}/hf
+          HF_HUB_DISABLE_TELEMETRY: "1"
+        run: |
+          mkdir -p reports
+          .venv/bin/python -m pytest -ra -q tests/test_real_tools.py \
+            -k "ocrmypdf or docling_standard_ocr or docling_image_input" \
+            --junitxml=reports/ocr-junit.xml
+      - name: Upload OCR evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omnifile-ocr-linux
+          path: |
+            omnifile/reports/ocr-junit.xml
+          if-no-files-found: ignore
+
   build:
     name: Build wheel and clean install (ubuntu-latest, Python 3.12)
     runs-on: ubuntu-latest

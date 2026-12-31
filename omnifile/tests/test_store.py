@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -146,6 +147,39 @@ def test_recovery_marks_running_jobs_interrupted(tmp_path: Path) -> None:
         assert reopened.get_items("j1")[0].status == JobStatus.INTERRUPTED
     finally:
         reopened.close()
+
+
+def test_database_migrates_from_version_1(tmp_path: Path) -> None:
+    from omnifile.store import MIGRATIONS
+
+    db = tmp_path / "old.sqlite"
+    conn = sqlite3.connect(str(db))
+    conn.execute(
+        "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)"
+    )
+    for statement in MIGRATIONS[0][1].split(";"):
+        if statement.strip():
+            conn.execute(statement)
+    conn.execute(
+        "INSERT INTO schema_migrations(version, applied_at) VALUES (1, '2026-01-01')"
+    )
+    conn.execute(
+        "INSERT INTO jobs(id, kind, status, target, request_json, allow_lossy, "
+        "overwrite, output_dir, created_at, updated_at, config_hash, error) "
+        "VALUES ('old','single','succeeded','png','{}',0,'error',NULL,'t','t',NULL,NULL)"
+    )
+    conn.commit()
+    conn.close()
+    store = JobStore(db)
+    try:
+        assert store.schema_version() == 3
+        job = store.get_job("old")
+        assert job is not None and job.id == "old"
+        assert job.owner_pid is None and job.owner_started is None
+        assert store.list_workspaces() == []
+        assert store._conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    finally:
+        store.close()
 
 
 def test_missing_job_request_raises(tmp_path: Path) -> None:

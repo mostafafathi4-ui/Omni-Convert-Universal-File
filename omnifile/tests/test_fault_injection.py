@@ -7,6 +7,8 @@ import json
 import os
 import signal
 import sqlite3
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -18,6 +20,7 @@ from omnifile.runner import JobManager
 from omnifile.store import JobStore
 from tests.helpers import make_docx, make_png, request
 from tests.test_simulation import (
+    LONG_TIMEOUT_RESOURCES,
     cli_env,
     fake_soffice,
     run_cli,
@@ -263,3 +266,173 @@ def test_batch_resume_after_input_change_or_delete(tmp_path: Path) -> None:
     assert not (out_dir / "c.pdf").exists()
     with sqlite3.connect(tmp_path / "jobs.sqlite") as conn:
         assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+
+def test_nested_batch_cancel_then_resume_writes_nested_outputs_and_report(
+    tmp_path: Path,
+) -> None:
+    if pytest_posix_only:
+        return
+    log = tmp_path / "tool.log"
+    started = tmp_path / "started"
+    tool = fake_soffice(tmp_path, log=log, started=started, mode="hang")
+    config, env = cli_env(tmp_path, tool, resources=LONG_TIMEOUT_RESOURCES)
+    in_dir = tmp_path / "in"
+    (in_dir / "sub" / "deep").mkdir(parents=True)
+    for relative in ("a.docx", "sub/b.docx", "sub/deep/c.docx"):
+        make_docx(in_dir / relative)
+    out_dir = tmp_path / "out"
+    process = start_cli(
+        config,
+        env,
+        "batch",
+        str(in_dir),
+        "--to",
+        "pdf",
+        "--output-dir",
+        str(out_dir),
+        "--json",
+    )
+    try:
+        wait_for(started.exists)
+        deadline = time.monotonic() + 20
+        job_id = None
+        while time.monotonic() < deadline:
+            listing = json.loads(run_cli(config, env, "jobs", "list", "--json").stdout)
+            running = [
+                job for job in listing.get("jobs", []) if job["status"] == "running"
+            ]
+            if running:
+                job_id = running[0]["id"]
+                break
+            time.sleep(0.1)
+        assert job_id is not None
+        cancelled = run_cli(config, env, "jobs", "cancel", job_id, "--json")
+        assert cancelled.returncode == 0
+        stdout, stderr = process.communicate(timeout=20)
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait(timeout=10)
+    assert process.returncode == 7, stderr
+    payload = json.loads(stdout)
+    assert payload["status"] == "cancelled"
+    assert payload["job_id"] == job_id
+    assert not any(out_dir.rglob("*.pdf")) if out_dir.exists() else True
+
+    # The same tool version resumes and finishes all nested items.
+    fake_soffice(tmp_path, log=log, mode="ok")
+    resumed = run_cli(config, env, "jobs", "resume", job_id, "--json")
+    assert resumed.returncode == 0, resumed.stderr
+    summary = json.loads(resumed.stdout)
+    assert summary["status"] == "succeeded"
+    assert summary["total"] == 3 and summary["succeeded"] == 3
+    for relative in ("a.pdf", "sub/b.pdf", "sub/deep/c.pdf"):
+        assert (out_dir / relative).read_bytes().startswith(b"%PDF-")
+    manifest = json.loads(Path(summary["manifest_path"]).read_text(encoding="utf-8"))
+    assert manifest["total"] == 3
+    report = json.loads(Path(summary["report_path"]).read_text(encoding="utf-8"))
+    assert report["kind"] == "batch"
+    assert report["manifest_path"] == summary["manifest_path"]
+    with sqlite3.connect(tmp_path / "jobs.sqlite") as conn:
+        assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+
+def test_resume_refuses_config_change_between_runs(tmp_path: Path) -> None:
+    if pytest_posix_only:
+        return
+    log = tmp_path / "tool.log"
+    started = tmp_path / "started"
+    tool = fake_soffice(tmp_path, log=log, started=started, mode="slow_once")
+    config, env = cli_env(tmp_path, tool)
+    source = make_docx(tmp_path / "plan.docx")
+    out = tmp_path / "out" / "plan.pdf"
+    process = start_cli(
+        config, env, "convert", str(source), "--to", "pdf", "-o", str(out), "--json"
+    )
+    try:
+        wait_for(started.exists)
+        time.sleep(0.2)
+        process.send_signal(signal.SIGTERM)
+        stdout, stderr = process.communicate(timeout=20)
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait(timeout=10)
+    assert process.returncode == 8, stderr
+    job_id = json.loads(stdout)["job_id"]
+
+    payload = json.loads(config.read_text(encoding="utf-8"))
+    payload["resources"]["timeout_seconds"] = 61.0
+    config.write_text(json.dumps(payload), encoding="utf-8")
+    refused = run_cli(config, env, "jobs", "resume", job_id, "--json")
+    assert refused.returncode == 4, refused.stderr
+    body = json.loads(refused.stdout)
+    assert body["ok"] is False
+    assert body["error"]["code"] == "CONFIG_CHANGED"
+    assert not out.exists()
+
+    payload["resources"]["timeout_seconds"] = 60.0
+    config.write_text(json.dumps(payload), encoding="utf-8")
+    resumed = run_cli(config, env, "jobs", "resume", job_id, "--json")
+    assert resumed.returncode == 0, resumed.stderr
+    assert json.loads(resumed.stdout)["status"] == "succeeded"
+    assert out.read_bytes().startswith(b"%PDF-")
+
+
+def test_recovery_after_crash_between_publish_and_commit(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    registry = _real_registry(settings)
+    png = make_png(tmp_path / "photo.png")
+    out = tmp_path / "photo.bmp"
+    with JobManager(settings, registry=registry) as manager:
+        result = manager.run_file(request(png, "bmp", out))
+    assert result.status == JobStatus.SUCCEEDED
+    assert out.read_bytes().startswith(b"BM")
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead.wait(timeout=30)
+    # Simulate process death after the output publish but before the commit
+    # that marks the job and item succeeded.
+    with sqlite3.connect(settings.storage.db_path) as conn:
+        conn.execute(
+            "UPDATE jobs SET status = 'verifying', owner_pid = ? WHERE id = ?",
+            (dead.pid, result.job_id),
+        )
+        conn.execute(
+            "UPDATE job_items SET status = 'running', output_sha256 = NULL, "
+            "result_json = NULL WHERE job_id = ?",
+            (result.job_id,),
+        )
+    with JobManager(settings, registry=registry) as manager:
+        job = manager.store.get_job(result.job_id)
+        assert job is not None and job.status == JobStatus.INTERRUPTED
+        resumed = manager.resume_job(result.job_id)
+        assert resumed.status == JobStatus.SUCCEEDED
+        assert out.read_bytes().startswith(b"BM")
+        item = manager.store.get_items(result.job_id)[0]
+        assert item.attempts == 2
+        assert item.output_sha256
+        assert manager.store.count_outputs(result.job_id) >= 2
+    with sqlite3.connect(settings.storage.db_path) as conn:
+        assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+
+def test_cli_corrupted_output_is_rebuilt_on_resume(tmp_path: Path) -> None:
+    config, env = cli_env(tmp_path, tmp_path / "missing-soffice")
+    source = make_png(tmp_path / "photo.png")
+    out = tmp_path / "photo.bmp"
+    completed = run_cli(
+        config, env, "convert", str(source), "--to", "bmp", "-o", str(out), "--json"
+    )
+    assert completed.returncode == 0, completed.stderr
+    payload = json.loads(completed.stdout)
+    out.write_bytes(b"corrupted on disk")
+    resumed = run_cli(config, env, "jobs", "resume", payload["job_id"], "--json")
+    assert resumed.returncode == 0, resumed.stderr
+    body = json.loads(resumed.stdout)
+    assert body["status"] == "succeeded"
+    assert out.read_bytes().startswith(b"BM")
+    shown = json.loads(
+        run_cli(config, env, "jobs", "show", payload["job_id"], "--json").stdout
+    )
+    assert shown["items"][0]["attempts"] == 2
