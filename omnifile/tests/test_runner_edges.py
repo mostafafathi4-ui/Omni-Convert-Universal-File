@@ -7,6 +7,7 @@ conversions cover the input validation and batch scanning paths.
 
 from __future__ import annotations
 
+import contextlib
 import errno
 import os
 from pathlib import Path
@@ -18,7 +19,6 @@ from omnifile.config import Settings
 from omnifile.errors import (
     CancelledError,
     ConfigChangedError,
-    InputChangedError,
     InvalidInputError,
     OutputExistsError,
     ProtectedFileError,
@@ -81,6 +81,7 @@ def _install_plan(monkeypatch: pytest.MonkeyPatch, plan: RoutePlan) -> None:
     monkeypatch.setattr(runner_module, "plan_route", lambda *a, **k: plan)
     monkeypatch.setattr(runner_module, "estimate_route", lambda p, **k: p)
 
+
 class _FakeAdapter:
     adapter_id = "fake"
 
@@ -137,7 +138,9 @@ def _run_fake(
     return manager.run_file(req), out
 
 
-def test_fake_route_rejects_bad_adapter_outcomes(manager, tmp_path, monkeypatch) -> None:
+def test_fake_route_rejects_bad_adapter_outcomes(
+    manager, tmp_path, monkeypatch
+) -> None:
     source = make_png(tmp_path / "source.png")
 
     def ok(request_obj, step, ctx):
@@ -270,7 +273,9 @@ def test_fake_route_applies_outcome_overrides_and_lossy_gate(
     assert result.metadata_preservation == MetadataPreservation.PARTIAL
 
     # A plan that is not allowed reports its explanation.
-    blocked = _plan("fake-blocked", FormatId.PNG, allowed=False, explanation="needs opt-in")
+    blocked = _plan(
+        "fake-blocked", FormatId.PNG, allowed=False, explanation="needs opt-in"
+    )
     result, out = _run_fake(
         manager,
         monkeypatch,
@@ -297,7 +302,7 @@ def test_fake_route_publish_race_and_auxiliary_files(
         _copy_png(source, Path(request_obj.output))
         return AdapterOutcome(files=[out])
 
-    result, out = _run_fake(
+    result, _ = _run_fake(
         manager,
         monkeypatch,
         tmp_path,
@@ -537,10 +542,8 @@ def test_batch_usage_errors_scan_filters_and_blocked_status(
     make_png(scan_dir / "a.png")
     write(scan_dir / ".hidden.png", (scan_dir / "a.png").read_bytes())
     write(scan_dir / "__pycache__" / "cached.png", (scan_dir / "a.png").read_bytes())
-    try:
+    with contextlib.suppress(OSError):
         (scan_dir / "link.png").symlink_to(scan_dir / "a.png")
-    except OSError:
-        pass
     write(scan_dir / "deny" / "secret.png", (scan_dir / "a.png").read_bytes())
     nested_dir = scan_dir / "nested"
     nested_dir.mkdir()
@@ -701,10 +704,17 @@ def test_resume_batch_per_item_outcomes_and_cancel(
     # input and a missing output path are reported per item.
     make_batch_job("batch-1")
     manager.store.add_item(
-        "batch-1", 0, str(a), status=JobStatus.SUCCEEDED, output_path=str(out_dir / "a.png")
+        "batch-1",
+        0,
+        str(a),
+        status=JobStatus.SUCCEEDED,
+        output_path=str(out_dir / "a.png"),
     )
     manager.store.add_item(
-        "batch-1", 1, str(tmp_path / "missing.png"), output_path=str(out_dir / "missing.png")
+        "batch-1",
+        1,
+        str(tmp_path / "missing.png"),
+        output_path=str(out_dir / "missing.png"),
     )
     manager.store.add_item("batch-1", 2, str(b), output_path=str(out_dir / "b.png"))
     manager.store.update_item("batch-1", 2, input_sha256="0" * 64)

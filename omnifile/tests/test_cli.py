@@ -545,7 +545,9 @@ def test_cli_fallback_prints_and_error_details(cli, capsys, monkeypatch) -> None
         capsys, "capabilities", "--source", "zip", "--target", "mp3", "--json"
     )
     assert code == 0 and payload["capabilities"] == []
-    code, out_text, _ = cli("capabilities", "--source", "zip", "--target", "mp3", capsys=capsys)
+    code, out_text, _ = cli(
+        "capabilities", "--source", "zip", "--target", "mp3", capsys=capsys
+    )
     assert code == 0
     assert "No capabilities match." in out_text
 
@@ -584,10 +586,12 @@ def test_cli_fallback_prints_and_error_details(cli, capsys, monkeypatch) -> None
 
         return [cap("pillow"), cap("other")]
 
-    fake_registry = SimpleNamespace(capabilities_for=dup_caps, probes=lambda: {})
+    fake_registry = SimpleNamespace(capabilities_for=dup_caps, probes=dict)
     with monkeypatch.context() as patch:
         patch.setattr(cli_module, "_registry", lambda settings: fake_registry)
-        code, out_text, _ = cli("inspect", str(make_png(cli.tmp / "dup.png")), capsys=capsys)
+        code, out_text, _ = cli(
+            "inspect", str(make_png(cli.tmp / "dup.png")), capsys=capsys
+        )
     assert code == 0
     assert out_text.count("pillow") == 1
 
@@ -606,12 +610,8 @@ def test_cli_fallback_prints_and_error_details(cli, capsys, monkeypatch) -> None
     assert "WARNING [FORMAT_MISMATCH]" in out_text
 
     # Batch exit code and text printer branches.
-    assert cli_module._batch_exit_code(
-        SimpleNamespace(status=JobStatus.CANCELLED)
-    ) == 7
-    assert cli_module._batch_exit_code(
-        SimpleNamespace(status=JobStatus.FAILED)
-    ) == 4
+    assert cli_module._batch_exit_code(SimpleNamespace(status=JobStatus.CANCELLED)) == 7
+    assert cli_module._batch_exit_code(SimpleNamespace(status=JobStatus.FAILED)) == 4
     with_error = ConversionResult(
         job_id="j",
         status=JobStatus.FAILED,
