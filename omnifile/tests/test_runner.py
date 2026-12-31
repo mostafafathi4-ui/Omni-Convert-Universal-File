@@ -702,6 +702,13 @@ def test_unicode_space_emoji_and_combining_filename_roundtrip(
     assert report["outputs"][0]["path"] == str(out)
 
 
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason=(
+        "Windows long-path policy and NTFS component limits vary by host; "
+        "winerror 206 mapping is tested with test_long_windows_path_maps_to_path_too_long"
+    ),
+)
 def test_overlong_filename_fails_cleanly_as_path_too_long(
     manager: JobManager, tmp_path: Path
 ) -> None:
