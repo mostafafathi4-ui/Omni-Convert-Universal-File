@@ -414,13 +414,12 @@ def test_base_helper_edge_cases(tmp_path: Path, monkeypatch) -> None:
     adapter = TextDataAdapter(Settings())
     assert adapter._require_tool("some-tool", "x") == Path("some-tool")
 
-    launcher = tmp_path / "probe-tool"
-    launcher.write_text("#!/bin/sh\n", encoding="utf-8")
-    if os.name != "nt":
-        launcher.chmod(0o755)
+    from tests.fake_tools import python_tool
+
+    python_tool(tmp_path, "probe-tool", "print('ok')\n")
     monkeypatch.setenv("PATH", str(tmp_path))
     found = resolve_executable("probe-tool", ())
-    assert found is not None and found.name == "probe-tool"
+    assert found is not None and found.stem == "probe-tool"
 
 
 def test_zip_mime_helper_direct(tmp_path: Path) -> None:
