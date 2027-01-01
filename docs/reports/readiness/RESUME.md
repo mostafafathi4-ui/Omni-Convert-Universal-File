@@ -1,11 +1,12 @@
 # Readiness RESUME
 
-- Updated: 2026-12-31T23:59:16Z (UTC)
-- HEAD: `a4c9cd4e` on branch `freebuff/41ee5608e33fffa80a00ae96` (pushed to `main`)
+- Updated: 2027-01-01T15:35:22Z (UTC)
+- HEAD: `e6a647f2` on branch `freebuff/41ee5608e33fffa80a00ae96` (pushed to `main`)
 - Working tree:
 ```
 ## freebuff/41ee5608e33fffa80a00ae96
- M MASTER_PRODUCTION_READINESS_PLAN.md
+ M .github/workflows/omnifile-ci.yml
+ M FINAL_PRODUCTION_READINESS_REPORT.md
  M docs/reports/readiness/H00.md
  M docs/reports/readiness/H01.md
  M docs/reports/readiness/H02.md
@@ -29,7 +30,6 @@
  M docs/reports/readiness/RELEASE_GATE.json
  M docs/reports/readiness/TASK_LEDGER.jsonl
  M docs/reports/readiness/generate_ledger.py
-?? docs/reports/readiness/COVERAGE.md
 ```
 - Phase in progress: H19 final reporting; H03/H07/H19 are blocked by missing Windows 10/11 desktop evidence.
 - Completed task IDs: 81 / 95

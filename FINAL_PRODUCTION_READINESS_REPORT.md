@@ -411,3 +411,19 @@ PATH=/opt/freebuff/ffmpeg/bin:$PATH .venv/bin/python -m pytest -q --timeout=240 
 cd ..
 python docs/reports/readiness/generate_ledger.py
 ```
+## 7b. Blocker re-check 2027-01-01
+
+A fresh check on 2027-01-01 confirms that the open tasks stay blocked:
+
+- Host: Linux 4.19 gVisor, 4 vCPU, 8 GiB, no `/dev/kvm` or `/dev/vhost*`.
+  `sudo` fails because the `no new privileges` flag is set.
+- No `qemu-system-x86_64`, `docker`, `podman`, `wine`, `7z` or `7zz` binary
+  on the host.
+- PyPI latest Pillow is still 13.0.0. OSV advisory GHSA-rr9w-vmjp-9cg9 lists
+  13.0.0 as the last affected version. No fixed release exists.
+- GitHub-hosted Windows images are Server 2022/2025 and Windows 11 ARM64 only.
+  No hosted Windows 10 or Windows 11 x64 desktop image exists.
+- A non-blocking exploratory CI job `base-windows-11-arm` on
+  `windows-11-arm` is added to collect supplementary Windows 11 ARM64
+  evidence. It is labelled exploratory and does not satisfy G4 (x64).
+- Raw check output: `artifacts/test-reports/readiness/recheck-20270101/blockers.txt`.

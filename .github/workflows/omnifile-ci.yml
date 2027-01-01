@@ -88,6 +88,38 @@ jobs:
             omnifile/smoke
           if-no-files-found: ignore
 
+  base-windows-11-arm:
+    name: Exploratory Windows 11 ARM64 base (windows-11-arm, Python 3.12)
+    runs-on: windows-11-arm
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.14.0"
+          enable-cache: true
+      - name: Sync locked environment
+        run: uv sync --frozen
+      - name: Unit and integration tests
+        run: >-
+          uv run --no-sync pytest -ra --junitxml=reports/junit.xml
+      - name: Probe report
+        if: always()
+        run: uv run --no-sync omnifile doctor --json > doctor.json
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omnifile-test-windows-11-arm
+          path: |
+            omnifile/reports/junit.xml
+            omnifile/doctor.json
+          if-no-files-found: ignore
+
   tools-linux:
     name: External tools (ubuntu-latest, Python 3.12)
     runs-on: ubuntu-latest

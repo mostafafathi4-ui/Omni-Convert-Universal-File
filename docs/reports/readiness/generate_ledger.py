@@ -204,8 +204,9 @@ add("H05-T05", "IN_PROGRESS",
     LFAF + "junit.xml; " + SIMFAF + "junit.xml")
 
 add("H06-T01", "BLOCKED",
-    "Workspace records and orphan cleanup tested; hard-kill crash points for auxiliary outputs/commit not reproduced natively on Windows.",
-    "omnifile/src/omnifile/runner.py; omnifile/tests/test_windows_contracts.py")
+    "Workspace records and orphan cleanup tested on Linux; hard-kill crash points for auxiliary outputs/commit not reproduced natively on Windows.",
+    "omnifile/src/omnifile/runner.py; omnifile/tests/test_windows_contracts.py",
+    "Native Windows forced-termination crash points cannot be reproduced on this Linux host (2027-01-01 recheck: no KVM, no QEMU, no Wine, no root).")
 add("H06-T02", "PASSED",
     "Workspace marker schema 1 with job_id/seq/path/owner, store record, TTL-free dead-owner cleanup restricted to managed root and real paths; forged, active, symlink/junction and keep_temp cases tested; keep_temp removes only the record.",
     "omnifile/src/omnifile/runner.py; omnifile/tests/test_windows_contracts.py",
