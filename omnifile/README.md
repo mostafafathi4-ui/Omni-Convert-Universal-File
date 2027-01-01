@@ -262,7 +262,9 @@ real-tool tests **9 passed, 0 skipped**. Media tolerance matrix: 22 real
 FFmpeg routes, 0 problems (`../docs/reports/MEDIA_QUALITY.md`). Pairwise
 matrix: 70 rows, full pair coverage, 0 problems. Route matrix: 448
 capabilities + 75 multi-step routes, 0 problems. OmniFile CI run `53057568750`
-(commit `a4c9cd4e`) passed all 7 jobs including the optional OCR/model job.
+(commit `a4c9cd4e`) passed all 7 jobs including the optional OCR/model job;
+the exploratory `windows-11-arm` job on `0b29cf29` passes on native Windows 11
+ARM64 (390 tests, 0 failed, 40 skipped; not a substitute for Windows 11 x64).
 Ruff format/lint and ty are clean. Windows 10/11 desktop,
 LibreOffice/Calibre on Windows, CI-lane coverage below 95%/90% and a Pillow
 advisory fix are still open. The readiness ledger and limits are in

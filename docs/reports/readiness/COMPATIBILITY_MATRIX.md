@@ -31,6 +31,7 @@
 | Ubuntu CI `tools-linux` | required | apt FFmpeg, Pandoc, 7z, ImageMagick | FFmpeg 8.0.1, Pandoc 3.7, 7zip 26.0 | PASSED on `30bf1e81`: 257 tests, 0 failed, 6 skipped; route matrix 434/434 passed | `artifacts/test-reports/ci/30bf1e81/linux-tools/` |
 | Windows Server 2025 CI (`windows-latest`) base | supplementary native Windows lane | PowerShell 7 + 5.1, uv 0.14.0 | Windows Server 2025 10.0.26100, Python 3.12.10 | PASSED on `a4c9cd4e` (7/7 jobs): 390 tests, 0 failed, 40 skipped, 91.95% line (4593/4995) / 84.70% branch (1472/1738); coverage below the 95%/90% target because optional tools are absent in CI (release limitation); pwsh and PS 5.1 smoke pass; earlier on `82ca7294`, `c6b159a3`, `a8f15313`; earliest `edf0c74e`: 226 passed, 0 failed, 33 skipped, 83.71% line / 71.25% branch | run `53057568750`; `artifacts/test-reports/ci/a4c9cd4e/win-test/`; earlier `52947868526` |
 | Windows Server 2025 CI `tools-windows` | supplementary native Windows lane | Chocolatey FFmpeg 9.1, 7zip 26.6.0, Pandoc 3.15 | Python 3.12.10 | PASSED on `a4c9cd4e` (7/7 jobs) and earlier on `82ca7294`, `a8f15313`, `30bf1e81`: 257 tests, 0 failed, 19 skipped; clean wheel/sdist/Persian-path lifecycle on `edf0c74e` | run `53057568750`; earlier `52947868526` / `52947916843`; `artifacts/test-reports/ci/30bf1e81/win-tools/` |
+| Windows 11 ARM64 CI (`windows-11-arm`, exploratory) | exploratory only | GitHub Actions | Windows 11 10.0.26200 ARM64, Python 3.12.10 | PASSED: 390 tests, 0 failed, 40 skipped; doctor ok; no optional tools; not G4 (x64) | run `53159700467`; `artifacts/test-reports/ci/0b29cf29/win11-arm/` |
 | Windows 10 x64 desktop | required (G3) | native VM/PC, PowerShell 5.1/7 + CMD | not available | BLOCKED / UNVERIFIED | no KVM/QEMU/ISO/license/PC; Wine hung in `wineboot` under gVisor |
 | Windows 11 x64 desktop | required (G4) | native VM/PC with UEFI/TPM | not available | BLOCKED / UNVERIFIED | same blocker as Windows 10 |
 | Wine on Linux | optional fallback | isolated prefix with Windows Python 3.12 | Wine 12/8 under gVisor | FAILED | `wineboot` hung; no Windows evidence claimed |
@@ -51,6 +52,7 @@
 | SIMULATED_WINDOWS contracts `30bf1e81` | 67 | 67 | 0 | 0 | — |
 | Ubuntu CI base `a4c9cd4e` | 390 | 390 | 0 | 23 | 92.27% line (4609/4995), 85.50% branch (1486/1738); below target (optional tools absent) |
 | Windows Server CI base `a4c9cd4e` | 390 | 390 | 0 | 40 | 91.95% line (4593/4995), 84.70% branch (1472/1738); below target (optional tools absent) |
+| Windows 11 ARM64 CI base `0b29cf29` (exploratory) | 390 | 390 | 0 | 40 | no coverage collected in this job; no optional tools |
 | Ubuntu CI base `edf0c74e` | 259 | 238 | 0 | 21 | 84.16% line (4118/4893), 71.78% branch (1226/1708) |
 | Ubuntu CI tools `30bf1e81` | 257 | 251 | 0 | 6 | route matrix 434 capabilities, 434 passed, 0 problems |
 | Windows Server CI base `edf0c74e` | 259 | 226 | 0 | 33 | 83.71% line (4096/4893), 71.25% branch (1217/1708) |

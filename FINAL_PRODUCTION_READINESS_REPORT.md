@@ -426,4 +426,7 @@ A fresh check on 2027-01-01 confirms that the open tasks stay blocked:
 - A non-blocking exploratory CI job `base-windows-11-arm` on
   `windows-11-arm` is added to collect supplementary Windows 11 ARM64
   evidence. It is labelled exploratory and does not satisfy G4 (x64).
+  Result on `0b29cf29` (run `53159700467`): **success** on native Windows 11
+  10.0.26200 ARM64 with Python 3.12.10 — 390 tests, 0 failed, 40 skipped,
+  doctor ok, no optional tools.
 - Raw check output: `artifacts/test-reports/readiness/recheck-20270101/blockers.txt`.

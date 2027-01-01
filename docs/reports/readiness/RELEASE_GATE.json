@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2027-01-01T00:30:00Z",
-  "candidate_commit": "a4c9cd4e",
+  "updated_at": "2027-01-01T15:45:00Z",
+  "candidate_commit": "0b29cf29",
   "candidate_branch": "freebuff/41ee5608e33fffa80a00ae96",
   "baseline_commit": "2b758006",
   "overall_status": "NOT_READY",
-  "summary": "Linux host base lane on candidate a4c9cd4e passes 381 tests, 0 failed, 9 skipped (95.48% line / 90.68% branch; coverage target met on this lane); Ubuntu CI base 390 tests, 0 failed, 23 skipped (92.27% / 85.50%); Windows Server CI base 390 tests, 0 failed, 40 skipped (91.95% / 84.70%); adapter failure matrix passes 24 tests on Linux (22 passed + 2 Windows skips on Windows Server); Linux host all-tools lane on 8a908bcd passes 282 tests, 0 failed, 3 skipped (88.77% / 79.40%); FFmpeg media tolerance matrix 22 routes, 0 problems; OSV-Scanner and pip-audit on the unchanged lock report only pillow 13.0.0 GHSA-rr9w-vmjp-9cg9 (no fixed release on 2026-12-31); CycloneDX 1.5 and SPDX 2.3 SBOM generated (90 packages); optional OCR lane passes as a Linux CI job. CI run 53057568750 on a4c9cd4e covers 7 jobs, all success. Windows 10/11 desktop gates, Ubuntu/Windows Server CI coverage below 95%/90%, Windows real tools, 7z runtime quotas, Windows Job Objects and the Pillow advisory remain open. Release is not approved. Blocker re-check 2027-01-01: no /dev/kvm, no QEMU/Docker/Podman/Wine binary, sudo blocked (no new privileges), PyPI Pillow latest 13.0.0 and OSV lists 13.0.0 as last affected, GitHub hosted Windows images are Server 2022/2025 and Windows 11 ARM64 only (no Windows 10 or Windows 11 x64 desktop). An exploratory windows-11-arm CI job is added (non-blocking) to collect supplementary Windows 11 ARM64 evidence; it does not satisfy G4 x64.",
+  "summary": "Linux host base lane on candidate a4c9cd4e passes 381 tests, 0 failed, 9 skipped (95.48% line / 90.68% branch; coverage target met on this lane); Ubuntu CI base 390 tests, 0 failed, 23 skipped (92.27% / 85.50%); Windows Server CI base 390 tests, 0 failed, 40 skipped (91.95% / 84.70%); adapter failure matrix passes 24 tests on Linux (22 passed + 2 Windows skips on Windows Server); Linux host all-tools lane on 8a908bcd passes 282 tests, 0 failed, 3 skipped (88.77% / 79.40%); FFmpeg media tolerance matrix 22 routes, 0 problems; OSV-Scanner and pip-audit on the unchanged lock report only pillow 13.0.0 GHSA-rr9w-vmjp-9cg9 (no fixed release on 2026-12-31); CycloneDX 1.5 and SPDX 2.3 SBOM generated (90 packages); optional OCR lane passes as a Linux CI job. CI run 53057568750 on a4c9cd4e covers 7 jobs, all success. Windows 10/11 desktop gates, Ubuntu/Windows Server CI coverage below 95%/90%, Windows real tools, 7z runtime quotas, Windows Job Objects and the Pillow advisory remain open. Release is not approved. Blocker re-check 2027-01-01: no /dev/kvm, no QEMU/Docker/Podman/Wine binary, sudo blocked (no new privileges), PyPI Pillow latest 13.0.0 and OSV lists 13.0.0 as last affected, GitHub hosted Windows images are Server 2022/2025 and Windows 11 ARM64 only (no Windows 10 or Windows 11 x64 desktop). An exploratory windows-11-arm CI job is added (non-blocking) to collect supplementary Windows 11 ARM64 evidence; it does not satisfy G4 x64. Exploratory Windows 11 ARM64 lane (windows-11-arm) on 0b29cf29 passes: native Windows 11 10.0.26200 ARM64, 390 tests, 0 failed, 40 skipped, doctor ok; ARM64 is exploratory and does not satisfy G4 (x64).",
   "gates": {
     "G1_Architecture": {
       "status": "PASSED",
@@ -130,6 +130,7 @@
     "G10_CI_Evidence": {
       "status": "PARTIAL",
       "evidence": [
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/53159700467",
         "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/53057568750",
         "omnifile/scripts/run_lanes.py",
         "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52947868526",
@@ -137,7 +138,7 @@
         "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52911156734",
         ".github/workflows/omnifile-ci.yml"
       ],
-      "notes": "CI run 53057568750 on a4c9cd4e (branch) has all 7 jobs success: base Ubuntu (390 tests, 0 failed, 23 skipped, 92.27%/85.50%), base Windows Server (390 tests, 0 failed, 40 skipped, 91.95%/84.70%), tools Ubuntu/Windows Server, optional OCR lane (Ubuntu, 3 real OCR tests), build Ubuntu, wheel-windows. Earlier run 53056845422 on af737dbb failed only the Ruff format check of the new tests; fixed in a4c9cd4e. Run 52947868526 on 82ca7294 passed all 7 jobs. Local orchestrator records metadata/SHA256 and never counts BLOCKED as success. Only the Ubuntu family was tested; OCR lane is Linux-only."
+      "notes": "CI run 53057568750 on a4c9cd4e (branch) has all 7 jobs success: base Ubuntu (390 tests, 0 failed, 23 skipped, 92.27%/85.50%), base Windows Server (390 tests, 0 failed, 40 skipped, 91.95%/84.70%), tools Ubuntu/Windows Server, optional OCR lane (Ubuntu, 3 real OCR tests), build Ubuntu, wheel-windows. Earlier run 53056845422 on af737dbb failed only the Ruff format check of the new tests; fixed in a4c9cd4e. Run 52947868526 on 82ca7294 passed all 7 jobs. Local orchestrator records metadata/SHA256 and never counts BLOCKED as success. Only the Ubuntu family was tested; OCR lane is Linux-only. Run 53159700467 on 0b29cf29 adds one non-blocking exploratory job windows-11-arm: success on native Windows 11 10.0.26200 ARM64 (390 tests, 0 failed, 40 skipped, doctor ok)."
     },
     "G11_Governance": {
       "status": "PARTIAL",
@@ -157,7 +158,8 @@
     "windows_server_2025_ci": "READY_WITH_LIMITATIONS",
     "windows_10_desktop": "BLOCKED",
     "windows_11_desktop": "BLOCKED",
-    "wine": "FAILED"
+    "wine": "FAILED",
+    "windows_11_arm64_exploratory": "READY_WITH_LIMITATIONS"
   },
   "open_limitations": [
     "Windows 10/11 desktop not verified (G3/G4).",
@@ -171,6 +173,7 @@
     "Benchmark shows environmental slowdowns vs Dec 26 baseline; no performance claim.",
     "Human visual review P07-T04-S02 outstanding; OCR quality is measured only on a synthetic printed single-page corpus.",
     "Benchmark re-run shows environmental slowdowns vs Dec 26 baseline; no speedup is claimed.",
-    "OCR quality corpus is synthetic single-page printed text; optional OCR lane is Linux-only CI job."
+    "OCR quality corpus is synthetic single-page printed text; optional OCR lane is Linux-only CI job.",
+    "Windows 11 ARM64 CI lane is exploratory only (390 tests, 0 failed, 40 skipped, no optional tools); G4 requires Windows 11 x64 desktop, so G4 stays BLOCKED."
   ]
 }
