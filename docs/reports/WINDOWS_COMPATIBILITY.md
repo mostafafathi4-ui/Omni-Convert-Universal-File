@@ -5,6 +5,36 @@ All local evidence comes from a Linux container (Python 3.12.3). No Windows
 10/11 machine, no Windows 10/11 PowerShell 5.1 and no UNC/network path were
 available.
 
+## Update 2027-01-01 (ninth pass, candidate `98d29777`)
+
+- CI run `53194042691` on `98d29777` passes all 8 jobs: Windows Server 2025
+  base (399 tests, 0 failed, 39 skipped, 91.68% line / 84.31% branch) with a
+  real CMD smoke (`doctor --json`, invalid config exit 2, convert, verify),
+  PowerShell 7 and PowerShell 5.1 smokes; tools Windows lane (399 tests, 0
+  failed, 21 skipped) with real LibreOffice 26.8.3.1, Calibre 9.22.0,
+  OCRmyPDF 17.16.1 + Tesseract, ImageMagick 7.1.2-25 Q16-HDRI, Pandoc 3.15,
+  FFmpeg 9.1 and 7z all available and real conversions passing; wheel-windows
+  clean install passes; exploratory Windows 11 ARM64 passes 399 tests, 0
+  failed, 40 skipped.
+- Every Windows `run_tool` call now uses a Job Object (`KILL_ON_JOB_CLOSE`,
+  memory/CPU limits, suspended create + assign + resume, `TerminateJobObject`);
+  native tests cover grandchild-after-parent-exit, timeout tree kill, cancel,
+  limited memory and early-exit cleanup. The old `taskkill` fallback is
+  replaced.
+- Native filesystem tests pass on Windows Server 2025 and Windows 11 ARM64:
+  Unicode/Persian/spaces, drive letters, deep long path with extended prefix,
+  300-char component -> `PATH_TOO_LONG` (winerror 123/206), junction rejected,
+  exclusive lock -> `OUTPUT_LOCKED`, UNC via localhost admin share.
+- Native forced-termination crash test passes on Windows (TerminateProcess):
+  orphan `.omnifile-*` workspace cleaned on next start, SQLite integrity ok.
+- 7z runtime limits enforced through Job Object memory/CPU limits, workspace
+  byte/file monitor and solid ratio cap; fail-closed fake 7z tests pass.
+- Windows tools lane skips 21 tests: 13 POSIX-only process/signal tests, 2
+  Windows `.cmd` fake-tool Unicode-folder tests, pillow-heif and 2 Docling OCR
+  model tests, plus POSIX fake-tool tests. Windows 10/11 x64 desktop is still
+  BLOCKED (G3/G4); Windows Server 2025 and Windows 11 ARM64 are not substitutes.
+- 2026-12-31 update below is kept as history.
+
 ## Update 2026-12-31
 
 - GitHub Actions now runs the `OmniFile CI` workflow. Run `52656738855` on

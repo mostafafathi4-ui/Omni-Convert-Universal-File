@@ -56,18 +56,24 @@ by default, and must stop runaway tools.
 
 ## Limits of the evidence
 
-- Process-tree termination and cancel were tested on Linux only. The Windows
-  branch (`taskkill /T /F`) is not executed here; Windows Job Objects and 7z
-  memory/disk quotas are not implemented.
-- On the Linux host, real FFmpeg 7.0.2, 7z 25.01, Pandoc 3.1.11.1, LibreOffice
-  26.2.7.3, Calibre 9.21.0, OCRmyPDF 17.16.0, Tesseract 5.5.6 and ImageMagick
-  7.1.2-31 (HEIC + AVIF) are covered by `tests/test_real_tools.py` and the
-  pairwise matrix. Ubuntu and Windows Server CI lanes have only FFmpeg, 7z,
-  Pandoc and (Ubuntu) ImageMagick; LibreOffice, Calibre, OCRmyPDF and Tesseract
-  use fake tools on those lanes. Windows Server has no ImageMagick, Calibre,
-  LibreOffice or HEIF delegate evidence.
+- Process-tree termination and cancel are tested on Linux and on native
+  Windows Server 2025 / Windows 11 ARM64 CI. Every Windows `run_tool` call uses
+  a Job Object (`KILL_ON_JOB_CLOSE`, suspended create + assign + resume,
+  `TerminateJobObject`); POSIX uses process groups. Windows 10/11 desktop is
+  still unverified (G3/G4).
+- 7z runtime limits are enforced: POSIX rlimits (`RLIMIT_AS`, `RLIMIT_CPU`,
+  `RLIMIT_FSIZE`, `RLIMIT_NOFILE`), Windows Job Object memory/CPU limits, a
+  workspace byte/file monitor, a solid ratio cap and member-set/size
+  verification. No OS-level per-process disk quota exists in this container,
+  so workspace byte/file caps use polling with bounded overshoot before kill.
+- Real tools are verified on Linux (FFmpeg, 7z, Pandoc, LibreOffice, Calibre,
+  OCRmyPDF, Tesseract, ImageMagick HEIC/AVIF, pillow-heif) and on the Windows
+  Server 2025 CI tools lane (FFmpeg 9.1, 7z, Pandoc 3.15, LibreOffice 26.8.3.1,
+  Calibre 9.22.0, OCRmyPDF 17.16.1+Tesseract, ImageMagick 7.1.2-25 Q16-HDRI).
+  pillow-heif and Docling OCR models remain Linux-only; the OCR lane corpus is
+  synthetic.
 - `pip-audit` and `OSV-Scanner` 2.8.1 report one Pillow 13.0.0 advisory
-  **CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9** (checked again 2026-12-31). No
+  **CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9** (checked again 2027-01-01). No
   fixed PyPI release exists; Pillow 13.1.0 is scheduled for 2027-01-02. The upstream fix commit was built as `13.1.0.dev0` and passed the
   PoC and 35 tests; OmniFile and Docling do not call `ImageMath`. The package
   stays pinned to 13.0.0 until the fixed release exists. Details:
@@ -78,10 +84,11 @@ by default, and must stop runaway tools.
   not malware analysis. Hypothesis property tests also cover arbitrary byte
   input and member names. `max_file_size`, `max_pages` and archive limits are
   the main resource guards.
-- The optional 7z extraction path runs the external `7z` binary; ZIP/TAR size
-  and member checks do not apply to it. 7z extraction is optional and stays
-  unverified in the acceptance matrix; its timeout and process-tree kill still
-  apply.
+- The optional 7z extraction path runs the external `7z` binary in a private
+  workspace with runtime memory/CPU/file-size limits, workspace byte/file
+  monitor, solid ratio cap, member-set/size verification and atomic publish.
+  Fail-closed tests cover fake `FLOOD`, `MANY` and `SIZELIE` listings with an
+  outside sentinel unchanged.
 
 ## Defaults
 

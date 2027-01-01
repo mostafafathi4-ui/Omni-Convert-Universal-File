@@ -1,44 +1,37 @@
 # Test Plan and Execution (2026-12-28)
 
-## Current status (2026-12-31)
+## Current status (2027-01-01, ninth pass, candidate `98d29777`)
 
-This section replaces the numbers in the older passes below. Raw evidence is
-under `artifacts/test-reports/local-tools/` (local only) and the readiness
-ledger (`docs/reports/readiness/TASK_LEDGER.jsonl`).
+Raw evidence is under `artifacts/test-reports/local-tools/20270101-base14/`,
+`artifacts/test-reports/ci/98d29777/` and the readiness ledger
+(`docs/reports/readiness/TASK_LEDGER.jsonl`).
 
-- Linux host base lane (2026-12-31, commit `a4c9cd4e`, FFmpeg on `PATH`):
-  **381 passed, 0 failed, 9 skipped**; coverage **95.48% line (4769/4995) /
-  90.68% branch (1576/1738)** — 95%/90% target met on this lane; evidence
-  `artifacts/test-reports/local-tools/20261231-base13/`.
-- CI run `53057568750` on `a4c9cd4e`: all 7 jobs success. Ubuntu CI base 390
-  tests, 0 failed, 23 skipped, 92.27% / 85.50%; Windows Server CI base 390
-  tests, 0 failed, 40 skipped, 91.95% / 84.70%. CI lanes stay below the
-  coverage target because optional tools are absent (release limitation).
-- Linux host all-tools lane (2026-12-29, commit `8a908bcd`): **282 passed,
-  0 failed, 3 skipped** in 1202.65 s; coverage **88.77% line (4434/4995) /
-  79.40% branch (1380/1738)**; skips are `pillow-heif` and two
-  `OMNIFILE_REAL_OCR=1` model tests that belong to the separate OCR lane.
-- OCR lane (`/tmp/omni-ocr-venv`, `OMNIFILE_REAL_OCR=1`): **9 passed, 0 skipped**.
-- Pairwise matrix: 70 rows (14 routes x 5 variants x 5 policies), full pair
-  coverage, 0 problems. Route matrix: 448 capabilities + 75 multi-step routes
-  mapped to passing tests, 0 problems. Recovery drill: PASSED.
-- 2026-12-31 additions (base lane, FFmpeg on `PATH`): workflow E2E, nested batch
-  cancel/resume, config-change resume refusal, crash between publish and store
-  commit, CLI output-corruption rebuild, SQLite v1->v3 migration, Unicode/
-  emoji/combining filename roundtrip, overlong-name `PATH_TOO_LONG`, real
-  FFmpeg codec/decode/duration tolerance test, verify media/7z/XML/RTF/text
-  tests, and `scripts/media_quality.py` (22 real FFmpeg routes, 0 problems).
-  Latest base run numbers are in `docs/reports/readiness/DASHBOARD.md` and the
-  ledger.
-- CI: `OmniFile CI` run `52656738855` on `8a908bcd` passed 6/6 jobs (base
-  Ubuntu/Windows Server, tools Ubuntu/Windows Server, build, wheel-windows);
-  docs commit `48f95b29` runs `52657855111` (branch) and `52657861830` (main)
-  also passed 6/6. An optional OCR lane job is added to the workflow on
-  2026-12-31 (Linux, Torch + Docling OCR models, OCRmyPDF + Tesseract).
-- Still open: native Windows 10/11 desktop, PowerShell 5.1 on Windows 10/11,
-  CMD matrix, CI-lane coverage below 95%/90%, Windows real tools beyond
-  FFmpeg/7z/Pandoc, Windows Job Objects, 7z runtime quotas, Pillow advisory,
-  human photo review.
+- Linux local base lane (7zz on `PATH`): **389 passed, 0 failed, 10 skipped**
+  of 399 tests; coverage **95.32% line (4849/5087) / 90.12% branch
+  (1597/1772)** — 95%/90% target met on this lane; evidence
+  `artifacts/test-reports/local-tools/20270101-base14/`.
+- CI run `53194042691` on `98d29777`: all 8 jobs success. Ubuntu base 399
+  tests, 0 failed, 25 skipped, 92.08% / 84.99%; Windows Server 2025 base 399
+  tests, 0 failed, 39 skipped, 91.68% / 84.31% (incl. CMD smoke); tools Ubuntu
+  399 tests, 8 skipped, 0 failed; tools Windows Server 399 tests, 21 skipped,
+  0 failed (LibreOffice 26.8.3.1, Calibre 9.22.0, OCRmyPDF 17.16.1+Tesseract,
+  ImageMagick 7.1.2-25, Pandoc 3.15, FFmpeg 9.1, 7z all available with real
+  conversions); optional OCR lane passes; build and wheel-windows pass;
+  Windows 11 ARM64 exploratory 399 tests, 0 failed, 40 skipped.
+- New tests in this pass: memory limit kill, workspace byte/file flood kill,
+  POSIX `RLIMIT_FSIZE` kill, ImageMagick 6/7 parser, grandchild-after-parent-
+  exit on native Windows, timeout tree kill, fake 7z `FLOOD`/`MANY`/`SIZELIE`
+  runtime limits, native Windows Unicode/spaces/deep long path/300-char
+  component `PATH_TOO_LONG`, junction rejection, exclusive lock
+  `OUTPUT_LOCKED`, UNC via localhost admin share, forced-termination orphan
+  `.omnifile-*` cleanup with SQLite integrity ok.
+- CI lanes stay below the 95%/90% target because optional tools/coverage are
+  absent there; recorded as a release limitation. Three Windows-only pragmas
+  were added for Job Object code exercised on native Windows lanes.
+- Still open: Windows 10/11 x64 desktop (G3/G4 BLOCKED), Wine (FAILED),
+  Pillow 13.0.0 advisory (no fixed release on 2027-01-01), Linux distro
+  matrix (Debian/Fedora/RHEL), Windows offline wheelhouse, pillow-heif and
+  Docling OCR model tests on Windows, human photo review P07-T04-S02.
 
 The historical sections below keep their original dates and numbers.
 

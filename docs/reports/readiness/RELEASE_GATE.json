@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2027-01-01T15:45:00Z",
-  "candidate_commit": "0b29cf29",
+  "updated_at": "2027-01-01T21:00:00Z",
+  "candidate_commit": "98d29777",
   "candidate_branch": "freebuff/41ee5608e33fffa80a00ae96",
   "baseline_commit": "2b758006",
   "overall_status": "NOT_READY",
-  "summary": "Linux host base lane on candidate a4c9cd4e passes 381 tests, 0 failed, 9 skipped (95.48% line / 90.68% branch; coverage target met on this lane); Ubuntu CI base 390 tests, 0 failed, 23 skipped (92.27% / 85.50%); Windows Server CI base 390 tests, 0 failed, 40 skipped (91.95% / 84.70%); adapter failure matrix passes 24 tests on Linux (22 passed + 2 Windows skips on Windows Server); Linux host all-tools lane on 8a908bcd passes 282 tests, 0 failed, 3 skipped (88.77% / 79.40%); FFmpeg media tolerance matrix 22 routes, 0 problems; OSV-Scanner and pip-audit on the unchanged lock report only pillow 13.0.0 GHSA-rr9w-vmjp-9cg9 (no fixed release on 2026-12-31); CycloneDX 1.5 and SPDX 2.3 SBOM generated (90 packages); optional OCR lane passes as a Linux CI job. CI run 53057568750 on a4c9cd4e covers 7 jobs, all success. Windows 10/11 desktop gates, Ubuntu/Windows Server CI coverage below 95%/90%, Windows real tools, 7z runtime quotas, Windows Job Objects and the Pillow advisory remain open. Release is not approved. Blocker re-check 2027-01-01: no /dev/kvm, no QEMU/Docker/Podman/Wine binary, sudo blocked (no new privileges), PyPI Pillow latest 13.0.0 and OSV lists 13.0.0 as last affected, GitHub hosted Windows images are Server 2022/2025 and Windows 11 ARM64 only (no Windows 10 or Windows 11 x64 desktop). An exploratory windows-11-arm CI job is added (non-blocking) to collect supplementary Windows 11 ARM64 evidence; it does not satisfy G4 x64. Exploratory Windows 11 ARM64 lane (windows-11-arm) on 0b29cf29 passes: native Windows 11 10.0.26200 ARM64, 390 tests, 0 failed, 40 skipped, doctor ok; ARM64 is exploratory and does not satisfy G4 (x64).",
+  "summary": "Ninth readiness pass (candidate 98d29777). CI run 53194042691 has all 8 jobs success: Ubuntu base, Windows Server 2025 base (incl. CMD smoke), tools Ubuntu, tools Windows Server 2025 (LibreOffice 26.8.3.1, Calibre 9.22.0, OCRmyPDF 17.16.1+Tesseract, ImageMagick 7.1.2-25, Pandoc 3.15, FFmpeg 9.1, 7z all available), optional OCR lane, build Ubuntu, wheel-windows and exploratory Windows 11 ARM64. Ubuntu CI base 399 tests, 0 failed, 25 skipped (92.08% line / 84.99% branch); Windows Server CI base 399 tests, 0 failed, 39 skipped (91.68% / 84.31%); Windows 11 ARM64 399 tests, 0 failed, 40 skipped; tools Linux 399 tests, 8 skipped, 0 failed; tools Windows 399 tests, 21 skipped, 0 failed; local Linux base14 389 passed, 10 skipped, 0 failed (95.32% line / 90.12% branch; targets met). Runtime CPU/RAM/disk/file-count limits are enforced for 7z (POSIX rlimits + Windows Job Object + workspace monitor + solid ratio cap), run_tool always uses a race-free Windows Job Object with KILL_ON_JOB_CLOSE, native forced-termination crash testing passes on POSIX and Windows, native Windows filesystem/long-path/junction/lock/UNC tests pass, CMD smoke passes, and the Windows tools lane verifies real LibreOffice/Calibre/OCRmyPDF/ImageMagick/Pandoc/FFmpeg/7z conversions. Remaining open: Windows 10/11 x64 desktop gates G3/G4 BLOCKED (no KVM/QEMU/ISO/PC; windows-latest is Server 2025 and windows-11-arm is exploratory ARM64), Wine FAILED (H03-T05), Pillow 13.0.0 GHSA-rr9w-vmjp-9cg9 has no fixed release yet (waiver needed), Linux distro matrix (Debian/Fedora/RHEL) not run, Windows offline wheelhouse not tested, pillow-heif and Docling OCR models remain Linux-only, human visual review P07-T04-S02 outstanding. Release is not approved.",
   "gates": {
     "G1_Architecture": {
       "status": "PASSED",
@@ -14,94 +14,83 @@
         "omnifile/pyproject.toml",
         "docs/reports/readiness/RESUME.md"
       ],
-      "notes": "Product stays in omnifile/; Docling pinned 2.159.2; root Docling files untouched; uv lock unchanged (91 packages); new scripts and tests stay inside omnifile/."
+      "notes": "Product stays in omnifile/; Docling pinned 2.159.2; root Docling files untouched; uv lock unchanged; new code stays inside omnifile/."
     },
     "G2_Linux": {
       "status": "PASSED_WITH_LIMITS",
       "evidence": [
-        "artifacts/test-reports/local-tools/20261231-base13/",
+        "artifacts/test-reports/local-tools/20270101-base14/",
         "artifacts/test-reports/local-tools/20261231-media/media-matrix.json",
         "artifacts/test-reports/local-tools/20261229-alltools/",
         "artifacts/test-reports/local-tools/20261229-ocr/",
         "artifacts/test-reports/local-tools/20261229-pairwise/pairwise.json",
         "artifacts/test-reports/local-tools/recovery-drill/recovery.json",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/53057568750"
+        "artifacts/test-reports/ci/98d29777/tools-linux/",
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/53194042691"
       ],
-      "notes": "Linux host base lane on a4c9cd4e: 381 passed, 0 failed, 9 skipped, 95.48% line (4769/4995) / 90.68% branch (1576/1738), coverage target met; host all-tools lane 8a908bcd: 282 passed, 0 failed, 3 skipped, 88.77%/79.40%; media matrix 22 real FFmpeg routes, 0 problems; OCR real-tools lane 9/9 local and optional OCR CI job passes on a4c9cd4e; pairwise 70 rows full pair coverage 0 problems; recovery drill PASSED; route matrix 448 capabilities + 75 multi-step routes, 0 problems. Ubuntu CI base on a4c9cd4e passes (390 tests, 0 failed, 23 skipped, 92.27%/85.50%); adapter failure matrix 24 Linux tests pass. Only the Ubuntu family was tested; Fedora/Debian/RHEL matrix was not run."
+      "notes": "Linux local base14 on 98d29777: 389 passed, 0 failed, 10 skipped, 95.32% line (4849/5087) / 90.12% branch (1597/1772), coverage target met; CI Ubuntu base 399 tests, 0 failed, 25 skipped, 92.08%/84.99%; tools Linux lane 399 tests, 8 skipped, 0 failed with real Docling/Pillow/Pandoc/FFmpeg/ImageMagick. Media matrix 22 routes 0 problems; OCR real-tools 9/9; pairwise 70 rows 0 problems; recovery drill PASSED; route matrix 448 capabilities + 75 routes 0 problems. Only the Ubuntu family was tested; Fedora/Debian/RHEL matrix was not run."
     },
     "G3_Windows_10": {
       "status": "BLOCKED",
       "evidence": [
         "docs/reports/readiness/HOST_CAPACITY.md",
-        "docs/reports/readiness/VM_FIXTURE_DESIGN.md"
+        "docs/reports/readiness/VM_FIXTURE_DESIGN.md",
+        "artifacts/test-reports/readiness/recheck-20270101/blockers.txt"
       ],
-      "notes": "No KVM/QEMU/ISO/license/Windows 10 PC. Wine hung in wineboot. windows-latest is Windows Server 2025 and does not satisfy G3."
+      "notes": "No KVM/QEMU/ISO/license/Windows 10 PC. Wine hung in wineboot under gVisor. windows-latest is Windows Server 2025 and does not satisfy G3."
     },
     "G4_Windows_11": {
       "status": "BLOCKED",
       "evidence": [
         "docs/reports/readiness/HOST_CAPACITY.md"
       ],
-      "notes": "Same blocker as G3; UEFI/TPM guest cannot be provisioned here."
+      "notes": "Same blocker as G3; UEFI/TPM guest cannot be provisioned here. windows-11-arm CI is Windows 11 ARM64 exploratory only and does not satisfy G4 x64."
     },
     "G5_Correctness": {
       "status": "PARTIAL",
       "evidence": [
-        "artifacts/test-reports/local-tools/20261229-alltools/junit.xml",
-        "artifacts/test-reports/local-tools/20261229-alltools/route-matrix.json",
-        "artifacts/test-reports/local-tools/20261229-pairwise/pairwise.json",
-        "artifacts/test-reports/local-tools/recovery-drill/recovery.json",
-        "artifacts/test-reports/ci/edf0c74e/win-test/reports/junit.xml",
-        "artifacts/test-reports/ci/30bf1e81/linux-tools/reports/route-matrix.json",
-        "artifacts/test-reports/ci/30bf1e81/win-tools/reports/route-matrix.json",
-        "artifacts/test-reports/local-tools/20261231-base6/junit.xml",
-        "artifacts/test-reports/local-tools/20261231-media/media-matrix.json",
-        "omnifile/tests/test_e2e.py",
+        "artifacts/test-reports/local-tools/20270101-base14/junit.xml",
+        "artifacts/test-reports/ci/98d29777/ubuntu-test/reports/junit.xml",
+        "artifacts/test-reports/ci/98d29777/win-test/reports/junit.xml",
+        "artifacts/test-reports/ci/98d29777/win-test/smoke/",
+        "artifacts/test-reports/ci/98d29777/tools-windows/reports/tools-junit.xml",
+        "artifacts/test-reports/ci/98d29777/win11-arm/reports/junit.xml",
+        "artifacts/test-reports/ci/98d29777/tools-linux/reports/route-matrix.json",
+        "omnifile/tests/test_windows_contracts.py",
         "omnifile/tests/test_fault_injection.py",
-        "omnifile/tests/test_store.py",
-        "omnifile/tests/test_verify.py",
-        "artifacts/test-reports/local-tools/20261231-adapter-failures/junit.xml",
-        "omnifile/tests/test_adapter_failures.py",
-        "omnifile/tests/test_contract_edges.py",
         "omnifile/tests/test_adapter_edges.py",
-        "artifacts/test-reports/local-tools/20261231-base13/junit.xml",
-        "omnifile/tests/test_runner_edges.py"
+        "omnifile/tests/test_adapter_failures.py",
+        "omnifile/tests/test_e2e.py"
       ],
-      "notes": "Linux base lane on a4c9cd4e: 381 passed / 9 skipped / 0 failed incl. E2E capabilities->inspect->convert->verify->report, nested batch cancel->resume, crash between publish and store commit, CONFIG_CHANGED resume refusal, SQLite v1->v3 migration, Unicode/emoji/combining and overlong names, edge contract tests for verify/archive/content/subtitle/image/media/base/store helpers and new runner/CLI edge tests (fake-route publish race, auxiliary files, batch scan/cancel/blocked, resume outcomes, process mapping, CLI fallbacks); media matrix 22 routes 0 problems; all-tools lane 282 passed / 3 skipped; route matrix 448 capabilities + 75 routes 0 problems; pairwise 70 rows 0 problems; recovery drill PASSED; error catalog exit-code matrix 0/2/3/4/5/6/7/8 verified; CLI/API equivalence byte-identical. adapter failure matrix 24 Linux tests (22 passed + 2 Windows skips); Ubuntu CI base 390 tests 0 failed 23 skipped and Windows Server 2025 CI base 390 tests 0 failed 40 skipped on a4c9cd4e; Windows 10/11 desktop evidence is still absent."
+      "notes": "399 tests on every lane with 0 failures. Native Windows Server 2025 and Windows 11 ARM64 runs cover Unicode/spaces/drive/deep long path, 300-char component -> PATH_TOO_LONG, junction rejection, exclusive lock -> OUTPUT_LOCKED, UNC via localhost admin share, Job Object process trees, grandchild cleanup, timeout/cancel, forced termination orphan workspace recovery, and real Windows tools conversions (LibreOffice, Calibre, OCRmyPDF/Tesseract, ImageMagick, Pandoc, FFmpeg, 7z). CMD, PowerShell 7/5.1 and bash smokes pass; exit codes 0/2/3/4/5/6/7/8 verified. Windows 10/11 x64 desktop evidence is still absent (G3/G4)."
     },
     "G6_Safety": {
       "status": "PARTIAL",
       "evidence": [
         "docs/reports/readiness/SECURITY_AUDIT.md",
         "docs/security/THREAT_MODEL.md",
-        "artifacts/test-reports/security/20261229/bandit.json",
-        "artifacts/test-reports/security/20261229/pip-audit.json",
-        "artifacts/test-reports/security/20261229/pip-audit-ocr.json",
-        "artifacts/test-reports/security/20261229/detect-secrets.json",
-        "omnifile/tests/test_fault_injection.py",
-        "omnifile/tests/test_error_catalog.py",
-        "omnifile/tests/test_concurrency.py",
         "artifacts/test-reports/security/20261231/osv-scanner.json",
-        "artifacts/test-reports/security/20261231/pip-audit.json"
+        "artifacts/test-reports/security/20261231/pip-audit.json",
+        "omnifile/tests/test_fault_injection.py",
+        "omnifile/tests/test_adapter_edges.py",
+        "omnifile/tests/test_windows_contracts.py"
       ],
-      "notes": "Bandit: 0 high, 5 medium reviewed false positives (placeholders-only SQL, stdlib ElementTree with XXE test), 6 low documented. detect-secrets: 0 findings in product paths. pip-audit (base venv) and OSV-Scanner 2.8.1 on uv.lock (91 packages): only pillow 13.0.0 CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9, no fixed release on 2026-12-31 (13.1.0 scheduled 2027-01-02); OCR venv advisories cleared. Fault injection (ENOSPC report/manifest, DB lock/corrupt DB, SIGTERM, resume input change), claim race, dead-owner recovery, PID reuse and foreign-host owner tested. Runtime memory/disk quotas for 7z and Windows Job Objects not implemented."
+      "notes": "Bandit 0 high / 5 medium reviewed / 6 low; detect-secrets 0 findings in product paths; pip-audit and OSV-Scanner on uv.lock report only pillow 13.0.0 CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 (fix 13.1.0 scheduled 2027-01-02; waiver needed). 7z runtime limits enforced: POSIX rlimits (AS/CPU/FSIZE/NOFILE), Windows Job Object memory/CPU limits, workspace byte/file monitor, solid ratio cap, member-set/size verification, fail-closed SECURITY_VIOLATION tests with FLOOD/MANY/SIZELIE and outside sentinel unchanged. OS-level per-process disk quota is not available in this container; workspace monitor kill has bounded overshoot."
     },
     "G7_Quality": {
       "status": "PARTIAL",
       "evidence": [
-        "artifacts/test-reports/local-tools/20261229-alltools/coverage.json",
-        "artifacts/test-reports/local-tools/20261231-base13/coverage.json",
-        "artifacts/test-reports/ci/a4c9cd4e/ubuntu-test/coverage.json",
-        "artifacts/test-reports/ci/a4c9cd4e/win-test/coverage.json",
+        "artifacts/test-reports/local-tools/20270101-base14/coverage.json",
+        "artifacts/test-reports/ci/98d29777/ubuntu-test/coverage.json",
+        "artifacts/test-reports/ci/98d29777/win-test/coverage.json",
         "artifacts/test-reports/fuzz/20261229T081610Z/",
         "artifacts/test-reports/mutation/mutation-20261229c.json",
         "docs/reports/readiness/COVERAGE.md",
         "docs/reports/readiness/MUTATION.md",
         "docs/reports/readiness/OCR_LANE.md",
-        "docs/reports/readiness/TEST_CATEGORY_MAP.md",
         "docs/reports/readiness/DASHBOARD.md"
       ],
-      "notes": "Coverage target line>=95% / branch>=90% MET on the Linux base lane: 95.48% line (4769/4995) / 90.68% branch (1576/1738) on a4c9cd4e, no pragma, exclusion or mock added or removed. Ubuntu CI 92.27% / 85.50% and Windows Server CI 91.95% / 84.70% stay below the target because optional tools are absent in those lanes; recorded as a release limitation. Missing branches report with reasons in COVERAGE.md. Atheris fuzzing (4 targets, bounded, 0 crashes); targeted mutation check 20/20 killed; category coverage map with metamorphic and order tests; pairwise matrix 70 rows; media tolerance matrix 22 routes 0 problems. OCR quality measured only on a synthetic printed corpus: eng/fas Docling CER 0.034/0.020, fas OCRmyPDF 0.429, ara about 0.65 with tessdata_fast; no handwriting/low-quality/table claims. Human photo review outstanding."
+      "notes": "Coverage target line>=95% / branch>=90% MET on the Linux local base14 lane: 95.32% line (4849/5087) / 90.12% branch (1597/1772), no test weakened; 3 Windows-only pragmas were added for Job Object paths exercised on native Windows lanes (16 total). Ubuntu CI 92.08%/84.99% and Windows Server CI 91.68%/84.31% stay below target because optional tools are absent there; recorded limitation. Atheris fuzzing 0 crashes; mutation 20/20 killed; media matrix 22 routes 0 problems; OCR CER measured only on synthetic corpus; human photo review outstanding."
     },
     "G8_Reliability": {
       "status": "PARTIAL",
@@ -110,11 +99,13 @@
         "omnifile/src/omnifile/runner.py",
         "omnifile/src/omnifile/cli.py",
         "omnifile/tests/test_fault_injection.py",
+        "omnifile/tests/test_windows_contracts.py",
         "omnifile/scripts/recovery_drill.py",
         "artifacts/test-reports/local-tools/recovery-drill/recovery.json",
-        "artifacts/test-reports/soak/20261229T082537Z/soak.json"
+        "artifacts/test-reports/soak/20261229T082537Z/soak.json",
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/53194042691"
       ],
-      "notes": "POSIX early-exit process-group cleanup, workspace orphan cleanup, atomic claim and multi-file rollback are tested; report/manifest write OSError handling and SIGTERM clean interrupt are tested; recovery drill (SIGKILL batch resume, SIGTERM single resume, DB integrity) PASSED on Linux; bounded soak, RLIMIT checks and benchmark/profile done. Windows Job Objects, Windows forced termination and long soak are not complete."
+      "notes": "POSIX and Windows process-tree ownership verified: Windows Job Objects (KILL_ON_JOB_CLOSE, suspended create + assign + resume, TerminateJobObject) for every run_tool call, POSIX process groups, bounded pipes, early-exit/timeout/cancel/SIGINT cleanup. Forced-termination crash test leaves an orphan .omnifile-* workspace that the next manager cleans with SQLite integrity ok; report/manifest ENOSPC, DB lock/corrupt DB, SIGTERM and resume-change tests pass on Linux and Windows. Bounded soak, RLIMIT checks, benchmark/profile done. Long soak, Win10/11 desktop and power-loss filesystem behavior are not verified."
     },
     "G9_Packaging": {
       "status": "PASSED_WITH_LIMITS",
@@ -122,23 +113,20 @@
         "docs/reports/readiness/PACKAGING.md",
         "artifacts/test-reports/packaging/20261229/build.json",
         "artifacts/test-reports/packaging/offline-wheelhouse-20261229/",
-        "artifacts/test-reports/ci/edf0c74e/dist-windows/",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52630202220"
+        "artifacts/test-reports/ci/98d29777/win-test/",
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/53194042691"
       ],
-      "notes": "uv lock unchanged; uv build, twine check passed; wheel/sdist metadata and hashes recorded. Clean-venv wheel install, sdist install, uninstall/reinstall, batch/jobs/report and Persian+space path pass on Linux and Windows CI. Linux x86_64 offline wheelhouse install (61 wheels, 100 MB, pip --no-index --find-links) passed doctor/inspect/convert/verify/batch/report. pip rejects Python 3.13 by Requires-Python. Windows offline wheelhouse not tested. Optional tools and pillow-heif are not in the wheel or lock."
+      "notes": "uv lock unchanged; uv build and twine check pass; clean-venv wheel/sdist install, uninstall/reinstall, batch/jobs/report and Persian+space path pass on Linux and Windows CI. Linux x86_64 offline wheelhouse install passed. Windows offline wheelhouse not tested. Optional tools and pillow-heif are not in the wheel or lock."
     },
     "G10_CI_Evidence": {
       "status": "PARTIAL",
       "evidence": [
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/53159700467",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/53057568750",
-        "omnifile/scripts/run_lanes.py",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52947868526",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52947916843",
-        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52911156734",
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/53194042691",
+        "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/53193653900",
+        "artifacts/test-reports/ci/98d29777/",
         ".github/workflows/omnifile-ci.yml"
       ],
-      "notes": "CI run 53057568750 on a4c9cd4e (branch) has all 7 jobs success: base Ubuntu (390 tests, 0 failed, 23 skipped, 92.27%/85.50%), base Windows Server (390 tests, 0 failed, 40 skipped, 91.95%/84.70%), tools Ubuntu/Windows Server, optional OCR lane (Ubuntu, 3 real OCR tests), build Ubuntu, wheel-windows. Earlier run 53056845422 on af737dbb failed only the Ruff format check of the new tests; fixed in a4c9cd4e. Run 52947868526 on 82ca7294 passed all 7 jobs. Local orchestrator records metadata/SHA256 and never counts BLOCKED as success. Only the Ubuntu family was tested; OCR lane is Linux-only. Run 53159700467 on 0b29cf29 adds one non-blocking exploratory job windows-11-arm: success on native Windows 11 10.0.26200 ARM64 (390 tests, 0 failed, 40 skipped, doctor ok)."
+      "notes": "Run 53194042691 on 98d29777 has all 8 jobs success: Ubuntu base, Windows Server base (incl. CMD smoke), tools Ubuntu, tools Windows Server (real LibreOffice/Calibre/OCRmyPDF/ImageMagick/Pandoc/FFmpeg/7z), optional OCR lane (3 real OCR tests), build Ubuntu, wheel-windows, Windows 11 ARM64 exploratory. Run 53193653900 on 11931790 was also 8/8 success; earlier run 53191926220 on a9294135 failed only Windows tools tests and was fixed in 11931790 and 98d29777. Local orchestrator records metadata/SHA256 and never counts BLOCKED as success. Only the Ubuntu family was tested on Linux; Win10/11 x64 desktop lanes do not exist on GitHub hosted runners."
     },
     "G11_Governance": {
       "status": "PARTIAL",
@@ -147,10 +135,11 @@
         "docs/oss/SBOM.md",
         "artifacts/sbom/packages.json",
         "docs/reports/readiness/PROVISION_MANIFEST.md",
+        "docs/reports/readiness/SECURITY_AUDIT.md",
         "artifacts/sbom/omnifile-engine-0.1.0.cdx.json",
         "artifacts/sbom/omnifile-engine-0.1.0.spdx.json"
       ],
-      "notes": "No secrets or VM images committed; lock unchanged and SBOM extended with CycloneDX 1.5 and SPDX 2.3 files (90 packages) generated from packages.json; security audit and provision manifest refreshed; product-path secret scan clean. Open Pillow advisory needs an owner waiver or fixed release. Human review outstanding. No tags or releases created."
+      "notes": "No secrets or VM images committed; lock unchanged; SBOM CycloneDX 1.5 and SPDX 2.3 generated (90 packages); security audit and provision manifest refreshed; product-path secret scan clean. Open Pillow advisory needs an owner waiver or fixed release. Human review outstanding. No tags or releases created."
     }
   },
   "os_status": {
@@ -162,18 +151,16 @@
     "windows_11_arm64_exploratory": "READY_WITH_LIMITATIONS"
   },
   "open_limitations": [
-    "Windows 10/11 desktop not verified (G3/G4).",
-    "pillow 13.0.0 CVE-2026-137940 has no fixed release yet (waiver needed).",
-    "Coverage target met on the Linux base lane (95.48% line / 90.68% branch on a4c9cd4e), but Ubuntu CI (92.27%/85.50%) and Windows Server CI (91.95%/84.70%) stay below 95%/90% because optional tools are absent there; recorded as a release limitation.",
-    "Mutation check covers 20 selected critical mutants only, not full codebase.",
+    "Windows 10/11 x64 desktop not verified (G3/G4 BLOCKED); Windows Server 2025 and Windows 11 ARM64 are supplementary/exploratory only.",
+    "pillow 13.0.0 CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 has no fixed release yet (fix 13.1.0 scheduled 2027-01-02; waiver needed).",
+    "Coverage target met on the Linux local base14 lane (95.32% line / 90.12% branch on 98d29777), but Ubuntu CI (92.08%/84.99%), Windows Server CI (91.68%/84.31%) and Windows 11 ARM64 (no coverage) stay below/without it because optional tools/coverage are absent; recorded as a release limitation. Three Windows-only pragmas were added.",
+    "Mutation check covers 20 selected critical mutants only, not the full codebase.",
     "Windows offline wheelhouse not tested; Linux x86_64 offline wheelhouse passed.",
-    "LibreOffice, Calibre, ImageMagick HEIC/AVIF, OCRmyPDF, Tesseract, pillow-heif and OCR models are verified on the Linux host only; absent on Windows CI lanes.",
-    "Windows 10/11 native long-path/UNC/junction/locked-file verification missing; CMD prompt not tested. Windows Server CI enables long paths, so the real 300-char component test is POSIX-only; the fake-tool .cmd launcher cannot resolve non-ASCII folders, so 2 Unicode tool-folder tests skip on Windows while Unicode input paths remain covered.",
-    "Windows Job Objects not implemented for child process tree ownership; runtime memory/disk quotas for 7z not enforced.",
-    "Benchmark shows environmental slowdowns vs Dec 26 baseline; no performance claim.",
-    "Human visual review P07-T04-S02 outstanding; OCR quality is measured only on a synthetic printed single-page corpus.",
-    "Benchmark re-run shows environmental slowdowns vs Dec 26 baseline; no speedup is claimed.",
-    "OCR quality corpus is synthetic single-page printed text; optional OCR lane is Linux-only CI job.",
-    "Windows 11 ARM64 CI lane is exploratory only (390 tests, 0 failed, 40 skipped, no optional tools); G4 requires Windows 11 x64 desktop, so G4 stays BLOCKED."
+    "Pillow-heif and Docling OCR model tests remain Linux-only (OCR lane); Windows tools lane verifies OCRmyPDF+Tesseract natively. OCR quality is measured only on a synthetic printed corpus.",
+    "Linux distro matrix (Debian/Fedora/RHEL) was not run; only Ubuntu family tested.",
+    "Benchmark shows environmental slowdowns vs Dec 26 baseline; no speedup is claimed.",
+    "Human visual review P07-T04-S02 outstanding.",
+    "Windows 10/11 console behavior (CMD/PowerShell) is verified on Windows Server 2025 only; desktop consoles are not tested.",
+    "OS-level per-process disk quota is not available in the Linux container; 7z workspace byte/file caps use polling with bounded overshoot before kill."
   ]
 }

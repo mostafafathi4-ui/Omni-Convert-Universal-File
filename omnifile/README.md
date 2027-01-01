@@ -227,8 +227,9 @@ Main sections: `tools` (`soffice`, `pandoc`, `ebook_convert`, `ocrmypdf`,
   permission or read-only error returns `OUTPUT_ACCESS_DENIED` and a full disk
   returns `DISK_FULL`. A locked output file on Windows (antivirus, open viewer)
   returns `OUTPUT_LOCKED`; close the file
-  and run `omnifile jobs resume <id>`. These two mappings are tested on Linux
-  with simulated Windows error codes, not yet on Windows.
+  and run `omnifile jobs resume <id>`. These mappings are tested with simulated
+  Windows error codes on Linux and with native Windows tests on Windows Server
+  2025 and Windows 11 ARM64 CI.
 - `omnifile jobs resume <id>` works after a crash. A running job is marked
   `interrupted` on the next start.
 - `omnifile verify FILE` reopens the file with the family library or checks
@@ -248,26 +249,28 @@ uv run --no-sync pip-audit
 uv run --no-sync python ../artifacts/bench/run_benchmark.py
 ```
 
-Snapshot result (2026-12-31, commit `a4c9cd4e`): base lane on Linux with
-FFmpeg on `PATH`: **381 passed, 9 skipped, 0 failed**, **95.48% line
-(4769/4995) / 90.68% branch (1576/1738)** — the 95% line / 90% branch target
-is met on this lane; the 9 skips are the optional real tools and OCR model
-tests. Ubuntu CI base (`a4c9cd4e`): 390 tests, 0 failed, 23 skipped, 92.27%
-/ 85.50%; Windows Server CI base (`a4c9cd4e`): 390 tests, 0 failed, 40
-skipped, 91.95% / 84.70%; both CI lanes stay below the target because
-optional tools are absent there (recorded limitation). Host all-tools lane
-(2026-12-29/30, commit `8a908bcd`): **282 passed, 3 skipped, 0 failed**,
-**88.77% line / 79.40% branch** (before the new edge tests); OCR lane
-real-tool tests **9 passed, 0 skipped**. Media tolerance matrix: 22 real
-FFmpeg routes, 0 problems (`../docs/reports/MEDIA_QUALITY.md`). Pairwise
-matrix: 70 rows, full pair coverage, 0 problems. Route matrix: 448
-capabilities + 75 multi-step routes, 0 problems. OmniFile CI run `53057568750`
-(commit `a4c9cd4e`) passed all 7 jobs including the optional OCR/model job;
-the exploratory `windows-11-arm` job on `0b29cf29` passes on native Windows 11
-ARM64 (390 tests, 0 failed, 40 skipped; not a substitute for Windows 11 x64).
-Ruff format/lint and ty are clean. Windows 10/11 desktop,
-LibreOffice/Calibre on Windows, CI-lane coverage below 95%/90% and a Pillow
-advisory fix are still open. The readiness ledger and limits are in
+Snapshot result (2027-01-01, commit `98d29777`, ninth pass): local Linux base
+lane with 7zz on `PATH`: **389 passed, 10 skipped, 0 failed**, **95.32% line
+(4849/5087) / 90.12% branch (1597/1772)** of 399 tests — the 95% line / 90%
+branch target is met on this lane; skips are absent real tools, pillow-heif,
+OCR models and Windows-only native tests. Ubuntu CI base (`98d29777`): 399
+tests, 0 failed, 25 skipped, 92.08% line / 84.99% branch; Windows Server CI
+base (`98d29777`): 399 tests, 0 failed, 39 skipped, 91.68% / 84.31% (incl.
+CMD smoke and native Job Object/filesystem/crash tests); tools Linux: 399
+tests, 8 skipped, 0 failed; tools Windows Server: 399 tests, 21 skipped, 0
+failed with real LibreOffice 26.8.3.1, Calibre 9.22.0, OCRmyPDF 17.16.1,
+ImageMagick 7.1.2-25, Pandoc 3.15, FFmpeg 9.1 and 7z; Windows 11 ARM64
+(exploratory): 399 tests, 0 failed, 40 skipped. CI lanes stay below target
+because optional tools are absent there (recorded limitation). OCR lane
+real-tool tests **9 passed, 0 skipped**; media tolerance matrix 22 routes, 0
+problems (`../docs/reports/MEDIA_QUALITY.md`); pairwise matrix 70 rows, full
+pair coverage, 0 problems; route matrix 448 capabilities + 75 multi-step
+routes, 0 problems. OmniFile CI run `53194042691` (`98d29777`) passed all 8
+jobs. Runtime CPU/RAM/disk/file-count limits are enforced for 7z and every
+Windows tool call uses a race-free Job Object. Ruff format/lint and ty are
+clean. Windows 10/11 x64 desktop, Pillow advisory, Linux distro matrix, Windows
+offline wheelhouse and human photo review remain open. The readiness ledger
+and limits are in
 `../FINAL_PRODUCTION_READINESS_REPORT.md` and
 `../docs/reports/readiness/` (see `DASHBOARD.md` and `PAIRWISE_MATRIX.md`).
 Benchmark and regression guard: see `docs/reports/BENCHMARK.md` and

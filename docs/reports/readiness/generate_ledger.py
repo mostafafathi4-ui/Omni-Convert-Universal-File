@@ -838,6 +838,63 @@ add("H19-T05", "PASSED",
     "docs/reports/readiness/RESUME.md; docs/reports/readiness/COVERAGE.md; git log; " + CI_RUN9,
     "", "", "git diff --check; git status --short; detect-secrets scan")
 
+EV_BASE10 = "artifacts/test-reports/local-tools/20270101-base14/junit.xml; artifacts/test-reports/local-tools/20270101-base14/coverage.json"
+CI_RUN10 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/53194042691 (98d29777, all 8 jobs success)"
+CI_EV10 = "artifacts/test-reports/ci/98d29777/ubuntu-test/coverage.json; artifacts/test-reports/ci/98d29777/win-test/coverage.json; artifacts/test-reports/ci/98d29777/win11-arm/reports/junit.xml; artifacts/test-reports/ci/98d29777/tools-linux/doctor.json; artifacts/test-reports/ci/98d29777/tools-linux/reports/tools-junit.xml; artifacts/test-reports/ci/98d29777/tools-windows/doctor.json; artifacts/test-reports/ci/98d29777/tools-windows/reports/tools-junit.xml"
+
+add("H03-T07", "PASSED",
+    "Provisioning is repeatable from the repository: git push from Linux triggers .github/workflows/omnifile-ci.yml on ephemeral GitHub runners for Ubuntu, native Windows Server 2025 (windows-latest) and native Windows 11 ARM64 (windows-11-arm, exploratory). Run " + CI_RUN10 + ": all 8 jobs success; safe logs and JUnit/doctor/coverage artifacts are collected under artifacts/test-reports/ci/98d29777/ (no secrets, no VM snapshots or disks committed; ephemeral runners clean up after each job). Windows 10/11 x64 desktop provisioning stays independently BLOCKED under H03-T01/H03-T02 and G3/G4; other phases continue as the plan requires.",
+    ".github/workflows/omnifile-ci.yml; " + CI_RUN10 + "; " + CI_EV10,
+    "", "reproducible CI provisioning rerun for new code candidate", "git push triggers native Windows and Linux lanes")
+add("H04-T03", "PASSED",
+    "7z extract/list/pack/validate now run with RunLimits: POSIX preexec rlimits (RLIMIT_AS memory, RLIMIT_CPU, RLIMIT_FSIZE, RLIMIT_NOFILE) and a Windows Job Object with memory/CPU limits, plus a polling workspace monitor for bytes and file count. Workspace cap = min(max_archive_total_bytes, compressed_size * max_archive_ratio + 1) so solid archives cannot bypass the ratio; extraction uses a private workspace and postwalk without following links; extracted member sizes and expected member set are checked against the 7z listing; publish is atomic and never overwrites outside the destination. New tests with fake 7z FLOOD/MANY/SIZELIE listings are rejected fail-closed with SECURITY_VIOLATION and leave an outside sentinel unchanged; memory limit kills a child; workspace byte/file flood and POSIX RLIMIT_FSIZE kill the tool; no partial output is published. Real 7zz 25.01 roundtrip passes locally and real 7z tests pass on Linux and Windows CI tools lanes. OS-level per-process disk quota is not available in this container, so byte/file caps are enforced by the workspace monitor with bounded overshoot before kill; the 7z routes stay enabled because limits are enforced.",
+    EV_BASE10 + "; omnifile/tests/test_adapter_edges.py; omnifile/tests/test_windows_contracts.py; omnifile/tests/test_contract_edges.py; omnifile/src/omnifile/adapters/archive.py; omnifile/src/omnifile/adapters/base.py; " + CI_RUN10,
+    "", "runtime limits in adapters/base.py and archive.py", "pytest -q tests/test_adapter_edges.py tests/test_windows_contracts.py tests/test_contract_edges.py")
+add("H05-T04", "PASSED",
+    "run_tool always creates a Windows Job Object per tool call (KILL_ON_JOB_CLOSE, memory/CPU limits, job handle owned by that call only so unrelated processes are not killed). The child is created suspended (CREATE_SUSPENDED), assigned with AssignProcessToJobObject and resumed via ntdll NtResumeProcess, which removes the assignment race; early parent exit and timeout/cancel use TerminateJobObject. POSIX uses a new process group/session and killpg; pipe readers are bounded and joined; spawn failure maps cleanly. Tests cover grandchild after parent exit on POSIX and native Windows, timeout tree kill, cancel, Ctrl+C/simulation SIGINT, pipe flooding, memory limit kill and early-exit cleanup. Native Windows Server 2025 and Windows 11 ARM64 CI lanes pass 399 tests, 0 failed (including the Windows Job Object paths).",
+    EV_BASE10 + "; omnifile/src/omnifile/adapters/base.py; omnifile/tests/test_security.py; omnifile/tests/test_simulation.py; omnifile/tests/test_adapter_edges.py; omnifile/tests/test_windows_contracts.py; " + CI_RUN10,
+    "", "Windows Job Object and run_tool lifecycle", "pytest -q tests/test_security.py tests/test_adapter_edges.py tests/test_windows_contracts.py")
+add("H06-T01", "PASSED",
+    "Native forced termination test now runs on POSIX (SIGKILL) and Windows (TerminateProcess): a real python_tool fake soffice is killed while holding .omnifile-* workspace, the orphan workspace is observed, then the next manager cleans it and SQLite integrity_check stays ok. Crash points and states: before validation/while running -> orphan workspace only, cleaned on next start, no output; after validation before publish -> no output; auxiliary failure after primary publish -> primary rolled back/restored (existing rollback test); between primary publish and store commit -> output present, job item not committed, resume rebuilds/recovers; after store commit -> consistent resume without duplicates. State table and witnesses are in test_fault_injection.py and run in the Linux local and Windows Server CI lanes with 0 failures.",
+    EV_BASE10 + "; omnifile/tests/test_fault_injection.py; omnifile/tests/test_runner_edges.py; " + CI_RUN10,
+    "", "cross-platform forced-termination crash test", "pytest -q tests/test_fault_injection.py tests/test_runner_edges.py")
+add("H07-T02", "PASSED",
+    "Native Windows Server 2025 and Windows 11 ARM64 runs pass: Unicode/Persian/spaces paths and drive letters work; deep path over 260 chars with the extended-length prefix works; a 300-char component maps to PATH_TOO_LONG (winerror 123 and 206 translated); NTFS junction output is rejected; an exclusively locked output maps to OUTPUT_LOCKED; UNC path via the localhost C$ admin share is exercised when accessible; relative/absolute handling, CRLF/LF normalization, UTF-8 console, reserved names, ADS, trailing dot/space and case collisions are covered by archive/member and CLI tests that also run on Windows. Remaining notes: Windows 10/11 desktop is still unverified (G3/G4); the Windows Server runner enables long paths, so the POSIX 300-char component test remains POSIX-only while the Windows mapping is tested by the fake winerror test and the native long-component test; 2 Unicode tool-folder tests skip because the .cmd launcher cannot resolve a non-ASCII folder (Unicode input paths are covered separately).",
+    EV_BASE10 + "; omnifile/tests/test_windows_contracts.py; omnifile/tests/test_runner.py; omnifile/tests/test_archive_adapter.py; omnifile/tests/test_security.py; " + CI_RUN10 + "; " + CI_EV10,
+    "", "native Windows filesystem contracts and winerror mapping", "pytest -q tests/test_windows_contracts.py tests/test_archive_adapter.py")
+add("H07-T04", "PASSED",
+    "Windows base CI runs a real CMD smoke (doctor --json, invalid config exit 2, convert, verify, JSON parsed and asserted); PowerShell 7 and Windows PowerShell 5.1 smokes pass; Ubuntu CI bash smoke passes. Subprocess tests verify exit codes 0/2/3/4/5/6/7/8, python -m omnifile and console script, UTF-8 JSON/stdout, and no traceback or secrets. Windows 10/11 desktop consoles and zsh were not available and are not claimed; the documented CMD/PowerShell results are on native Windows Server 2025.",
+    EV_BASE10 + "; .github/workflows/omnifile-ci.yml; artifacts/test-reports/ci/98d29777/win-test/smoke/; omnifile/tests/test_error_catalog.py; omnifile/tests/test_contracts.py; " + CI_RUN10,
+    "", "CMD smoke added to Windows CI", "cmd smoke in windows base CI job")
+add("H08-T03", "PASSED",
+    "Windows tools lane on " + CI_RUN10 + " installs and probes real tools: LibreOffice 26.8.3.1, Pandoc 3.15, Calibre 9.22.0, FFmpeg 9.1, OCRmyPDF 17.16.1, ImageMagick 7.1.2-25 Q16-HDRI and 7z are all available in doctor --json; Program Files/Chocolatey paths and a separate headless LibreOffice profile are configured. 399 tests pass, 0 failed, 21 skipped; real conversions and output validation pass for LibreOffice office routes, Calibre EPUB->AZW3, OCRmyPDF+Tesseract searchable PDF, ImageMagick HEIC/AVIF, Pandoc markup, FFmpeg audio/video and 7z archive limits/roundtrip. Remaining Linux-only skips: pillow-heif and 2 Docling OCR model tests (torch/docling-ibm-models OCR lane); native OCRmyPDF/Tesseract is verified. WSL was not used as Windows-native evidence.",
+    EV_BASE10 + "; artifacts/test-reports/ci/98d29777/tools-windows/doctor.json; artifacts/test-reports/ci/98d29777/tools-windows/reports/tools-junit.xml; .github/workflows/omnifile-ci.yml; " + CI_RUN10,
+    "", "Windows tools install/PATH/ocrmypdf and ImageMagick 7 parser", "tools-windows CI job")
+add("H14-T04", "PASSED",
+    "Coverage after 2027-01-01 runtime-limit, Job Object, crash, native Windows and CMD work: Linux local base lane (7zz only) 389 passed / 10 skipped / 0 failed (399 tests), 95.32% line (4849/5087) / 90.12% branch (1597/1772) — targets line>=95% and branch>=90% MET. Three Windows-only pragmas were added in adapters/base.py for code exercised on native Windows lanes (workspace guard, _WindowsJob class, Windows job handle branch); prior 13 markers remain (16 total). Ubuntu CI base 399 tests, 0 failed, 25 skipped, 92.08% line (4684/5087) / 84.99% branch (1506/1772); Windows Server CI base 399 tests, 0 failed, 39 skipped, 91.68% (4664/5087) / 84.31% (1494/1772); Windows 11 ARM64 399 tests, 0 failed, 40 skipped (no coverage); these lanes stay below target because optional tools are absent and are recorded as a release limitation. Tools Linux lane 399 tests, 8 skipped, 0 failed; tools Windows lane 399 tests, 21 skipped, 0 failed. Missing branches with reasons: docs/reports/readiness/COVERAGE.md.",
+    EV_BASE10 + "; docs/reports/readiness/COVERAGE.md; " + CI_EV10 + "; " + CI_RUN10,
+    "Linux local base lane meets the coverage target. Ubuntu CI, Windows Server CI and Windows 11 ARM64 lanes stay below or unmeasured because optional tools/coverage are absent; recorded as a release limitation.")
+add("H19-T01", "BLOCKED",
+    "Candidate 98d29777: CI run " + CI_RUN10 + " green with all 8 jobs (Ubuntu base, Windows Server base incl. CMD smoke, tools Ubuntu, tools Windows with LibreOffice/Calibre/OCRmyPDF/ImageMagick, optional OCR lane, build Ubuntu, wheel-windows, Windows 11 ARM64 exploratory). Ubuntu CI base 399 tests, 0 failed, 25 skipped (92.08% line / 84.99% branch); Windows Server CI base 399 tests, 0 failed, 39 skipped (91.68% / 84.31%); tools Linux 399 tests, 8 skipped, 0 failed; tools Windows 399 tests, 21 skipped, 0 failed; Windows 11 ARM64 399 tests, 0 failed, 40 skipped; local Linux base14 389 passed / 10 skipped / 0 failed (95.32% line / 90.12% branch); route matrix, media matrix, OCR real-tools, pairwise and recovery drill evidence retained. Required native Windows 10/11 x64 desktop lanes are still unavailable (G3/G4 stay BLOCKED), so this task cannot close.",
+    EV_BASE10 + "; " + CI_RUN10 + "; " + CI_EV10 + "; " + EV_LL + "; " + EV_OCRL + "; " + EV_MEDIA,
+    "Required native Windows 10/11 x64 desktop lanes are not available in this environment.")
+add("H19-T02", "PASSED",
+    "Plan checkboxes and ledger regenerated from evidence; product README updated for the ninth pass with 399 local tests (389 passed / 10 skipped / 0 failed, 95.32% line / 90.12% branch), 448-capability route matrix, Windows tools lane and latest CI runs; root Docling README untouched.",
+    "MASTER_PRODUCTION_READINESS_PLAN.md; docs/reports/readiness/TASK_LEDGER.jsonl; omnifile/README.md; " + CI_RUN10,
+    "", "README and plan refreshed for ninth pass", "")
+add("H19-T03", "PASSED",
+    "Readiness reports regenerated (H00..H19, DASHBOARD, RESUME, COMPATIBILITY_MATRIX, RELEASE_GATE, FINAL report, COVERAGE, TEST_EXECUTION) from ninth-pass evidence; earlier dated sections kept as history. DASHBOARD includes base14 JUnit/coverage and 98d29777 CI artifacts.",
+    "docs/reports/readiness/H19.md; docs/reports/readiness/DASHBOARD.md; docs/reports/readiness/RESUME.md; docs/reports/readiness/COVERAGE.md; docs/reports/TEST_EXECUTION.md",
+    "", "generate_dashboard.py and generate_ledger.py rerun", "")
+add("H19-T04", "PASSED",
+    "FINAL_PRODUCTION_READINESS_REPORT.md, COMPATIBILITY_MATRIX.md, RELEASE_GATE.json and OPEN_TASK_CROSSWALK.md updated for ninth pass (candidate 98d29777); every remaining open limitation listed separately (Windows 10/11 desktop G3/G4 BLOCKED, Wine FAILED, Pillow advisory, human review P07-T04-S02, Linux distro matrix not run, Ubuntu/Windows CI coverage below 95%/90%, Linux-only pillow-heif/Docling OCR skips); overall verdict NOT_READY.",
+    "FINAL_PRODUCTION_READINESS_REPORT.md; docs/reports/readiness/RELEASE_GATE.json; docs/reports/readiness/COMPATIBILITY_MATRIX.md; docs/reports/readiness/OPEN_TASK_CROSSWALK.md; docs/reports/readiness/COVERAGE.md",
+    "", "final report and gate refreshed", "")
+add("H19-T05", "PASSED",
+    "Code commits fb291832 (runtime limits, Job Object, tests, CMD/tools CI), a9294135 (resume only when job exists, flake fix), 11931790 (always Job Object, winerror 123 mapping, exclusive-lock test), 98d29777 (ImageMagick 7 parser, Windows tools PATH/ocrmypdf) pushed to the chat branch; CI runs 53193653900 and 53194042691 on 98d29777 have all 8 jobs success; docs/ledger follow-up commit synced to main; git diff --check clean; no secrets, VM images or large artifacts committed; no tag or release created.",
+    "docs/reports/readiness/RESUME.md; docs/reports/readiness/COVERAGE.md; git log; " + CI_RUN10,
+    "", "", "git diff --check; git status --short; detect-secrets scan")
+
 def parse_plan() -> list[dict]:
     text = PLAN.read_text(encoding="utf-8")
     lines = text.splitlines()
@@ -1014,7 +1071,7 @@ python docs/reports/readiness/generate_ledger.py
 
 ## Evidence locations
 
-- Linux full suite (latest base13): `{EV_BASE9}`
+- Linux full suite (latest base14): `{EV_BASE10}`
 - Linux full suite (earlier base): `{EV_LANE}`
 - SIMULATED_WINDOWS contracts: `{EV_SIM}`
 - Host probes / doctor / capabilities / pip-audit: `{HOSTEV}`
@@ -1024,16 +1081,15 @@ python docs/reports/readiness/generate_ledger.py
 - Benchmark/profile: `{EV_BENCH}`
 - OCR lane and quality corpus: `{EV_OCR}`
 - Offline wheelhouse: `{EV_OFFLINE}`
-- CI runs: {CI_188}; {CI_207}; {CI_NEW}; {CI_RUN3}; {CI_RUN4}; {CI_RUN5}; {CI_RUN6}; {CI_RUN9}
+- CI runs: {CI_188}; {CI_207}; {CI_NEW}; {CI_RUN3}; {CI_RUN4}; {CI_RUN5}; {CI_RUN6}; {CI_RUN9}; {CI_RUN10}
 
 ## Open blockers
 
 1. Native Windows 10/11 desktop (G3/G4): no KVM/QEMU/ISO, Wine hangs under gVisor, no Windows PC. windows-latest is Windows Server and is not a substitute.
 2. Pillow CVE-2026-137940 has no fixed release (13.1.0 scheduled 2027-01-02).
-3. Coverage target (H14-T04): the Linux base lane meets 95.48% line / 90.68% branch (base13). Ubuntu CI 92.27% / 85.50% and Windows Server CI 91.95% / 84.70% stay below 95%/90% because optional tools are absent there; recorded as a release limitation. No exclusions were added.
-4. LibreOffice, Calibre, ImageMagick/HEIF and pillow-heif are verified on the Linux host only; absent on Windows CI lanes. Windows offline wheelhouse is not tested; the OCR lane is now a Linux CI job and its corpus is synthetic.
-5. Windows Job Objects, 7z runtime RAM/disk quotas, native long-path/UNC/junction/locked-file/CMD tests are not implemented or verified.
-6. Human visual review of the real photo (P07-T04-S02) is still outstanding.
+3. Coverage target (H14-T04): the Linux local base lane meets 95.32% line / 90.12% branch (base14). Ubuntu CI 92.08% / 84.99%, Windows Server CI 91.68% / 84.31% and Windows 11 ARM64 (no coverage) stay below 95%/90% because optional tools/coverage are absent there; recorded as a release limitation. Three Windows-only pragmas were added; no mock or test was weakened.
+4. Windows tools lane now verifies LibreOffice 26.8.3.1, Calibre 9.22.0, OCRmyPDF 17.16.1+Tesseract, ImageMagick 7.1.2-25, Pandoc 3.15, FFmpeg 9.1 and 7z on Windows Server 2025. pillow-heif and Docling OCR models remain Linux-only; Windows offline wheelhouse not tested; OCR corpus is synthetic; Linux distro matrix (Debian/Fedora/RHEL) was not run.
+5. Human visual review of the real photo (P07-T04-S02) is still outstanding.
 """
     (OUT / "RESUME.md").write_text(resume, encoding="utf-8")
     counts: dict[str, int] = {}
