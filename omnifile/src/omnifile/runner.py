@@ -83,6 +83,7 @@ _ALIAS_FORMATS = {
 _WINERROR_ACCESS_DENIED = 5
 _WINERROR_SHARING_VIOLATION = 32
 _WINERROR_LOCK_VIOLATION = 33
+_WINERROR_INVALID_NAME = 123
 _WINERROR_FILENAME_EXCED_RANGE = 206
 
 
@@ -103,9 +104,10 @@ def _translate_fs_error(
             "retry, or run 'omnifile jobs resume <job_id>'.",
             details={"path": target, "winerror": winerror, "error": str(exc)},
         )
-    if winerror == _WINERROR_FILENAME_EXCED_RANGE:
+    if winerror in (_WINERROR_FILENAME_EXCED_RANGE, _WINERROR_INVALID_NAME):
         return PathTooLongError(
-            f"Path is too long for Windows: {target}. Use a shorter output folder.",
+            f"Path is too long or has a name that is not valid for Windows: {target}. "
+            "Use a shorter output folder or file name.",
             details={"path": target, "winerror": winerror, "error": str(exc)},
         )
     if winerror == 19:

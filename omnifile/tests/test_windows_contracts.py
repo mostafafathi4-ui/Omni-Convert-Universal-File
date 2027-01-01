@@ -799,8 +799,8 @@ def test_native_windows_unicode_spaces_drive_and_long_paths(tmp_path: Path) -> N
                 tmp_path / "longname" / long_component,
             )
         )
-        assert result.status == JobStatus.FAILED
-        assert result.errors[0].code == "PATH_TOO_LONG"
+        assert result.status == JobStatus.FAILED, result.errors
+        assert result.errors[0].code == "PATH_TOO_LONG", result.errors[0].message
 
 
 def test_native_windows_junction_and_readonly_output(tmp_path: Path) -> None:
@@ -830,17 +830,33 @@ def test_native_windows_junction_and_readonly_output(tmp_path: Path) -> None:
             "probe_cache_ttl_seconds": 0,
         }
     )
+    import ctypes
+    from ctypes import wintypes
+
     source = make_png(tmp_path / "ro-src.png")
-    out = tmp_path / "readonly.bmp"
+    out = tmp_path / "locked.bmp"
     out.write_bytes(b"old")
-    os.chmod(out, 0o444)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
+    kernel32.CreateFileW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    ]
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    handle = kernel32.CreateFileW(str(out), 0x80000000, 0, None, 3, 0x80, None)
+    assert handle not in (None, ctypes.c_void_p(-1).value)
     try:
         with JobManager(settings) as manager:
             result = manager.run_file(request(source, "bmp", out, overwrite=_OVERWRITE))
-        assert result.status == JobStatus.FAILED
+        assert result.status == JobStatus.FAILED, result.errors
         assert result.errors[0].code == "OUTPUT_LOCKED"
     finally:
-        os.chmod(out, 0o666)  # noqa: S103
+        kernel32.CloseHandle(handle)
 
     unc_root = Path(f"\\\\localhost\\{Path(tmp_path).drive.rstrip(':')}$")
     if unc_root.exists():
