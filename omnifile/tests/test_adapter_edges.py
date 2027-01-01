@@ -500,6 +500,18 @@ def test_run_tool_posix_file_size_limit(tmp_path: Path, monkeypatch) -> None:
     assert target.stat().st_size <= 1024
 
 
+def test_imagemagick_format_parser_accepts_module_column() -> None:
+    from omnifile.adapters.imagemagick import _FORMAT_LINE
+
+    six = "   BMP* rw   Microsoft Windows bitmap image"
+    seven = "   BMP* BMP       rw   Microsoft Windows bitmap image"
+    seven_ro = "   HEIC HEIC      r--   High Efficiency Image Format"
+    assert _FORMAT_LINE.match(six).groups() == ("BMP", "rw")
+    assert _FORMAT_LINE.match(seven).groups() == ("BMP", "rw")
+    assert _FORMAT_LINE.match(seven_ro).groups() == ("HEIC", "r--")
+    assert _FORMAT_LINE.match("   Format  Mode  Description") is None
+
+
 def test_zip_mime_helper_direct(tmp_path: Path) -> None:
     no_mime = tmp_path / "plain.zip"
     import zipfile

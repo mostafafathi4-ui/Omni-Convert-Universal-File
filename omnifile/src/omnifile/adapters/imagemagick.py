@@ -50,7 +50,9 @@ MAGICK_FORMATS: dict[FormatId, str] = {
 _LOSSLESS_TARGETS = {FormatId.PNG, FormatId.BMP, FormatId.TIFF}
 _LOSSLESS_SOURCES = {FormatId.PNG, FormatId.BMP, FormatId.TIFF}
 _MULTIFRAME_TARGETS = {FormatId.GIF, FormatId.TIFF, FormatId.WEBP}
-_FORMAT_LINE = re.compile(r"^\s*([A-Z0-9]+)\*?\s+([rw+-]+)\s")
+# ImageMagick 6 prints "Format Mode Description". Version 7 inserts a
+# module column: "Format Module Mode Description". Accept both layouts.
+_FORMAT_LINE = re.compile(r"^\s*([A-Z0-9]+)\*?\s+(?:[A-Za-z0-9_+-]+\s+)?([rw+-]+)\s")
 
 
 class ImageMagickAdapter(Adapter):

@@ -199,6 +199,22 @@ jobs:
           enable-cache: true
       - name: Install optional tools
         run: choco install -y ffmpeg 7zip pandoc imagemagick libreoffice-fresh calibre tesseract ghostscript --no-progress
+      - name: Add optional tools to PATH
+        run: |
+          $paths = @(
+            "C:\Program Files\LibreOffice\program",
+            "C:\Program Files\Calibre2",
+            "C:\Program Files (x86)\Calibre2",
+            "C:\Program Files\Tesseract-OCR",
+            "C:\ProgramData\chocolatey\bin"
+          )
+          $paths += Get-ChildItem "C:\Program Files\gs" -Directory -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName "bin" }
+          foreach ($p in $paths) {
+            if (Test-Path $p) {
+              Write-Output "Add to PATH: $p"
+              Add-Content -Path $env:GITHUB_PATH -Value $p
+            }
+          }
       - name: Sync locked environment
         run: uv sync --frozen
       - name: Install optional OCRmyPDF into the test venv
