@@ -538,6 +538,7 @@ def run_tool(
     }
     job: _WindowsJob | None = None
     if os.name == "nt":  # pragma: no cover - Windows path
+        creationflags = _windows_creationflags()
         if limits is not None and limits.has_process_limits():
             try:
                 job = _WindowsJob(
@@ -549,7 +550,8 @@ def run_tool(
                     "Cannot create a Windows Job Object for the tool.",
                     details={"tool": argv[0], "error": str(exc)},
                 ) from exc
-        popen_kwargs["creationflags"] = _windows_creationflags() | _CREATE_SUSPENDED
+            creationflags |= _CREATE_SUSPENDED
+        popen_kwargs["creationflags"] = creationflags
     else:
         popen_kwargs["start_new_session"] = True
         if limits is not None and limits.has_process_limits():

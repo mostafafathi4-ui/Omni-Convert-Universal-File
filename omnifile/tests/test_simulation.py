@@ -414,8 +414,10 @@ def test_simulation_hard_kill_recovery_and_resume_batch(tmp_path: Path) -> None:
     shown = run_cli(config, env, "jobs", "show", job_id, "--json")
     items = json.loads(shown.stdout)["items"]
     assert all(item["status"] == "succeeded" for item in items)
-    # The completed first item is reused, not converted again.
-    assert len(log.read_text(encoding="utf-8").splitlines()) == 4
+    # The completed first item is reused, not converted again. The killed item
+    # may or may not have started its tool call, so the total is 3 or 4 runs.
+    runs = len(log.read_text(encoding="utf-8").splitlines())
+    assert 3 <= runs <= 4
 
 
 def test_simulation_corrupted_output_is_rebuilt_on_resume(
