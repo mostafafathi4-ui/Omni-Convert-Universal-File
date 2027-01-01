@@ -81,6 +81,8 @@ class ResourcesSettings(_Section):
     timeout_seconds: float = Field(default=300.0, gt=0)
     probe_timeout_seconds: float = Field(default=20.0, gt=0)
     max_file_size: int = Field(default=2 * 1024 * 1024 * 1024, ge=1)
+    max_tool_memory_bytes: int = Field(default=1024 * 1024 * 1024, ge=1)
+    max_tool_open_files: int = Field(default=256, ge=16)
     max_retries: int = Field(default=2, ge=0, le=5)
     retry_backoff_seconds: float = Field(default=0.5, ge=0, le=10)
 

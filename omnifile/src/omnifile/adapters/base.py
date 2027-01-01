@@ -11,6 +11,7 @@ import logging
 import os
 import shutil
 import signal
+import stat
 import subprocess
 import threading
 import time
@@ -26,6 +27,7 @@ from omnifile.errors import (
     CancelledError,
     ConversionFailedError,
     OmniFileError,
+    SecurityError,
     ToolFailedError,
     ToolMissingError,
     ToolTimeoutError,
@@ -210,6 +212,235 @@ def _read_bounded(stream: Any, holder: list[bytes], limit: int) -> None:
         holder.append(b"".join(chunks))
 
 
+@dataclass(frozen=True)
+class RunLimits:
+    """Runtime limits applied to one external tool process and its output tree."""
+
+    memory_bytes: int | None = None
+    cpu_seconds: int | None = None
+    file_size_bytes: int | None = None
+    max_open_files: int | None = None
+    workspace: Path | None = None
+    max_workspace_bytes: int | None = None
+    max_workspace_files: int | None = None
+
+    def has_process_limits(self) -> bool:
+        return any(
+            value is not None
+            for value in (
+                self.memory_bytes,
+                self.cpu_seconds,
+                self.file_size_bytes,
+                self.max_open_files,
+            )
+        )
+
+    def has_workspace_limits(self) -> bool:
+        return self.workspace is not None and (
+            self.max_workspace_bytes is not None or self.max_workspace_files is not None
+        )
+
+
+def _posix_limit_callback(limits: RunLimits):
+    """Return a preexec_fn that sets hard OS limits in the child process."""
+    import resource
+
+    memory = limits.memory_bytes
+    cpu = limits.cpu_seconds
+    file_size = limits.file_size_bytes
+    open_files = limits.max_open_files
+
+    def apply() -> None:
+        if cpu is not None:
+            resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu))
+        if memory is not None:
+            resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
+        if file_size is not None:
+            resource.setrlimit(resource.RLIMIT_FSIZE, (file_size, file_size))
+        if open_files is not None:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (open_files, open_files))
+
+    return apply
+
+
+def _workspace_usage(root: Path) -> tuple[int, int]:
+    """Return (file count, total bytes) without following links."""
+    count = 0
+    total = 0
+    for base, _dirs, files in os.walk(root, followlinks=False):
+        for name in files:
+            try:
+                info = os.lstat(os.path.join(base, name))
+            except OSError:
+                continue
+            if stat.S_ISREG(info.st_mode):
+                count += 1
+                total += info.st_size
+    return count, total
+
+
+def _check_workspace_limits(limits: RunLimits | None) -> None:
+    """Raise SecurityError when the live workspace exceeds its quota."""
+    if limits is None or not limits.has_workspace_limits():
+        return
+    workspace = limits.workspace
+    if workspace is None:  # pragma: no cover - guarded by has_workspace_limits
+        return
+    count, total = _workspace_usage(workspace)
+    if limits.max_workspace_files is not None and count > limits.max_workspace_files:
+        raise SecurityError(
+            "Tool output created too many files; extraction was stopped.",
+            details={
+                "files": count,
+                "limit": limits.max_workspace_files,
+            },
+        )
+    if limits.max_workspace_bytes is not None and total > limits.max_workspace_bytes:
+        raise SecurityError(
+            "Tool output exceeded the disk size limit; extraction was stopped.",
+            details={
+                "bytes": total,
+                "limit": limits.max_workspace_bytes,
+            },
+        )
+
+
+_CREATE_SUSPENDED = 0x00000004
+_JOB_OBJECT_LIMIT_JOB_TIME = 0x00000004
+_JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x00000100
+_JOB_OBJECT_LIMIT_JOB_MEMORY = 0x00000200
+_JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+_JobObjectExtendedLimitInformation = 9
+
+
+class _WindowsJob:  # pragma: no cover - exercised on native Windows lanes only
+    """One Windows Job Object with kill-on-close and optional memory/time caps."""
+
+    def __init__(
+        self,
+        *,
+        memory_bytes: int | None = None,
+        cpu_seconds: int | None = None,
+    ) -> None:
+        import ctypes
+        from ctypes import wintypes
+
+        class _BasicLimits(ctypes.Structure):
+            _fields_ = [
+                ("PerProcessUserTimeLimit", ctypes.c_longlong),
+                ("PerJobUserTimeLimit", ctypes.c_longlong),
+                ("LimitFlags", wintypes.DWORD),
+                ("MinimumWorkingSetSize", ctypes.c_size_t),
+                ("MaximumWorkingSetSize", ctypes.c_size_t),
+                ("ActiveProcessLimit", wintypes.DWORD),
+                ("Affinity", ctypes.c_size_t),
+                ("PriorityClass", wintypes.DWORD),
+                ("SchedulingClass", wintypes.DWORD),
+            ]
+
+        class _IoCounters(ctypes.Structure):
+            _fields_ = [
+                (name, ctypes.c_ulonglong)
+                for name in (
+                    "ReadOperationCount",
+                    "WriteOperationCount",
+                    "OtherOperationCount",
+                    "ReadTransferCount",
+                    "WriteTransferCount",
+                    "OtherTransferCount",
+                )
+            ]
+
+        class _ExtendedLimits(ctypes.Structure):
+            _fields_ = [
+                ("BasicLimitInformation", _BasicLimits),
+                ("IoInfo", _IoCounters),
+                ("ProcessMemoryLimit", ctypes.c_size_t),
+                ("JobMemoryLimit", ctypes.c_size_t),
+                ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                ("PeakJobMemoryUsed", ctypes.c_size_t),
+            ]
+
+        self._ctypes = ctypes
+        self.handles: list[int] = []
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
+        kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+        kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+        kernel32.SetInformationJobObject.argtypes = [
+            wintypes.HANDLE,
+            ctypes.c_int,
+            ctypes.c_void_p,
+            wintypes.DWORD,
+        ]
+        kernel32.SetInformationJobObject.restype = wintypes.BOOL
+        kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+        kernel32.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
+        kernel32.TerminateJobObject.restype = wintypes.BOOL
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        self._kernel32 = kernel32
+
+        handle = kernel32.CreateJobObjectW(None, None)
+        if not handle:
+            raise OSError(ctypes.get_last_error(), "CreateJobObjectW failed")
+        self.handle: int | None = int(handle)
+
+        info = _ExtendedLimits()
+        flags = _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if memory_bytes is not None:
+            flags |= _JOB_OBJECT_LIMIT_PROCESS_MEMORY | _JOB_OBJECT_LIMIT_JOB_MEMORY
+            info.ProcessMemoryLimit = memory_bytes
+            info.JobMemoryLimit = memory_bytes
+        if cpu_seconds is not None:
+            flags |= _JOB_OBJECT_LIMIT_JOB_TIME
+            info.BasicLimitInformation.PerJobUserTimeLimit = (
+                int(cpu_seconds) * 10_000_000
+            )
+        info.BasicLimitInformation.LimitFlags = flags
+        ok = kernel32.SetInformationJobObject(
+            handle,
+            _JobObjectExtendedLimitInformation,
+            ctypes.byref(info),
+            ctypes.sizeof(info),
+        )
+        if not ok:
+            error = ctypes.get_last_error()
+            self.close()
+            raise OSError(error, "SetInformationJobObject failed")
+
+    def assign_and_resume(self, proc: subprocess.Popen[Any]) -> None:
+        """Assign the suspended child to the job, then let it run."""
+        if self.handle is None:
+            raise OSError("Job object is closed")
+        process_handle = int(proc._handle)  # type: ignore[attr-defined]
+        ok = self._kernel32.AssignProcessToJobObject(self.handle, process_handle)
+        if not ok:
+            raise OSError(
+                self._ctypes.get_last_error(), "AssignProcessToJobObject failed"
+            )
+        ntdll = self._ctypes.WinDLL("ntdll")  # type: ignore[attr-defined]
+        ntdll.NtResumeProcess.argtypes = [self._ctypes.c_void_p]
+        ntdll.NtResumeProcess.restype = self._ctypes.c_long
+        status = ntdll.NtResumeProcess(process_handle)
+        if status != 0:
+            raise OSError(
+                f"NtResumeProcess failed with NTSTATUS 0x{status & 0xFFFFFFFF:08x}"
+            )
+
+    def terminate(self) -> None:
+        if self.handle is not None:
+            with suppress(OSError):
+                self._kernel32.TerminateJobObject(self.handle, 1)
+
+    def close(self) -> None:
+        if self.handle is not None:
+            handle = self.handle
+            self.handle = None
+            with suppress(OSError):
+                self._kernel32.CloseHandle(handle)
+
+
 def _windows_creationflags() -> int:
     """Hide console windows and isolate the child group on Windows."""
     new_group = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
@@ -228,10 +459,15 @@ def _taskkill_command(pid: int, *, system_root: str | None = None) -> list[str]:
 
 
 def _terminate_process_tree(
-    proc: subprocess.Popen[Any], *, pgid: int | None = None
+    proc: subprocess.Popen[Any],
+    *,
+    pgid: int | None = None,
+    job: _WindowsJob | None = None,
 ) -> None:
     """Stop the process and its children. Never uses a shell."""
     if os.name == "nt":  # pragma: no cover - Windows path
+        if job is not None:
+            job.terminate()
         if proc.poll() is None:
             with suppress(OSError, subprocess.SubprocessError):
                 subprocess.run(  # noqa: S603
@@ -278,11 +514,13 @@ def run_tool(
     cwd: Path | None = None,
     env: dict[str, str] | None = None,
     max_output: int = MAX_TOOL_OUTPUT_BYTES,
+    limits: RunLimits | None = None,
 ) -> ToolRun:
     """Run an external tool safely and return its result.
 
     Raises ToolFailedError for a non-zero exit code, ToolTimeoutError when the
-    time limit is exceeded, and CancelledError when the cancel token is set.
+    time limit is exceeded, CancelledError when the cancel token is set, and
+    SecurityError when a runtime resource limit is exceeded.
     """
     argv = [str(arg) for arg in args]
     if not argv:
@@ -298,17 +536,54 @@ def run_tool(
         "cwd": str(cwd) if cwd is not None else None,
         "env": env,
     }
+    job: _WindowsJob | None = None
     if os.name == "nt":  # pragma: no cover - Windows path
-        popen_kwargs["creationflags"] = _windows_creationflags()
+        if limits is not None and limits.has_process_limits():
+            try:
+                job = _WindowsJob(
+                    memory_bytes=limits.memory_bytes,
+                    cpu_seconds=limits.cpu_seconds,
+                )
+            except OSError as exc:
+                raise ConversionFailedError(
+                    "Cannot create a Windows Job Object for the tool.",
+                    details={"tool": argv[0], "error": str(exc)},
+                ) from exc
+        popen_kwargs["creationflags"] = _windows_creationflags() | _CREATE_SUSPENDED
     else:
         popen_kwargs["start_new_session"] = True
+        if limits is not None and limits.has_process_limits():
+            popen_kwargs["preexec_fn"] = _posix_limit_callback(limits)
     try:
         proc = subprocess.Popen(argv, **popen_kwargs)  # noqa: S603
     except OSError as exc:
+        if job is not None:
+            job.close()
         raise ToolMissingError(
             f"Cannot start tool: {argv[0]}",
             details={"tool": argv[0], "error": str(exc)},
         ) from exc
+    except subprocess.SubprocessError as exc:
+        if job is not None:
+            job.close()
+        raise ConversionFailedError(
+            "Cannot apply resource limits to the tool process.",
+            details={"tool": argv[0], "error": str(exc)},
+        ) from exc
+    if job is not None:  # pragma: no cover - Windows path
+        try:
+            job.assign_and_resume(proc)
+        except OSError as exc:
+            job.terminate()
+            job.close()
+            with suppress(OSError):
+                proc.kill()
+            with suppress(subprocess.TimeoutExpired):
+                proc.wait(timeout=5)
+            raise ConversionFailedError(
+                "Cannot assign the tool process to its Job Object.",
+                details={"tool": argv[0], "error": str(exc)},
+            ) from exc
     out_holder: list[bytes] = []
     err_holder: list[bytes] = []
     out_thread = threading.Thread(
@@ -324,32 +599,46 @@ def run_tool(
         with suppress(ProcessLookupError, OSError):
             pgid = os.getpgid(proc.pid)
     deadline = started + timeout
+    poll_interval = (
+        0.05 if limits is not None and limits.has_workspace_limits() else 0.2
+    )
     try:
         while True:
             if cancel is not None and cancel.is_set():
-                _terminate_process_tree(proc, pgid=pgid)
+                _terminate_process_tree(proc, pgid=pgid, job=job)
                 raise CancelledError(
                     "Tool run was cancelled.", details={"tool": argv[0]}
                 )
+            if limits is not None:
+                try:
+                    _check_workspace_limits(limits)
+                except SecurityError:
+                    _terminate_process_tree(proc, pgid=pgid, job=job)
+                    raise
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                _terminate_process_tree(proc, pgid=pgid)
+                _terminate_process_tree(proc, pgid=pgid, job=job)
                 raise ToolTimeoutError(
                     f"Tool timed out after {timeout:.1f}s: {argv[0]}",
                     details={"tool": argv[0], "timeout_seconds": timeout},
                 )
             try:
-                returncode = proc.wait(timeout=min(0.2, remaining))
+                returncode = proc.wait(timeout=min(poll_interval, remaining))
                 break
             except subprocess.TimeoutExpired:
                 continue
     finally:
         if proc.poll() is None:
-            _terminate_process_tree(proc, pgid=pgid)
+            _terminate_process_tree(proc, pgid=pgid, job=job)
+        elif job is not None:
+            # The parent exited early; a Job Object kills leftover descendants.
+            job.terminate()
         elif pgid is not None:
             # The parent exited early; stop children that still hold pipes.
             with suppress(ProcessLookupError, PermissionError, OSError):
                 os.killpg(pgid, signal.SIGKILL)
+        if job is not None:
+            job.close()
         out_thread.join(timeout=5)
         err_thread.join(timeout=5)
     stdout = (out_holder[0] if out_holder else b"").decode("utf-8", "replace")

@@ -20,6 +20,7 @@ from omnifile.adapters.base import (
     Adapter,
     AdapterContext,
     AdapterOutcome,
+    RunLimits,
     build_capability,
     make_probe,
     resolve_executable,
@@ -308,6 +309,11 @@ def _verify_extracted_7z(
 ) -> None:
     """Check the real extracted tree against the listing and limits."""
     extracted: set[str] = set()
+    expected_sizes = {
+        name.casefold(): size
+        for name, size, is_dir in members
+        if not is_dir and name.casefold() != ".omnifile-workspace.json"
+    }
     total = 0
     file_count = 0
     for root, dirs, files in os.walk(destination, followlinks=False):
@@ -341,6 +347,16 @@ def _verify_extracted_7z(
             file_count += 1
             if file_count > security.max_archive_members:
                 raise SecurityError("Extraction created too many files.")
+            listed_size = expected_sizes.get(key)
+            if listed_size is not None and info.st_size != listed_size:
+                raise SecurityError(
+                    "Extracted member size does not match the safe listing.",
+                    details={
+                        "member": rel.as_posix(),
+                        "size": info.st_size,
+                        "listed": listed_size,
+                    },
+                )
             if info.st_size > security.max_archive_member_bytes:
                 raise SecurityError(
                     "Extracted member is too large.",
@@ -642,6 +658,22 @@ class ArchiveAdapter(Adapter):
             security=security,
         )
         destination.mkdir(parents=True, exist_ok=True)
+        timeout = self.settings.resources.timeout_seconds
+        # Runtime limits do not trust the archive metadata: a lying listing
+        # cannot make 7z write more files, more bytes or more memory than the
+        # configured caps. The workspace cap also limits a solid archive by
+        # the ratio against its real compressed size.
+        source_size = max(src.stat().st_size, 1)
+        ratio_cap = int(source_size * security.max_archive_ratio) + 1
+        limits = RunLimits(
+            memory_bytes=self.settings.resources.max_tool_memory_bytes,
+            cpu_seconds=max(int(timeout), 1),
+            file_size_bytes=security.max_archive_member_bytes + 1,
+            max_open_files=self.settings.resources.max_tool_open_files,
+            workspace=destination,
+            max_workspace_bytes=min(security.max_archive_total_bytes, ratio_cap),
+            max_workspace_files=security.max_archive_members,
+        )
         run_tool(
             [
                 str(tool),
@@ -653,8 +685,9 @@ class ArchiveAdapter(Adapter):
                 "--",
                 str(src.resolve()),
             ],
-            timeout=self.settings.resources.timeout_seconds,
+            timeout=timeout,
             cancel=ctx.cancel,
+            limits=limits,
         )
         _verify_extracted_7z(destination, members, file_keys, security)
 
@@ -686,11 +719,19 @@ class ArchiveAdapter(Adapter):
                     "7z is not available for 7z archive output.",
                     details={"tool": "7z"},
                 )
+            timeout = self.settings.resources.timeout_seconds
+            limits = RunLimits(
+                memory_bytes=self.settings.resources.max_tool_memory_bytes,
+                cpu_seconds=max(int(timeout), 1),
+                file_size_bytes=self.settings.security.max_archive_total_bytes + 1,
+                max_open_files=self.settings.resources.max_tool_open_files,
+            )
             run_tool(
                 [str(tool), "a", "-t7z", "-bd", str(out), "."],
-                timeout=self.settings.resources.timeout_seconds,
+                timeout=timeout,
                 cancel=ctx.cancel,
                 cwd=extract_dir,
+                limits=limits,
             )
             count = sum(1 for p in extract_dir.rglob("*") if p.is_file())
         else:
@@ -720,6 +761,7 @@ class ArchiveAdapter(Adapter):
                         "7z is not installed; cannot reopen-check 7z output"
                     )
                     return evidence
+                timeout = self.settings.resources.timeout_seconds
                 run_tool(
                     [
                         str(tool),
@@ -729,7 +771,12 @@ class ArchiveAdapter(Adapter):
                         "--",
                         str(path.resolve()),
                     ],
-                    timeout=self.settings.resources.timeout_seconds,
+                    timeout=timeout,
+                    limits=RunLimits(
+                        memory_bytes=self.settings.resources.max_tool_memory_bytes,
+                        cpu_seconds=max(int(timeout), 1),
+                        max_open_files=self.settings.resources.max_tool_open_files,
+                    ),
                 )
                 evidence.details["verification"] = "7z test"
                 return evidence

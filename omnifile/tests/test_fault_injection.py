@@ -417,6 +417,83 @@ def test_recovery_after_crash_between_publish_and_commit(tmp_path: Path) -> None
         assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
+def test_hard_kill_leaves_orphan_workspace_and_next_manager_cleans_it(
+    tmp_path: Path,
+) -> None:
+    """Forced termination (SIGKILL on POSIX, TerminateProcess on Windows)."""
+    from tests.fake_tools import python_tool
+
+    started = tmp_path / "started"
+    tool_code = (
+        "import pathlib, sys, time\n"
+        "if sys.argv[1:2] == ['--version']:\n"
+        "    print('LibreOffice 26.8.4 native kill test')\n"
+        "    raise SystemExit(0)\n"
+        f"pathlib.Path({str(started)!r}).write_text('1', encoding='utf-8')\n"
+        "time.sleep(60)\n"
+    )
+    tool = python_tool(tmp_path, "soffice", tool_code)
+    settings = Settings(
+        tools={"soffice": str(tool)},
+        storage={
+            "db_path": str(tmp_path / "jobs.sqlite"),
+            "artifacts_dir": str(tmp_path / "artifacts"),
+            "probe_cache_ttl_seconds": 0,
+        },
+        resources={"timeout_seconds": 120.0, "probe_timeout_seconds": 10.0},
+    )
+    source = make_docx(tmp_path / "plan.docx")
+    out = tmp_path / "out" / "plan.pdf"
+    out.parent.mkdir()
+    child_script = (
+        "from pathlib import Path\n"
+        "from omnifile.config import Settings\n"
+        "from omnifile.models import ConversionRequest, FormatId, OverwritePolicy\n"
+        "from omnifile.runner import JobManager\n"
+        f"settings = Settings.model_validate_json(Path({str(tmp_path / 'settings.json')!r}).read_text(encoding='utf-8'))\n"
+        "with JobManager(settings) as manager:\n"
+        f"    manager.run_file(ConversionRequest(input={str(source)!r}, target=FormatId.PDF, output={str(out)!r}, allow_lossy=True, overwrite=OverwritePolicy.OVERWRITE))\n"
+    )
+    (tmp_path / "settings.json").write_text(
+        settings.model_dump_json(), encoding="utf-8"
+    )
+    env = os.environ.copy()
+    for key in list(env):
+        if key.startswith("OMNIFILE"):
+            env.pop(key)
+    process = subprocess.Popen(
+        [sys.executable, "-c", child_script],
+        cwd=str(Path(__file__).resolve().parents[1]),
+        env=env,
+        start_new_session=os.name != "nt",
+    )
+    try:
+        wait_for(started.exists, timeout=30)
+        if os.name == "nt":
+            process.kill()
+        else:
+            os.killpg(process.pid, signal.SIGKILL)
+        process.wait(timeout=15)
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=10)
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                capture_output=True,
+                check=False,
+            )
+    orphans = [p for p in out.parent.iterdir() if p.name.startswith(".omnifile-")]
+    assert orphans, "a hard kill must leave the workspace marker for recovery"
+    with JobManager(settings):
+        pass
+    assert [p for p in out.parent.iterdir() if p.name.startswith(".omnifile-")] == []
+    with sqlite3.connect(settings.storage.db_path) as conn:
+        assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    assert not out.exists()
+
+
 def test_cli_corrupted_output_is_rebuilt_on_resume(tmp_path: Path) -> None:
     config, env = cli_env(tmp_path, tmp_path / "missing-soffice")
     source = make_png(tmp_path / "photo.png")

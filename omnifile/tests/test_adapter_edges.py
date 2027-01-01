@@ -422,6 +422,84 @@ def test_base_helper_edge_cases(tmp_path: Path, monkeypatch) -> None:
     assert found is not None and found.stem == "probe-tool"
 
 
+def test_run_tool_memory_limit_stops_child(tmp_path: Path) -> None:
+    import sys
+
+    from omnifile.adapters.base import RunLimits
+    from omnifile.errors import ToolFailedError
+
+    script = "data = bytearray(600 * 1024 * 1024)\nprint('allocated', flush=True)\n"
+    with pytest.raises(ToolFailedError):
+        run_tool(
+            [sys.executable, "-c", script],
+            timeout=30,
+            limits=RunLimits(memory_bytes=256 * 1024 * 1024),
+        )
+
+
+def test_run_tool_workspace_limits_stop_disk_and_file_flood(tmp_path: Path) -> None:
+    import sys
+
+    from omnifile.adapters.base import RunLimits
+    from omnifile.errors import SecurityError
+
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    script = (
+        "import pathlib, sys, time\n"
+        "ws = pathlib.Path(sys.argv[1])\n"
+        "for i in range(100):\n"
+        "    (ws / f'f{i}.bin').write_bytes(b'x' * 10000)\n"
+        "    time.sleep(0.02)\n"
+        "(ws / 'done').write_text('done')\n"
+    )
+    with pytest.raises(SecurityError):
+        run_tool(
+            [sys.executable, "-c", script, str(workspace)],
+            timeout=30,
+            limits=RunLimits(workspace=workspace, max_workspace_bytes=20000),
+        )
+    assert not (workspace / "done").exists()
+
+    second = tmp_path / "ws2"
+    second.mkdir()
+    with pytest.raises(SecurityError):
+        run_tool(
+            [sys.executable, "-c", script, str(second)],
+            timeout=30,
+            limits=RunLimits(workspace=second, max_workspace_files=2),
+        )
+    assert not (second / "done").exists()
+
+    third = tmp_path / "ws3"
+    third.mkdir()
+    with pytest.raises(SecurityError):
+        run_tool(
+            [sys.executable, "-c", script, str(third)],
+            timeout=30,
+            limits=RunLimits(workspace=third, max_workspace_bytes=1),
+        )
+
+
+def test_run_tool_posix_file_size_limit(tmp_path: Path, monkeypatch) -> None:
+    import sys
+
+    from omnifile.adapters.base import RunLimits
+    from omnifile.errors import ToolFailedError
+
+    if os.name == "nt":
+        pytest.skip("RLIMIT_FSIZE is POSIX only")
+    target = tmp_path / "big.bin"
+    script = f"open({str(target)!r}, 'wb').write(b'x' * 200000)\n"
+    with pytest.raises(ToolFailedError):
+        run_tool(
+            [sys.executable, "-c", script],
+            timeout=30,
+            limits=RunLimits(file_size_bytes=1024),
+        )
+    assert target.stat().st_size <= 1024
+
+
 def test_zip_mime_helper_direct(tmp_path: Path) -> None:
     no_mime = tmp_path / "plain.zip"
     import zipfile

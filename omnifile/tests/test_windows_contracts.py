@@ -37,6 +37,8 @@ from omnifile.verify import verify_file
 from tests.fake_tools import python_tool
 from tests.helpers import request, write
 
+_OVERWRITE = OverwritePolicy.OVERWRITE
+
 
 class _FakeFiletime:
     def __init__(self, value: int = 0) -> None:
@@ -523,6 +525,19 @@ elif mode == "x":
     out = next(a[2:] for a in sys.argv if a.startswith("-o"))
     target = pathlib.Path(out)
     target.mkdir(parents=True, exist_ok=True)
+    if "FLOOD" in text:
+        (target / "big.bin").write_bytes(b"A" * 5000)
+        raise SystemExit(0)
+    if "MANY" in text:
+        for index in range(20):
+            (target / f"many{{index}}.txt").write_text("x", encoding="utf-8")
+            import time
+
+            time.sleep(0.02)
+        raise SystemExit(0)
+    if "SIZELIE" in text:
+        (target / "ok.txt").write_text("X" * 50, encoding="utf-8")
+        raise SystemExit(0)
     name, payload = ("extra.txt", "other") if "DIFF" in text else ("ok.txt", "hello")
     (target / name).write_text(payload, encoding="utf-8")
 elif mode == "t":
@@ -605,7 +620,33 @@ def test_7z_verify_uses_tool_and_never_claims_reopen_from_magic_only(
     assert "magic only" in magic_only.details["note"]
 
 
-@pytest.mark.skipif(os.name == "nt", reason="POSIX process-group check")
+def _pid_alive(pid: int) -> bool:
+    if os.name == "nt":
+        from omnifile.store import _windows_process_info
+
+        return _windows_process_info(pid)[0]
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    stat_path = Path(f"/proc/{pid}/stat")
+    if stat_path.is_file():
+        try:
+            return stat_path.read_text().rsplit(")", 1)[1].split()[0] != "Z"
+        except OSError:
+            return False
+    return True
+
+
+def _wait_dead(pid: int, timeout: float = 5.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if not _pid_alive(pid):
+            return True
+        time.sleep(0.05)
+    return not _pid_alive(pid)
+
+
 def test_run_tool_kills_leftover_grandchild_after_parent_exit(tmp_path: Path) -> None:
     from omnifile.adapters.base import run_tool
 
@@ -619,20 +660,81 @@ def test_run_tool_kills_leftover_grandchild_after_parent_exit(tmp_path: Path) ->
     run = run_tool([sys.executable, "-c", script], timeout=10)
     assert "parent done" in run.stdout
     child_pid = int(pid_file.read_text())
-    deadline = time.monotonic() + 5
-    alive = True
-    while time.monotonic() < deadline:
-        try:
-            os.kill(child_pid, 0)
-        except ProcessLookupError:
-            alive = False
-            break
-        time.sleep(0.05)
-    if alive:
-        stat_path = Path(f"/proc/{child_pid}/stat")
-        if stat_path.is_file():
-            alive = stat_path.read_text().rsplit(")", 1)[1].split()[0] != "Z"
-    assert alive is False
+    assert _wait_dead(child_pid) is True
+
+
+def test_run_tool_timeout_kills_children_and_grandchildren(tmp_path: Path) -> None:
+    from omnifile.adapters.base import run_tool
+    from omnifile.errors import ToolTimeoutError
+
+    pid_file = tmp_path / "timeout-child.pid"
+    script = (
+        "import subprocess, sys, time\n"
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+        f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+        "time.sleep(60)\n"
+    )
+    with pytest.raises(ToolTimeoutError):
+        run_tool([sys.executable, "-c", script], timeout=1.5)
+    child_pid = int(pid_file.read_text())
+    assert _wait_dead(child_pid) is True
+
+
+def test_7z_extraction_stops_lying_size_and_file_count(tmp_path: Path) -> None:
+    sentinel = tmp_path / "INVOKED"
+    tool = _fake_7z(tmp_path, sentinel)
+    src = tmp_path / "in.7z"
+    out = tmp_path / "out.zip"
+
+    limited = _seven_zip_settings(tmp_path, tool)
+    limited = limited.model_copy(
+        update={
+            "security": limited.security.model_copy(
+                update={
+                    "max_archive_total_bytes": 100,
+                    "max_archive_member_bytes": 1_000_000,
+                    "max_archive_ratio": 1000.0,
+                }
+            )
+        }
+    )
+    with JobManager(limited) as manager:
+        src.write_bytes(b"7z\xbc\xaf\x27\x1cFLOOD")
+        result = manager.run_file(request(src, "zip", out))
+        assert result.status == JobStatus.FAILED
+        assert result.errors[0].code == "SECURITY_VIOLATION"
+        assert not out.exists()
+
+        many = limited.model_copy(
+            update={
+                "security": limited.security.model_copy(
+                    update={
+                        "max_archive_members": 2,
+                        "max_archive_total_bytes": 1_000_000,
+                    }
+                )
+            }
+        )
+    with JobManager(many) as manager:
+        src.write_bytes(b"7z\xbc\xaf\x27\x1cMANY")
+        result = manager.run_file(request(src, "zip", out))
+        assert result.status == JobStatus.FAILED
+        assert result.errors[0].code == "SECURITY_VIOLATION"
+        assert not out.exists()
+
+    generous = _seven_zip_settings(tmp_path, tool).model_copy(
+        update={
+            "security": Settings().security.model_copy(
+                update={"max_archive_total_bytes": 1_000_000}
+            )
+        }
+    )
+    with JobManager(generous) as manager:
+        src.write_bytes(b"7z\xbc\xaf\x27\x1cSIZELIE")
+        result = manager.run_file(request(src, "zip", out))
+        assert result.status == JobStatus.FAILED
+        assert result.errors[0].code == "SECURITY_VIOLATION"
+        assert not out.exists()
 
 
 def test_loudnorm_chain_rechunks_frames_for_flac() -> None:
@@ -653,6 +755,104 @@ def test_ffmpeg_filter_parser_accepts_two_and_three_flag_rows() -> None:
     assert _FILTER_RE.match(new).group(1) == "scale"
     assert _FILTER_RE.match(audio).group(1) == "loudnorm"
     assert _FILTER_RE.match(header) is None
+
+
+def test_native_windows_unicode_spaces_drive_and_long_paths(tmp_path: Path) -> None:
+    if os.name != "nt":
+        pytest.skip("native Windows filesystem behavior")
+    from tests.helpers import make_png
+
+    settings = Settings(
+        storage={
+            "db_path": str(tmp_path / "native.sqlite"),
+            "artifacts_dir": str(tmp_path / "artifacts"),
+            "probe_cache_ttl_seconds": 0,
+        }
+    )
+    names = [
+        "with space.bmp",
+        "فایل فارسی.bmp",
+        "ملف عربي.bmp",
+        "中文文件.bmp",
+        "emoji-\U0001f680.bmp",
+        "combining-e\u0301.bmp",
+    ]
+    with JobManager(settings) as manager:
+        for name in names:
+            source = make_png(tmp_path / f"src-{name}")
+            out = tmp_path / "out" / name
+            result = manager.run_file(request(source, "bmp", out, overwrite=_OVERWRITE))
+            assert result.status == JobStatus.SUCCEEDED, (name, result.errors)
+            assert out.is_file() and out.stat().st_size > 0
+        # An absolute path with a drive letter and a deep long path.
+        deep = tmp_path / ("d" * 60) / ("e" * 60) / ("f" * 60) / "long.bmp"
+        result = manager.run_file(
+            request(make_png(tmp_path / "long-src.png"), "bmp", str(deep.resolve()))
+        )
+        assert result.status == JobStatus.SUCCEEDED, result.errors
+        assert deep.is_file()
+        long_component = "x" * 300 + ".bmp"
+        result = manager.run_file(
+            request(
+                make_png(tmp_path / "toolong-src.png"),
+                "bmp",
+                tmp_path / "longname" / long_component,
+            )
+        )
+        assert result.status == JobStatus.FAILED
+        assert result.errors[0].code == "PATH_TOO_LONG"
+
+
+def test_native_windows_junction_and_readonly_output(tmp_path: Path) -> None:
+    if os.name != "nt":
+        pytest.skip("native Windows reparse point and file lock behavior")
+    from tests.helpers import make_png
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    root = tmp_path / "root"
+    root.mkdir()
+    junction = root / "link"
+    made = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(junction), str(outside)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert made.returncode == 0, made.stderr
+    with pytest.raises(SecurityError):
+        safe_member_path("link/evil.txt", root)
+
+    settings = Settings(
+        storage={
+            "db_path": str(tmp_path / "native.sqlite"),
+            "artifacts_dir": str(tmp_path / "artifacts"),
+            "probe_cache_ttl_seconds": 0,
+        }
+    )
+    source = make_png(tmp_path / "ro-src.png")
+    out = tmp_path / "readonly.bmp"
+    out.write_bytes(b"old")
+    os.chmod(out, 0o444)
+    try:
+        with JobManager(settings) as manager:
+            result = manager.run_file(request(source, "bmp", out, overwrite=_OVERWRITE))
+        assert result.status == JobStatus.FAILED
+        assert result.errors[0].code == "OUTPUT_LOCKED"
+    finally:
+        os.chmod(out, 0o666)  # noqa: S103
+
+    unc_root = Path(f"\\\\localhost\\{Path(tmp_path).drive.rstrip(':')}$")
+    if unc_root.exists():
+        unc_out = (
+            unc_root
+            / tmp_path.resolve().relative_to(Path(tmp_path.drive + "\\"))
+            / "unc.bmp"
+        )
+        with JobManager(settings) as manager:
+            result = manager.run_file(request(source, "bmp", unc_out))
+        assert result.status == JobStatus.SUCCEEDED, result.errors
+        assert unc_out.is_file()
 
 
 def test_windows_console_error_uses_utf8_without_traceback(tmp_path: Path) -> None:
