@@ -248,19 +248,24 @@ uv run --no-sync pip-audit
 uv run --no-sync python ../artifacts/bench/run_benchmark.py
 ```
 
-Snapshot result (2026-12-31, commit `82ca7294`): base lane on Linux with
-FFmpeg on `PATH`: **368 passed, 9 skipped, 0 failed**, **93.31% line
-(4661/4995) / 86.31% branch (1500/1738)**; the 9 skips are the optional real
-tools and OCR model tests. Host all-tools lane (2026-12-29/30, commit
-`8a908bcd`): **282 passed, 3 skipped, 0 failed**, **88.77% line / 79.40%
-branch**; OCR lane real-tool tests **9 passed, 0 skipped**. Media tolerance
-matrix: 22 real FFmpeg routes, 0 problems (`../docs/reports/MEDIA_QUALITY.md`).
-Pairwise matrix: 70 rows, full pair coverage, 0 problems. Route matrix: 448
-capabilities + 75 multi-step routes, 0 problems. OmniFile CI run `52947868526`
-(commit `82ca7294`, branch and main) passed all 7 jobs including the optional
-OCR/model job. Ruff format/lint and ty are clean. Windows 10/11 desktop,
-LibreOffice/Calibre on Windows, coverage 95%/90% and a Pillow advisory fix are
-still open. The readiness ledger and limits are in
+Snapshot result (2026-12-31, commit `a4c9cd4e`): base lane on Linux with
+FFmpeg on `PATH`: **381 passed, 9 skipped, 0 failed**, **95.48% line
+(4769/4995) / 90.68% branch (1576/1738)** — the 95% line / 90% branch target
+is met on this lane; the 9 skips are the optional real tools and OCR model
+tests. Ubuntu CI base (`a4c9cd4e`): 390 tests, 0 failed, 23 skipped, 92.27%
+/ 85.50%; Windows Server CI base (`a4c9cd4e`): 390 tests, 0 failed, 40
+skipped, 91.95% / 84.70%; both CI lanes stay below the target because
+optional tools are absent there (recorded limitation). Host all-tools lane
+(2026-12-29/30, commit `8a908bcd`): **282 passed, 3 skipped, 0 failed**,
+**88.77% line / 79.40% branch** (before the new edge tests); OCR lane
+real-tool tests **9 passed, 0 skipped**. Media tolerance matrix: 22 real
+FFmpeg routes, 0 problems (`../docs/reports/MEDIA_QUALITY.md`). Pairwise
+matrix: 70 rows, full pair coverage, 0 problems. Route matrix: 448
+capabilities + 75 multi-step routes, 0 problems. OmniFile CI run `53057568750`
+(commit `a4c9cd4e`) passed all 7 jobs including the optional OCR/model job.
+Ruff format/lint and ty are clean. Windows 10/11 desktop,
+LibreOffice/Calibre on Windows, CI-lane coverage below 95%/90% and a Pillow
+advisory fix are still open. The readiness ledger and limits are in
 `../FINAL_PRODUCTION_READINESS_REPORT.md` and
 `../docs/reports/readiness/` (see `DASHBOARD.md` and `PAIRWISE_MATRIX.md`).
 Benchmark and regression guard: see `docs/reports/BENCHMARK.md` and

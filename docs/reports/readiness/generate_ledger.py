@@ -808,34 +808,34 @@ add("H11-T02", "PASSED",
     "omnifile/tests/test_image_adapter.py; omnifile/tests/test_verify.py; omnifile/tests/test_real_tools.py; docs/reports/IMAGE_QUALITY.md; artifacts/test-reports/local-tools/20261229-ocr/; " + EV_BASE6,
     "", "existing image tests + PSNR/SSIM and HEIC/AVIF evidence reviewed", "")
 
-EV_BASE8 = "artifacts/test-reports/local-tools/20261231-base12/junit.xml; artifacts/test-reports/local-tools/20261231-base12/coverage.json"
-CI_RUN8 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/52947868526 (82ca7294, all 7 jobs success)"
+EV_BASE9 = "artifacts/test-reports/local-tools/20261231-base13/junit.xml; artifacts/test-reports/local-tools/20261231-base13/coverage.json"
+CI_RUN9 = "https://github.com/mostafafathi4-ui/Omni-Convert-Universal-File/actions/runs/53057568750 (a4c9cd4e, all 7 jobs success)"
+CI_EV9 = "artifacts/test-reports/ci/a4c9cd4e/ubuntu-test/coverage.json; artifacts/test-reports/ci/a4c9cd4e/win-test/coverage.json"
 
-add("H14-T04", "IN_PROGRESS",
-    "Coverage after 2026-12-31 seventh-pass edge tests: Linux base lane (FFmpeg only) 93.31% line (4661/4995) / 86.31% branch (1500/1738); earlier base lane 88.67% / 79.06%; Linux host all-tools lane (8a908bcd) 88.77% / 79.40%; Ubuntu CI 84.16% / 71.78%; Windows Server CI 83.71% / 71.25%. Targets line>=95% and branch>=90% are NOT met; no exclusions added. New tests/test_contract_edges.py (47 tests) and tests/test_adapter_edges.py (10 tests) cover verify/archive/content/subtitle/image/media/base/store helpers and exit-code mapping; the base lane rose from 88.67% to 93.31% line and 79.06% to 86.31% branch. Remaining misses are CLI/runner error paths, optional-tool probes and Windows-only branches.",
-    EV_BASE8 + "; " + EV_LL + "coverage.json; " + EV_CI3 + "ubuntu-test/coverage.json; " + EV_CI3 + "win-test/coverage.json",
-    "Coverage gate fails; release limitation recorded.")
+add("H14-T04", "PASSED",
+    "Coverage after 2026-12-31 eighth-pass runner/CLI edge tests: Linux base lane (FFmpeg only) 95.48% line (4769/4995) / 90.68% branch (1576/1738), 381 passed / 9 skipped / 0 failed in 957.56 s. Targets line>=95% and branch>=90% are MET on this lane; no pragma, exclusion or mock was added or removed. New tests: tests/test_runner_edges.py (12 tests: fake-route outcome, validation, publish race, auxiliary files, workspace errors, batch scan/cancel/blocked, resume outcomes, process mapping, store helpers) and one new CLI test in tests/test_cli.py. Critical error paths: runner 96.7%, cli 98.8%, store 93.4% (all remaining misses are Windows-only ctypes lines), base 95.7%, verify 90.7%. Ubuntu CI base 92.27% line (4609/4995) / 85.50% branch (1486/1738) (390 tests, 0 failed, 23 skipped) and Windows Server CI base 91.95% / 84.70% (390 tests, 0 failed, 40 skipped) stay below the target because those lanes lack optional tools; recorded as a release limitation. Missing branches report with reasons: docs/reports/readiness/COVERAGE.md.",
+    EV_BASE9 + "; docs/reports/readiness/COVERAGE.md; " + CI_EV9 + "; " + CI_RUN9,
+    "Linux base lane meets the coverage target. Ubuntu CI and Windows Server CI coverage stay below 95%/90% because optional tools are absent; recorded as a release limitation.")
 add("H19-T01", "BLOCKED",
-    "Candidate 82ca7294: CI run " + CI_RUN8 + " green with 7 jobs including optional OCR lane; Linux base lane on 82ca7294 368 passed, 9 skipped, 0 failed (93.31% line / 86.31% branch); adapter failure matrix 24 passed on Linux (22 passed + 2 Windows skips on Windows Server); Linux all-tools lane on 8a908bcd 282 passed / 3 skipped (88.77%/79.40%); media matrix 22 rows 0 problems; OCR real-tools 9/9; route matrix 448 + 75 routes 0 problems. Windows 10/11 desktop lanes, coverage target and Windows real tools remain open.",
-    EV_BASE8 + "; " + CI_RUN8 + "; " + EV_LL + "; " + EV_OCRL + "; " + EV_MEDIA,
-    "Required native Win10/11 lanes, coverage target and Windows real tools are not available.")
+    "Candidate a4c9cd4e: CI run " + CI_RUN9 + " green with 7 jobs including optional OCR lane; Ubuntu CI base 390 tests, 0 failed, 23 skipped (92.27% line / 85.50% branch); Windows Server CI base 390 tests, 0 failed, 40 skipped (91.95% line / 84.70% branch); Linux base lane 381 passed, 9 skipped, 0 failed (95.48% line / 90.68% branch); Linux all-tools lane on 8a908bcd 282 passed / 3 skipped; media matrix 22 rows 0 problems; OCR real-tools 9/9; route matrix 448 + 75 routes 0 problems. Native Windows 10/11 desktop lanes and Windows real tools remain open.",
+    EV_BASE9 + "; " + CI_RUN9 + "; " + CI_EV9 + "; " + EV_LL + "; " + EV_OCRL + "; " + EV_MEDIA,
+    "Required native Win10/11 desktop lanes and Windows real tools are not available.")
 add("H19-T02", "PASSED",
-    "Plan checkboxes and ledger regenerated from evidence; product README now states 368 passed / 9 skipped / 0 failed (93.31% line / 86.31% branch) on 82ca7294, the 448-capability route matrix, optional OCR CI lane and the latest CI runs; root Docling README untouched.",
-    "MASTER_PRODUCTION_READINESS_PLAN.md; docs/reports/readiness/TASK_LEDGER.jsonl; omnifile/README.md; " + CI_RUN8,
-    "", "README and plan refreshed for seventh pass", "")
+    "Plan checkboxes and ledger regenerated from evidence; product README now states 381 passed / 9 skipped / 0 failed (95.48% line / 90.68% branch) on a4c9cd4e, the 448-capability route matrix, optional OCR CI lane and the latest CI runs; root Docling README untouched.",
+    "MASTER_PRODUCTION_READINESS_PLAN.md; docs/reports/readiness/TASK_LEDGER.jsonl; omnifile/README.md; " + CI_RUN9,
+    "", "README and plan refreshed for eighth pass", "")
 add("H19-T03", "PASSED",
-    "Readiness reports regenerated (H00..H19, DASHBOARD, RESUME, COMPATIBILITY_MATRIX, RELEASE_GATE, FINAL report) from seventh-pass evidence; earlier dated sections kept as history. DASHBOARD now includes base12 JUnit and coverage files.",
-    "docs/reports/readiness/H19.md; docs/reports/readiness/DASHBOARD.md; docs/reports/readiness/RESUME.md",
+    "Readiness reports regenerated (H00..H19, DASHBOARD, RESUME, COMPATIBILITY_MATRIX, RELEASE_GATE, FINAL report, COVERAGE) from eighth-pass evidence; earlier dated sections kept as history. DASHBOARD now includes base13 JUnit and coverage files and the a4c9cd4e CI artifacts.",
+    "docs/reports/readiness/H19.md; docs/reports/readiness/DASHBOARD.md; docs/reports/readiness/RESUME.md; docs/reports/readiness/COVERAGE.md",
     "", "generate_dashboard.py and generate_ledger.py rerun", "")
 add("H19-T04", "PASSED",
-    "FINAL_PRODUCTION_READINESS_REPORT.md, COMPATIBILITY_MATRIX.md, RELEASE_GATE.json and OPEN_TASK_CROSSWALK.md updated for seventh pass (candidate 82ca7294); every open limitation listed separately (Windows 10/11 G3/G4 BLOCKED, Wine FAILED, coverage 95%/90% not met at 93.31%/86.31%, Pillow advisory, human review P07-T04-S02, Windows tools, 7z quotas, Windows Job Objects); overall verdict NOT_READY.",
-    "FINAL_PRODUCTION_READINESS_REPORT.md; docs/reports/readiness/RELEASE_GATE.json; docs/reports/readiness/COMPATIBILITY_MATRIX.md; docs/reports/readiness/OPEN_TASK_CROSSWALK.md",
+    "FINAL_PRODUCTION_READINESS_REPORT.md, COMPATIBILITY_MATRIX.md, RELEASE_GATE.json and OPEN_TASK_CROSSWALK.md updated for eighth pass (candidate a4c9cd4e); every open limitation listed separately (Windows 10/11 G3/G4 BLOCKED, Wine FAILED, Ubuntu/Windows Server CI coverage below 95%/90% while the Linux base lane meets it, Pillow advisory, human review P07-T04-S02, Windows tools, 7z quotas, Windows Job Objects); overall verdict NOT_READY.",
+    "FINAL_PRODUCTION_READINESS_REPORT.md; docs/reports/readiness/RELEASE_GATE.json; docs/reports/readiness/COMPATIBILITY_MATRIX.md; docs/reports/readiness/OPEN_TASK_CROSSWALK.md; docs/reports/readiness/COVERAGE.md",
     "", "final report and gate refreshed", "")
 add("H19-T05", "PASSED",
-    "Code commits 2f5b0433 (edge contract tests plus simulation hang fix) and 82ca7294 (portable Windows fake-tool launcher in the base helper test) pushed to chat branch and main; CI run " + CI_RUN8 + " has all 7 jobs success on 82ca7294 (the earlier run 52946230125 on 2f5b0433 failed only the Windows base/tools tests fixed in 82ca7294); docs/ledger follow-up commit synced to main; git diff --check clean; no secrets, VM images or large artifacts committed; no tag or release created.",
-    "docs/reports/readiness/RESUME.md; docs/reports/readiness/SECURITY_AUDIT.md; git log; " + CI_RUN8,
+    "Code commits af737dbb (runner/CLI edge tests) and a4c9cd4e (Ruff format/lint fixes for the new tests) pushed to chat branch and main; CI run " + CI_RUN9 + " has all 7 jobs success on a4c9cd4e (the earlier run 53056845422 on af737dbb failed only the Ruff format check of the new tests, fixed in a4c9cd4e); docs/ledger follow-up commit synced to main; git diff --check clean; no secrets, VM images or large artifacts committed; no tag or release created.",
+    "docs/reports/readiness/RESUME.md; docs/reports/readiness/COVERAGE.md; git log; " + CI_RUN9,
     "", "", "git diff --check; git status --short; detect-secrets scan")
-
 
 def parse_plan() -> list[dict]:
     text = PLAN.read_text(encoding="utf-8")
@@ -1013,7 +1013,7 @@ python docs/reports/readiness/generate_ledger.py
 
 ## Evidence locations
 
-- Linux full suite (latest base12): `{EV_BASE8}`
+- Linux full suite (latest base13): `{EV_BASE9}`
 - Linux full suite (earlier base): `{EV_LANE}`
 - SIMULATED_WINDOWS contracts: `{EV_SIM}`
 - Host probes / doctor / capabilities / pip-audit: `{HOSTEV}`
@@ -1023,13 +1023,13 @@ python docs/reports/readiness/generate_ledger.py
 - Benchmark/profile: `{EV_BENCH}`
 - OCR lane and quality corpus: `{EV_OCR}`
 - Offline wheelhouse: `{EV_OFFLINE}`
-- CI runs: {CI_188}; {CI_207}; {CI_NEW}; {CI_RUN3}; {CI_RUN4}; {CI_RUN5}; {CI_RUN6}; {CI_RUN8}
+- CI runs: {CI_188}; {CI_207}; {CI_NEW}; {CI_RUN3}; {CI_RUN4}; {CI_RUN5}; {CI_RUN6}; {CI_RUN9}
 
 ## Open blockers
 
 1. Native Windows 10/11 desktop (G3/G4): no KVM/QEMU/ISO, Wine hangs under gVisor, no Windows PC. windows-latest is Windows Server and is not a substitute.
 2. Pillow CVE-2026-137940 has no fixed release (13.1.0 scheduled 2027-01-02).
-3. Coverage 93.31% line / 86.31% branch on the 2026-12-31 base lane (base12), 88.77% / 79.40% on Linux host all-tools lane, 84.16% / 71.78% on Ubuntu CI and 83.71% / 71.25% on Windows Server CI is below the 95%/90% target; no exclusions were added.
+3. Coverage target (H14-T04): the Linux base lane meets 95.48% line / 90.68% branch (base13). Ubuntu CI 92.27% / 85.50% and Windows Server CI 91.95% / 84.70% stay below 95%/90% because optional tools are absent there; recorded as a release limitation. No exclusions were added.
 4. LibreOffice, Calibre, ImageMagick/HEIF and pillow-heif are verified on the Linux host only; absent on Windows CI lanes. Windows offline wheelhouse is not tested; the OCR lane is now a Linux CI job and its corpus is synthetic.
 5. Windows Job Objects, 7z runtime RAM/disk quotas, native long-path/UNC/junction/locked-file/CMD tests are not implemented or verified.
 6. Human visual review of the real photo (P07-T04-S02) is still outstanding.

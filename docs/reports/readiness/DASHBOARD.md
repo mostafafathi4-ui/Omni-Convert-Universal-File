@@ -1,6 +1,6 @@
 # Readiness Dashboard (H18-T04)
 
-- Generated: 2026-12-31T13:24:41Z (UTC)
+- Generated: 2027-01-01T00:05:36Z (UTC)
 - Evidence root: `/workspace/chats/41ee5608e33fffa80a00ae96/artifacts`
 - Every row below is read from an existing evidence file. Missing data is
   shown as `-` and is not filled with estimates.
@@ -25,6 +25,8 @@
 | `test-reports/ci/7f557f1f/ubuntu-test/reports/junit.xml` | 238 | 217 | 0 | 0 | 21 | 67.48 | - | - |
 | `test-reports/ci/7f557f1f/win-test/reports/junit.xml` | 238 | 205 | 0 | 0 | 33 | 107.9 | - | - |
 | `test-reports/ci/7f557f1f/win-tools/reports/tools-junit.xml` | 238 | 219 | 0 | 0 | 19 | 176.67 | - | - |
+| `test-reports/ci/a4c9cd4e/ubuntu-test/reports/junit.xml` | 390 | 367 | 0 | 0 | 23 | 113.12 | - | - |
+| `test-reports/ci/a4c9cd4e/win-test/reports/junit.xml` | 390 | 350 | 0 | 0 | 40 | 166.61 | - | - |
 | `test-reports/ci/edf0c74e/ubuntu-test/reports/junit.xml` | 259 | 238 | 0 | 0 | 21 | 72.84 | - | - |
 | `test-reports/ci/edf0c74e/win-test/reports/junit.xml` | 259 | 226 | 0 | 0 | 33 | 105.26 | - | - |
 | `test-reports/ci/f2ccffe9/win-junit.xml` | 233 | 186 | 0 | 0 | 47 | 107.56 | - | - |
@@ -40,6 +42,7 @@
 | `test-reports/local-tools/20261231-base/junit.xml` | 294 | 283 | 2 | 0 | 9 | 1078.86 | 88.55% (4423/4995) | 79.0% (1373/1738) |
 | `test-reports/local-tools/20261231-base11/junit.xml` | 377 | 368 | 0 | 0 | 9 | 987.54 | 93.37% (4664/4995) | 86.48% (1503/1738) |
 | `test-reports/local-tools/20261231-base12/junit.xml` | 377 | 368 | 0 | 0 | 9 | 909.9 | 93.31% (4661/4995) | 86.31% (1500/1738) |
+| `test-reports/local-tools/20261231-base13/junit.xml` | 390 | 381 | 0 | 0 | 9 | 957.44 | 95.48% (4769/4995) | 90.68% (1576/1738) |
 | `test-reports/local-tools/20261231-base6/junit.xml` | 296 | 287 | 0 | 0 | 9 | 945.79 | 88.67% (4429/4995) | 79.06% (1374/1738) |
 | `test-reports/local-tools/20261231-base8/junit.xml` | 367 | 358 | 0 | 0 | 9 | 1014.38 | 91.41% (4566/4995) | 83.72% (1455/1738) |
 | `test-reports/local-tools/20261231-base9/junit.xml` | 377 | 367 | 1 | 0 | 9 | 1020.34 | 93.31% (4661/4995) | 86.31% (1500/1738) |
@@ -60,6 +63,8 @@ targets are NOT met; each number below is the measured value.
 | `test-reports/ci/30bf1e81/win-test/coverage.json` | 83.71% | 4096/4893 | 71.25% | 1217/1708 |
 | `test-reports/ci/7f557f1f/ubuntu-test/coverage.json` | 83.93% | 4099/4884 | 71.45% | 1219/1706 |
 | `test-reports/ci/7f557f1f/win-test/coverage.json` | 83.48% | 4077/4884 | 70.93% | 1210/1706 |
+| `test-reports/ci/a4c9cd4e/ubuntu-test/coverage.json` | 92.27% | 4609/4995 | 85.5% | 1486/1738 |
+| `test-reports/ci/a4c9cd4e/win-test/coverage.json` | 91.95% | 4593/4995 | 84.7% | 1472/1738 |
 | `test-reports/ci/edf0c74e/ubuntu-test/coverage.json` | 84.16% | 4118/4893 | 71.78% | 1226/1708 |
 | `test-reports/ci/edf0c74e/win-test/coverage.json` | 83.71% | 4096/4893 | 71.25% | 1217/1708 |
 | `test-reports/faf04012/linux-x86_64/linux-base/20261229T004030Z/coverage.json` | 87.1% | 4226/4852 | 76.18% | 1286/1688 |
@@ -68,6 +73,7 @@ targets are NOT met; each number below is the measured value.
 | `test-reports/local-tools/20261231-base/coverage.json` | 88.55% | 4423/4995 | 79.0% | 1373/1738 |
 | `test-reports/local-tools/20261231-base11/coverage.json` | 93.37% | 4664/4995 | 86.48% | 1503/1738 |
 | `test-reports/local-tools/20261231-base12/coverage.json` | 93.31% | 4661/4995 | 86.31% | 1500/1738 |
+| `test-reports/local-tools/20261231-base13/coverage.json` | 95.48% | 4769/4995 | 90.68% | 1576/1738 |
 | `test-reports/local-tools/20261231-base6/coverage.json` | 88.67% | 4429/4995 | 79.06% | 1374/1738 |
 | `test-reports/local-tools/20261231-base8/coverage.json` | 91.41% | 4566/4995 | 83.72% | 1455/1738 |
 | `test-reports/local-tools/20261231-base9/coverage.json` | 93.31% | 4661/4995 | 86.31% | 1500/1738 |
@@ -291,6 +297,46 @@ targets are NOT met; each number below is the measured value.
 | pandoc | True | pandoc 3.15 | C:\ProgramData\chocolatey\bin\pandoc.EXE |
 | calibre | False | - | - |
 | ffmpeg | True | 9.1-essentials_build-www.gyan.dev | C:\ProgramData\chocolatey\bin\ffmpeg.EXE |
+| ocrmypdf | False | - | - |
+| imagemagick | False | Version: ImageMagick 7.1.2-25 Q16-HDRI x64 04a04ea:20260604 https://imagemagick. | C:\Program Files\ImageMagick-7.1.2-Q16-HDRI\magick.EXE |
+
+### `test-reports/ci/a4c9cd4e/ubuntu-test/smoke/doctor.json`
+
+- Platform: Linux-7.0.0-1024-azure-x86_64-with-glibc2.43
+- Python: 3.12.16; OmniFile: 0.1.0; Docling: 2.159.2
+- Capability counts: {"disabled": 0, "optional": 138, "supported": 135, "unavailable": 161}
+
+| Adapter | Available | Version | Path |
+| --- | --- | --- | --- |
+| docling | True | 2.159.2 | - |
+| pillow | True | 13.0.0 | - |
+| pysubs2 | True | 1.9.1 | - |
+| archive | True | stdlib | /usr/bin/7z |
+| textdata | True | 3.12.16 | - |
+| libreoffice | False | - | - |
+| pandoc | False | - | - |
+| calibre | False | - | - |
+| ffmpeg | False | - | - |
+| ocrmypdf | False | - | - |
+| imagemagick | False | - | - |
+
+### `test-reports/ci/a4c9cd4e/win-test/smoke/doctor.json`
+
+- Platform: Windows-2025Server-10.0.26100-SP0
+- Python: 3.12.10; OmniFile: 0.1.0; Docling: 2.159.2
+- Capability counts: {"disabled": 0, "optional": 138, "supported": 135, "unavailable": 161}
+
+| Adapter | Available | Version | Path |
+| --- | --- | --- | --- |
+| docling | True | 2.159.2 | - |
+| pillow | True | 13.0.0 | - |
+| pysubs2 | True | 1.9.1 | - |
+| archive | True | stdlib | C:\ProgramData\Chocolatey\bin\7z.EXE |
+| textdata | True | 3.12.10 | - |
+| libreoffice | False | - | - |
+| pandoc | False | - | - |
+| calibre | False | - | - |
+| ffmpeg | False | - | - |
 | ocrmypdf | False | - | - |
 | imagemagick | False | Version: ImageMagick 7.1.2-25 Q16-HDRI x64 04a04ea:20260604 https://imagemagick. | C:\Program Files\ImageMagick-7.1.2-Q16-HDRI\magick.EXE |
 

@@ -6,6 +6,14 @@ This section replaces the numbers in the older passes below. Raw evidence is
 under `artifacts/test-reports/local-tools/` (local only) and the readiness
 ledger (`docs/reports/readiness/TASK_LEDGER.jsonl`).
 
+- Linux host base lane (2026-12-31, commit `a4c9cd4e`, FFmpeg on `PATH`):
+  **381 passed, 0 failed, 9 skipped**; coverage **95.48% line (4769/4995) /
+  90.68% branch (1576/1738)** — 95%/90% target met on this lane; evidence
+  `artifacts/test-reports/local-tools/20261231-base13/`.
+- CI run `53057568750` on `a4c9cd4e`: all 7 jobs success. Ubuntu CI base 390
+  tests, 0 failed, 23 skipped, 92.27% / 85.50%; Windows Server CI base 390
+  tests, 0 failed, 40 skipped, 91.95% / 84.70%. CI lanes stay below the
+  coverage target because optional tools are absent (release limitation).
 - Linux host all-tools lane (2026-12-29, commit `8a908bcd`): **282 passed,
   0 failed, 3 skipped** in 1202.65 s; coverage **88.77% line (4434/4995) /
   79.40% branch (1380/1738)**; skips are `pillow-heif` and two
@@ -28,8 +36,9 @@ ledger (`docs/reports/readiness/TASK_LEDGER.jsonl`).
   also passed 6/6. An optional OCR lane job is added to the workflow on
   2026-12-31 (Linux, Torch + Docling OCR models, OCRmyPDF + Tesseract).
 - Still open: native Windows 10/11 desktop, PowerShell 5.1 on Windows 10/11,
-  CMD matrix, coverage 95%/90% target, Windows real tools beyond
-  FFmpeg/7z/Pandoc, Windows Job Objects, 7z runtime quotas, human photo review.
+  CMD matrix, CI-lane coverage below 95%/90%, Windows real tools beyond
+  FFmpeg/7z/Pandoc, Windows Job Objects, 7z runtime quotas, Pillow advisory,
+  human photo review.
 
 The historical sections below keep their original dates and numbers.
 
